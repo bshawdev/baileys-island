@@ -1017,8 +1017,8 @@ function realCarGeo(g,sty,paint,o){o=o||{};const S=CARSTY[sty]||CARSTY.sedan,M=p
  g.add(loftP(S.body.map(([z,cy,w,h,e])=>[z,0,cy,w,h,e]),24),col(M),Z3,O3,Z3,PAINT);
  g.add(loftP(S.cab.map(([z,cy,w,h,e])=>[z,0,cy,w,h,e]),22),col(0x1b2430),Z3,O3,Z3,CGLASS);
  // roof skin over the glass, pillars, sills
- const cb=S.cab,mid=cb[2];g.add(loftP([[cb[1][0]+.12,0,mid[1]+mid[2]*.72,cb[1][2]*.86,.05,3],[mid[0],0,mid[1]+mid[2]*.98,mid[2]*.0+cb[2][2]*.88,.07,3],[cb[3][0]-.1,0,cb[3][1]+cb[3][2]*.7,cb[3][2]*.84,.05,3]],16),col(o.roof||M),Z3,O3,Z3,PAINT);
- for(const sx of [-1,1]){g.add(BOX,col(M),[sx*cb[2][2]*.96,mid[1]-.02,mid[0]],[.07,mid[2]*1.6,.12],0,PAINT);
+ const cb=S.cab,mid=cb[2];g.add(loftP([[cb[1][0]+.12,0,cb[1][1]+cb[1][3]*.9,cb[1][2]*.86,.04,3],[mid[0],0,mid[1]+mid[3]*.97,mid[2]*.88,.05,3],[cb[3][0]-.1,0,cb[3][1]+cb[3][3]*.82,cb[3][2]*.84,.04,3]],16),col(o.roof||M),Z3,O3,Z3,PAINT);
+ for(const sx of [-1,1]){g.add(BOX,col(M),[sx*mid[2]*.97,mid[1]-mid[3]*.1,mid[0]],[.07,mid[3]*1.75,.12],0,PAINT);
   g.add(BOX,dk,[sx*S.W*.985,S.body[2][1]-S.body[2][2]*.78,0],[.06,.14,S.L*.62]);
   g.add(RB(.08,.12,.24,.03),col(M),[sx*(S.W+.05),cb[0][1]+.1,cb[cb.length-1][0]-.1],O3,Z3,PAINT);g.add(BOX,col(0x88a0b8),[sx*(S.W+.09),cb[0][1]+.1,cb[cb.length-1][0]-.1],[.01,.09,.19],0,CGLASS);
   // wheel arches
@@ -1345,7 +1345,7 @@ function setMuted(m){S.muted=m;if(master)master.gain.value=m?0:.55;$('sound').te
    ===================================================================== */
 const keys={};const inp={x:0,y:0,up:false,dn:false,a1:false,a1p:false,a2p:false};const stick={x:0,y:0,id:null};const btn={up:false,dn:false,a1:false,a2:false};let a1Edge=false,a2Edge=false;
 addEventListener('keydown',e=>{if(e.repeat&&keys[e.code])return;keys[e.code]=true;
- if(state==='play'){if(SEL.kind){const dd={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Digit6:5,Digit7:6,Digit8:7,Digit9:8,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3,Numpad5:4,Numpad6:5,Numpad7:6,Numpad8:7,Numpad9:8}[e.code];if(dd!==undefined){selPick(dd);e.preventDefault();return}}
+ if(state==='play'){if(SEL.kind&&e.code==='KeyX'){selClose(true);e.preventDefault();return}if(SEL.kind){const dd={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Digit6:5,Digit7:6,Digit8:7,Digit9:8,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3,Numpad5:4,Numpad6:5,Numpad7:6,Numpad8:7,Numpad9:8}[e.code];if(dd!==undefined){selPick(dd);e.preventDefault();return}}
   const d={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Numpad1:0,Numpad2:1,Numpad3:2,Numpad4:3,Numpad5:4}[e.code];if(d!==undefined)transform(d);if(e.code==='Digit6'||e.code==='Numpad6')openAnimals();
   if(e.code==='KeyT')transform((P.mode+1)%5);if(e.code==='KeyF')a1Edge=true;if(e.code==='KeyG')a2Edge=true;if(e.code==='KeyM')openMissions();
   if((e.code==='Enter'||e.code==='KeyE')&&nearM&&!act)goMission(nearM);else if((e.code==='Enter'||e.code==='KeyE')&&RG)rgoAct();
@@ -2397,7 +2397,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
  // ---- post processing ----
- let comp=null,bloom=null,fxaa=null,grade=null;
+ let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
   comp.addPass(new X.RenderPass(scene,camera));
   if(X.ShaderPass)comp.addPass(new X.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);bool bad=isnan(c.r)||isnan(c.g)||isnan(c.b)||isinf(c.r)||isinf(c.g)||isinf(c.b)||!(abs(c.r)+abs(c.g)+abs(c.b)<1e5);if(bad)c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(clamp(c.rgb,0.,40.),1.);}'}));
@@ -2407,7 +2407,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   bloom=new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF))comp.addPass(grade);
   if(X.ShaderPass&&X.FXAAShader){fxaa=new X.ShaderPass(X.FXAAShader);comp.addPass(fxaa)}comp.addPass(new X.OutputPass())}
  mkComp();
- r3Resize=()=>{const fancy=S.gfx!=='fast',dpr=Math.min(devicePixelRatio||1,fancy?1.5:1);const w=innerWidth,h=innerHeight;
+ r3Resize=()=>{const fancy=S.gfx!=='fast',dpr=Math.min(devicePixelRatio||1,fancy?(PHONEFX?1.75:1.5):1);const w=innerWidth,h=innerHeight;
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);W_=Math.round(w*dpr);H_=Math.round(h*dpr);if(comp){comp.setPixelRatio(dpr);comp.setSize(w,h)}if(R3S&&R3S.ao)R3S.ao.setSize(w*dpr,h*dpr);
   if(fxaa)fxaa.material.uniforms.resolution.value.set(1/(w*dpr),1/(h*dpr));renderer.shadowMap.enabled=fancy;sun.castShadow=fancy};
  r3Resize();
@@ -2451,7 +2451,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   let k=0;for(const p of parts){const a=clamp(p.life/p.max*1.4,0,1);pdata[k]=p.x;pdata[k+1]=p.y;pdata[k+2]=p.z;pdata[k+3]=p.c[0];pdata[k+4]=p.c[1];pdata[k+5]=p.c[2];pdata[k+6]=a;pdata[k+7]=p.s;k+=8}
   pAttr.needsUpdate=true;pGeo.setDrawRange(0,parts.length);pMat.uniforms.uScale.value=H_*.9;
   // draw
-  if(comp&&S.gfx!=='fast'){bloom.strength=lerp(.3,.55,ENV.night)+(OM.on?.6:0);comp.render()}else renderer.render(scene,camera)};
+  if(comp&&S.gfx!=='fast'&&!PHONEFX){bloom.strength=lerp(.3,.55,ENV.night)+(OM.on?.6:0);comp.render()}else renderer.render(scene,camera)};
  R3S.forget=n=>{if(n.o3){n.o3.userData.dead=true;n.o3.visible=false;n.o3=null}};
  window.__r3={renderer,scene,camera,sun,hemi};
 })()}
@@ -2465,7 +2465,7 @@ if(window.BI_DEBUG&&/^#v\d/.test(location.hash||'')){const v=location.hash.slice
  transform(V[3],true);P.x=V[4][0];P.y=V[4][1];P.z=V[4][2];P.yaw=Math.PI;camOv=V[2];if(/orion/.test(location.hash))camOv=[0,40,0,61.9,75.9,-69.9];if(/mid/.test(location.hash))camOv=[V[4][0]+7,V[4][1]+5,V[4][2]+9,V[4][0],V[4][1]+1.6,V[4][2]];else if(/close/.test(location.hash))camOv=[V[4][0]+2.6,V[4][1]+2.4,V[4][2]+3.6,V[4][0],V[4][1]+1.6,V[4][2]];toast('Debug view '+v,2)},600)}
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));const raw=(now-last)/1000;last=now;
  if(window.BI_DEBUG){const d=window.__dbgF||(window.__dbgF={n:0,t:0});d.n++;d.t+=raw;if(d.t>1){const el=document.getElementById('dbg');if(el)el.textContent=(R3?'3D+ ':'classic ')+Math.round(d.n/d.t)+' fps'+(R3&&window.__r3?' · '+window.__r3.renderer.info.render.calls+' draws':'')+' · P '+(P.x|0)+','+(P.y|0)+','+(P.z|0)+' m'+P.mode+' v'+player.vis+' tr'+P.tr.toFixed(2)+' s'+F.list[P.mode].s[0].toFixed(2)+' st '+state+(R3&&window.__r3?' obj'+window.__r3.scene.children.length:'')+(errBox.textContent?' · '+errBox.textContent.slice(0,120):'');d.n=0;d.t=0}}
- try{pollPad();const live=state==='play';if(!live){if(GAL.on)galStop();YBTN.classList.add('hide');TUTS.classList.add('hide');tutKey=''}if(live){step(dt);stepV5(dt);stepV12(dt);stepV13(dt);stepShots(dt);stepLifts(dt);stepTraffic(dt);stepPeds(dt);stepCows(dt);ambient(dt);
+ try{pollPad();coopFrame(dt);const live=state==='play';if(!live){if(GAL.on)galStop();YBTN.classList.add('hide');TUTS.classList.add('hide');tutKey=''}if(live){step(dt);stepV5(dt);stepV12(dt);stepV13(dt);stepShots(dt);stepLifts(dt);stepTraffic(dt);stepPeds(dt);stepCows(dt);ambient(dt);
    coinTick+=dt;if(coinTick>15){coinTick=0;const n=built.filter(b=>b.it.t==='fountain').length;if(n){addCoins(n);SFX.coin()}}
    saveT+=dt;if(saveT>10){saveT=0;save()}
    if(!perf.done&&!S.gfxSet&&(FX.on||R3&&S.gfx!=='fast')){perf.t+=Math.min(raw,.5);perf.n++;if(perf.t>8){perf.done=true;if(perf.t/perf.n>1/24){S.gfx='fast';applyGfx();if(!window.BI_DEBUG)toast('Switched to Fast graphics so the game runs smoother. You can change it in the pause menu.',5)}}}}
@@ -3775,6 +3775,155 @@ function tutPrompt(){if(state!=='play'||tutDone()||S.tutAsked||window.BI_DEBUG)r
 // old saves keep what they had unlocked; cores and loose sky rings are gone
 if(!S.v13){S.v13=true;if(S.xp>=200)S.legacyUnlock=true}hud();
 for(const c of cores){c.got=true;c.n.vis=false}for(const r of rings){r.got=true;r.n.vis=false}if(typeof ZOO_CASE!=='undefined')ZOO_CASE.vis=false;
+
+// ---------- Play Together: the same world on two devices (Claude live room) ----------
+// Each device runs its own world. Players share where they are (presence, ~30 times a second),
+// the shots they fire, and missions (start one and the other can join; a win counts for both).
+const COOP={room:null,conn:false,meP:null,rps:new Map(),shotQ:[],shotT:0,join:null,joinT:0,fromNet:false,host:true,hostRp:null,seenHi:new Set()};
+const COOP_ALT={main:0x2fb36a,second:0xffd166,trim:0xf4f6f8,eyes:0xffffff};
+function coopEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function coopMyName(){return (S.pname||'').trim().slice(0,16)}
+function coopName(rp){const n=rp&&rp.pr&&typeof rp.pr.n==='string'?rp.pr.n.trim().slice(0,16):'';return n||(rp&&rp.pr&&rp.pr.d==='phone'?'Phone player':'Computer player')}
+const coopNum=(v,d)=>Number.isFinite(+v)?+v:(d||0);
+const COOPTAGS=document.createElement('div');COOPTAGS.id='coopTags';document.body.appendChild(COOPTAGS);
+const COOPB=document.createElement('button');COOPB.className='round hide';COOPB.id='coopBtn';COOPB.setAttribute('aria-label','Play together');
+COOPB.innerHTML='<svg class="ic"><use href="#i-people"/></svg><b id="coopN"></b>';
+{const tp=$('tpBtn');if(tp&&tp.parentNode)tp.parentNode.insertBefore(COOPB,tp.nextSibling)}
+const COOPJ=document.createElement('button');COOPJ.id='coopJoin';COOPJ.className='hide';document.body.appendChild(COOPJ);
+const COOPM=document.createElement('button');COOPM.className='mbtn hide';COOPM.id='coopMenu';COOPM.textContent='Play together';
+{const t2=$('tp2');if(t2&&t2.parentNode)t2.parentNode.insertBefore(COOPM,t2.nextSibling)}
+(()=>{const st=document.createElement('style');st.textContent=`
+#coopTags{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}
+#coopTags .tag{position:absolute;transform:translate(-50%,-100%);font:800 13px Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55);padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.9)}
+#coopTags .tag small{font-weight:700;opacity:.85;margin-left:5px}
+#coopBtn{position:relative}#coopBtn b{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:#2fb36a;color:#fff;font:800 11px/18px Nunito,system-ui;text-align:center;padding:0 4px}
+#coopBtn b:empty{display:none}
+#coopJoin{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat,0px) + 150px);z-index:22;border:0;border-radius:999px;padding:12px 20px;font:800 16px Nunito,system-ui,sans-serif;background:#2fb36a;color:#fff;box-shadow:0 5px 0 #1f7a47,0 10px 24px rgba(0,0,0,.25);cursor:pointer}
+#coopJoin.hide{display:none}
+.coopRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.coopIn{font:700 16px Nunito,system-ui;padding:8px 12px;border-radius:12px;border:2px solid #cbd5e1;width:220px;max-width:80%}
+body.cine #coopTags,body.cine #coopJoin{display:none!important}`;document.head.appendChild(st);
+ const sp=document.querySelector('svg symbol')&&document.querySelector('svg symbol').parentNode;
+ if(sp&&!document.getElementById('i-people')){const s=document.createElementNS('http://www.w3.org/2000/svg','symbol');s.id='i-people';s.setAttribute('viewBox','0 0 24 24');
+  s.innerHTML='<circle cx="8.5" cy="8" r="3.4" fill="currentColor"/><circle cx="16.5" cy="9" r="2.8" fill="currentColor" opacity=".8"/><path fill="currentColor" d="M2.5 19.5c0-3.4 2.7-6 6-6s6 2.6 6 6v.5h-12z"/><path fill="currentColor" opacity=".8" d="M14.6 14.2c.6-.2 1.2-.3 1.9-.3 2.9 0 5 2.2 5 5.1v.5h-5.5c0-2-.5-3.8-1.4-5.3z"/>';sp.appendChild(s)}})();
+function coopGamePeers(){return [...COOP.rps.values()]}
+function coopColors(pr){const c=Array.isArray(pr.c)?pr.c:[];const o={main:coopNum(c[0],0xd62828),second:coopNum(c[1],0x1d4ed8),trim:coopNum(c[2],0xc0c7cf),eyes:coopNum(c[3],0x67f0ff)};
+ if(o.main===S.colors.main&&o.second===S.colors.second)return Object.assign({},COOP_ALT);return o}
+function coopBuild(rp){const pr=rp.pr,o=Array.isArray(pr.o)?pr.o:[];const c=coopColors(pr),key=JSON.stringify([c,o]);if(rp.key===key&&rp.set)return;
+ if(rp.root){removeRoot(rp.root);freeTree(rp.root)}rp.key=key;rp.c=c;const root=addRoot(node());rp.root=root;
+ rp.set=makeFormSet(c,{root,style:'m',car:'sport',own:{jet:!!o[0],twinHeli:!!o[1],boatK:typeof o[2]==='string'?o[2]:''}});rp.boatK=typeof o[2]==='string'?o[2]:'';
+ rp.set.animal=kid(root);rp.set.list.push(rp.set.animal);rp.ani=null;rp.aniK='';rp.set.list.forEach((n,j)=>{n.vis=j===rp.mode});rp.t0=1}
+function coopAnimal(rp,kind){if(rp.aniK===kind)return;rp.aniK=kind;for(const k of rp.set.animal.kids)freeTree(k);rp.set.animal.kids.length=0;
+ try{rp.ani=animalModel(ANIM[kind]?kind:'trex',rp.c);rp.set.animal.kids.push(rp.ani.root)}catch(e){rp.ani=null}}
+function coopTag(rp){if(rp.tag)return;const t=document.createElement('div');t.className='tag';COOPTAGS.appendChild(t);rp.tag=t}
+function coopHex(n){return '#'+(n>>>0&0xffffff).toString(16).padStart(6,'0')}
+// a remote player arrives, moves, or leaves
+function coopPeers(ch){for(const p of ch.peers)if(p.sameTab)COOP.meP=p.peer;
+ const seen=new Set();for(const p of ch.peers){if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};if(pr.g!==2||S.coopOff)continue;seen.add(p.peer);
+  let rp=COOP.rps.get(p.peer);const s=Array.isArray(pr.s)?pr.s:[];
+  if(!rp){rp={peer:p.peer,pr,x:coopNum(s[0]),y:coopNum(s[1]),z:coopNum(s[2]),yaw:coopNum(s[3]),mode:Math.max(0,Math.min(5,coopNum(s[4])|0)),prev:0,tr:0,spd:0,walk:0,bank:0,pitch:0,steer:0,vx:0,vy:0,vz:0,tx:0,ty:0,tz:0,tyaw:0,last:performance.now(),ts:coopNum(pr.ts)};
+   rp.prev=rp.mode;rp.tx=rp.x;rp.ty=rp.y;rp.tz=rp.z;rp.tyaw=rp.yaw;COOP.rps.set(p.peer,rp);coopBuild(rp);coopTag(rp);
+   if(state!=='title'){toast(`${coopName(rp)} joined! Tap the two-people button to go to them.`,4);SFX.tf()}}
+  else{rp.pr=pr;coopBuild(rp)}
+  coopTarget(rp,pr)}
+ for(const [k,rp] of COOP.rps)if(!seen.has(k))coopDrop(k,true);
+ // the player who has been here longest keeps the clock (time of day)
+ const ids=ch.peers.filter(p=>p.kind==='viewer'&&(p.sameTab||COOP.rps.has(p.peer))).map(p=>p.peer).sort();COOP.host=!ids.length||ids[0]===COOP.meP;COOP.hostRp=COOP.host?null:COOP.rps.get(ids[0])||null;coopUI()}
+function coopDrop(k,say){const rp=COOP.rps.get(k);if(!rp)return;COOP.rps.delete(k);if(rp.root){removeRoot(rp.root);freeTree(rp.root)}if(rp.tag)rp.tag.remove();
+ if(say&&state!=='title')toast(`${coopName(rp)} left the game.`,2.5);coopUI()}
+function coopTarget(rp,pr){const s=Array.isArray(pr.s)?pr.s:[];if(s.length<5)return;const now=performance.now(),ts=coopNum(pr.ts,0);
+ const nx=coopNum(s[0]),ny=coopNum(s[1]),nz=coopNum(s[2]);if(ts&&rp.ts&&ts>rp.ts){const dts=Math.min(1,(ts-rp.ts)/1000);if(dts>.005){rp.vx=(nx-rp.tx)/dts;rp.vy=(ny-rp.ty)/dts;rp.vz=(nz-rp.tz)/dts}}else if(ts&&ts<rp.ts)return;
+ if(Math.hypot(rp.vx,rp.vz)>220){rp.vx=rp.vz=rp.vy=0}
+ rp.ts=ts||rp.ts;rp.last=now;rp.tx=nx;rp.ty=ny;rp.tz=nz;rp.tyaw=coopNum(s[3]);const m=Math.max(0,Math.min(5,coopNum(s[4])|0));
+ if(m!==rp.mode){rp.prev=rp.mode;rp.mode=m;rp.tr=TFD;rp.mseed=Math.random()*6}
+ rp.pitch=coopNum(s[5]);rp.bankT=coopNum(s[6]);rp.steer=coopNum(s[7]);rp.spd=coopNum(s[8]);rp.cn=!!s[10];rp.sub=!!s[11];rp.onG=!!s[12];rp.space=!!pr.sp;
+ if(m===5)coopAnimal(rp,typeof pr.an==='string'?pr.an:'trex');
+ if(Math.hypot(nx-rp.x,ny-rp.y,nz-rp.z)>60){rp.x=nx;rp.y=ny;rp.z=nz;rp.yaw=rp.tyaw}}
+// draw a remote player every frame (same animation rules as Bolt's friends)
+function coopAnim(rp,dt){const st=rp.set;if(!st)return;const vis=!!SPACE.on===!!rp.space;rp.root.vis=vis;if(!vis)return;
+ const age=Math.min(.35,(performance.now()-rp.last)/1000),k=Math.min(1,dt*10);
+ const gx=rp.tx+rp.vx*age,gy=rp.ty+rp.vy*age,gz=rp.tz+rp.vz*age;rp.x+=(gx-rp.x)*k;rp.y+=(gy-rp.y)*k;rp.z+=(gz-rp.z)*k;rp.yaw=angLerp(rp.yaw,rp.tyaw,Math.min(1,dt*12));
+ rp.bank+=((rp.bankT||0)-rp.bank)*Math.min(1,dt*8);if(rp.tr>0)rp.tr=Math.max(0,rp.tr-dt);
+ rp.root.p=[rp.x,rp.y,rp.z];rp.root.r=[0,rp.yaw,0];
+ const t0=rp.t0==null?1:rp.t0,t=morphForms(st.list,rp.mode,rp.prev,rp.tr,rp.x,rp.y,rp.z,rp.mseed||0,rp.boatK||'');rp.t0=t;const sp=Math.abs(rp.spd);
+ if(rp.mode===0){rp.walk+=sp*dt*1.5;const a=rp.onG?Math.sin(rp.walk)*.75*Math.min(1,sp/4):.45;st.legL.r[0]=a;st.legR.r[0]=rp.onG?-a:-.3;st.armL.r[0]=-a*.8;st.armR.r[0]=a*.8;
+  st.armR.vis=!rp.cn;st.cannon.vis=rp.cn;st.cannon.r[0]+=((rp.cn?-Math.PI/2:0)-st.cannon.r[0])*Math.min(1,dt*12)}
+ if(rp.mode===1){st.wheels.forEach((w,i)=>{w.r[0]+=rp.spd*dt/w.wr;w.r[1]=i<2?-rp.steer*.45:0})}
+ if(rp.mode===2){for(const r of st.rotors)r.r[1]+=dt*26;if(st.tailRotor)st.tailRotor.r[0]+=dt*30;st.heli.r[0]=clamp(rp.spd/22,-1,1)*.22;st.heli.r[2]=rp.steer*.18}
+ if(rp.mode===3){if(st.prop)st.prop.r[2]+=dt*(20+sp);if(st.flame)st.flame.vis=false;st.plane.r[0]=-rp.pitch;st.plane.r[2]=rp.bank}
+ if(rp.mode===4){st.hull.vis=!rp.sub;st.sub.vis=!!rp.sub;st.boat.p[1]=rp.sub?0:Math.sin(time*2.2+rp.x*.05)*.15}
+ if(rp.mode===5&&rp.ani){rp.walk+=sp*dt*1.4;const sw=Math.sin(rp.walk)*.6*Math.min(1,sp/4);rp.ani.legs.forEach((l,i)=>{l.r[0]=rp.ani.legs.length===2?(i?-sw:sw):(i%2?-sw:sw)*(i<2?1:-1)});
+  if(rp.ani.wings.length){const fl=rp.onG?.2:Math.sin(time*9)*.6;rp.ani.wings[0].r[2]=-fl;rp.ani.wings[1].r[2]=fl}if(rp.ani.tail)rp.ani.tail.r[1]=Math.sin(time*2)*.15}
+ foldParts(st,st.list);morphFX(st.list,rp.mode,rp.prev,t,t0,rp.x,rp.y,rp.z,false)}
+// name tags over their heads
+const CVP=m4(),CPM=m4(),CVM=m4();
+function coopTags(){if(!COOP.rps.size)return;const w=innerWidth,h=innerHeight;persp(CPM,FOVY||1,(W_||w)/(H_||h),NEAR,FAR);lookAt(CVM,eye,tgt);mul(CVP,CPM,CVM);const m=CVP;
+ for(const rp of COOP.rps.values()){const t=rp.tag;if(!t)continue;if(state!=='play'||!rp.root||!rp.root.vis||document.body.classList.contains('cine')){t.style.display='none';continue}
+  const hy=[3.9,2.6,4.2,3.2,3.4,4.2][rp.mode]||4,x=rp.x,y=rp.y+hy,z=rp.z;const cw=m[3]*x+m[7]*y+m[11]*z+m[15];if(cw<.5){t.style.display='none';continue}
+  const cx=(m[0]*x+m[4]*y+m[8]*z+m[12])/cw,cy=(m[1]*x+m[5]*y+m[9]*z+m[13])/cw;if(Math.abs(cx)>1.15||Math.abs(cy)>1.15){t.style.display='none';continue}
+  const d=Math.hypot(x-P.x,z-P.z),nm=coopName(rp),txt=nm+(d>60?' · '+Math.round(d)+' m':'');if(t._txt!==txt){t._txt=txt;t.textContent=nm;if(d>60){const sm=document.createElement('small');sm.textContent=Math.round(d)+' m';t.appendChild(sm)}}
+  const bg=coopHex(rp.c?rp.c.main:0x2fb36a);if(t._bg!==bg){t._bg=bg;t.style.background=bg}
+  t.style.display='block';t.style.left=((cx*.5+.5)*w).toFixed(1)+'px';t.style.top=((1-(cy*.5+.5))*h).toFixed(1)+'px';const sc=clamp(1.15-d/400,.75,1.15);t.style.transform=`translate(-50%,-100%) scale(${sc.toFixed(2)})`}}
+// their marker on the small map
+function coopMap(){if(!COOP.rps.size||state==='title')return;const c=mctx;for(const rp of COOP.rps.values()){if(!!rp.space!==!!SPACE.on)continue;
+ let a=(rp.x-P.x)/VIEW*MS/2+MS/2,b=(rp.z-P.z)/VIEW*MS/2+MS/2;const out=a<8||b<8||a>MS-8||b>MS-8;a=clamp(a,9,MS-9);b=clamp(b,9,MS-9);
+ c.save();c.translate(a,b);c.rotate(Math.PI-rp.yaw);c.fillStyle=coopHex(rp.c?rp.c.main:0x2fb36a);c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();
+ if(out){c.arc(0,0,7,0,7)}else{c.moveTo(0,-9);c.lineTo(7,7);c.lineTo(0,3.5);c.lineTo(-7,7);c.closePath()}c.fill();c.stroke();c.restore()}}
+{const _dm=drawMap;drawMap=function(){_dm();try{coopMap()}catch(e){}}}
+// shots: send the ones we fire, play the ones they fire
+function coopPackShot(s){const r2=v=>Math.round(v*100)/100;const o={k:String(s.k||'ball').slice(0,12),x:r2(s.x),y:r2(s.y),z:r2(s.z),vx:r2(s.vx),vy:r2(s.vy),vz:r2(s.vz),l:r2(s.life||2),r:r2(s.r||1),g:r2(s.g||0)};if(s.blast)o.b=r2(s.blast);return o}
+const COOP_SHOTK=new Set(['ball','plasma','blaster','laser','bubble','missile','water','flame','confetti','net','pie','firework','rail','spark','fire','ice','tracer']);
+function coopShots(msg){if(msg.sameTab||S.coopOff||state==='title')return;const rp=COOP.rps.get(msg.peer);if(!rp||!!rp.space!==!!SPACE.on)return;const L=msg.data&&Array.isArray(msg.data.p)?msg.data.p:[];
+ for(const q of L.slice(0,40)){if(!q||typeof q!=='object')continue;const k=String(q.k||'');if(!SHOTM[k]&&!COOP_SHOTK.has(k))continue;
+  const s={k,x:coopNum(q.x),y:coopNum(q.y),z:coopNum(q.z),vx:coopNum(q.vx),vy:coopNum(q.vy),vz:coopNum(q.vz),life:clamp(coopNum(q.l,2),.05,6),r:clamp(coopNum(q.r,1),.1,4),g:clamp(coopNum(q.g),-40,40),_net:1,_c:1};
+  if(q.b)s.blast=clamp(coopNum(q.b),0,20);if(Math.hypot(s.x-rp.x,s.z-rp.z)>40)continue;
+  if(k==='missile'){const l=Math.hypot(s.vx,s.vz)||1;s.tgt=nearestTarget(s.x,s.y,s.z,[s.vx/l,0,s.vz/l],280,.9)}shots.push(s)}}
+function coopSendShots(dt){if(!COOP.room||!COOP.rps.size){for(const s of shots)s._c=1;COOP.shotQ.length=0;return}
+ for(const s of shots){if(s._c)continue;s._c=1;if(s._net)continue;if(Math.hypot(s.x-P.x,s.y-P.y,s.z-P.z)<14)COOP.shotQ.push(coopPackShot(s))}
+ if(COOP.shotQ.length>80)COOP.shotQ.splice(0,COOP.shotQ.length-80);COOP.shotT-=dt;
+ if(COOP.shotQ.length&&COOP.shotT<=0){COOP.shotT=.15;const p=COOP.shotQ.splice(0,30);COOP.room.emit('shots',{p}).catch(()=>{})}}
+// missions: start one and the other player can join; a win counts for both
+{const _sm=startMission;startMission=function(m){_sm(m);try{if(COOP.room&&COOP.rps.size&&!COOP.fromNet&&!S.coopOff)COOP.room.emit('mstart',{id:m.id}).catch(()=>{})}catch(e){}}}
+{const _em=endMission;endMission=function(win,quiet){const id=act&&act.m&&act.m.id;_em(win,quiet);try{if(win&&id&&COOP.room&&COOP.rps.size&&!COOP.fromNet&&!S.coopOff)COOP.room.emit('mwin',{id}).catch(()=>{})}catch(e){}}}
+function coopMStart(msg){if(msg.sameTab||S.coopOff)return;const rp=COOP.rps.get(msg.peer);const id=msg.data&&msg.data.id;const m=MISSIONS.find(q=>q.id===id);if(!rp||!m)return;
+ if(act&&act.m.id===id)return;COOP.join={m,rp};COOP.joinT=14;COOPJ.textContent=`Join ${coopName(rp)}: ${m.name}`;COOPJ.classList.remove('hide');SFX.tf()}
+function coopMWin(msg){if(msg.sameTab||S.coopOff)return;const rp=COOP.rps.get(msg.peer);const id=msg.data&&msg.data.id;if(!rp||!act||act.m.id!==id)return;
+ COOP.fromNet=true;try{endMission(true)}finally{COOP.fromNet=false}toast(`Team win with ${coopName(rp)}!`,3)}
+COOPJ.addEventListener('click',()=>{const j=COOP.join;COOP.join=null;COOPJ.classList.add('hide');if(!j||state!=='play')return;if(act)endMission(false,true);COOP.fromNet=true;try{goMission(j.m)}finally{COOP.fromNet=false}});
+// go to the other player
+function coopGoTo(rp){if(!rp||state==='title')return;if(state==='pause'){$('menu').classList.add('hide');state='play'}if(modalOpen)closeModal();if(state!=='play')return;
+ if(!!rp.space!==!!SPACE.on){toast(rp.space?`${coopName(rp)} is in space right now.`:`Come back to Earth first.`,2.5);return}
+ fade(1,'#fff','');SFX.tf();setTimeout(()=>{const m=rp.mode===5?0:rp.mode;if(P.mode!==m)transform(m,true);const bx=rp.x-Math.sin(rp.yaw)*9,bz=rp.z-Math.cos(rp.yaw)*9;
+  if(m===4){P.x=bx;P.z=bz;P.y=0;P.sub=false}else if(m===2||m===3){P.x=bx;P.z=bz;P.y=Math.max(rp.y,H(bx,bz)+8)}else{const[sx,sz]=safeSpot(bx,bz);P.x=sx;P.z=sz;P.y=groundAt(sx,sz,H(sx,sz)+3)+.1}
+  P.yaw=rp.yaw;P.vy=0;P.spd=m===3?24:0;anchorYaw=P.yaw;cam.x=P.x-Math.sin(P.yaw)*9;cam.z=P.z-Math.cos(P.yaw)*9;cam.y=P.y+5;camYaw=0;camPitch=0;
+  for(const f of FRS){const o=slotSpot(f);f.x=o[0];f.z=o[2];f.y=o[1];f.yaw=P.yaw;f.spd=0;f.go=false}
+  let k=1;const iv=setInterval(()=>{k-=.1;fade(Math.max(0,k),'#fff','');if(k<=0)clearInterval(iv)},40);toast(`Here with ${coopName(rp)}!`,2)},250)}
+function coopPanel(){const list=coopGamePeers();
+ const who=list.length?`<p>Playing with: <b>${list.map(rp=>coopEsc(coopName(rp))).join(', ')}</b></p>`:`<p>Nobody else is here yet. Open this game on your other device, signed in to the same Claude account, and you will show up in each other's world.</p>`;
+ queueModal({title:'Play together',html:`${who}<p>Your name on this device:</p><div class="coopRow"><input class="coopIn" id="coopNameIn" maxlength="16" placeholder="${touchUI()?'Phone player':'Computer player'}" value="${coopEsc(coopMyName())}"></div>`,
+  buttons:[...list.map(rp=>({label:`Go to ${coopEsc(coopName(rp))}`,fn:()=>{coopSaveName();coopGoTo(rp)}})),{label:'Done',alt:!!list.length,fn:coopSaveName},{label:S.coopOff?'Turn play together on':'Turn play together off',alt:true,fn:()=>{coopSaveName();S.coopOff=!S.coopOff;save();if(S.coopOff){for(const k of [...COOP.rps.keys()])coopDrop(k,false);toast('Play together is off on this device.',2.5)}else toast('Play together is on.',2)}}]})}
+function coopSaveName(){const el=document.getElementById('coopNameIn');if(el){S.pname=[...el.value].filter(ch=>{const c=ch.codePointAt(0);return c>=32&&!(c>=127&&c<=159)&&!(c>=0x200b&&c<=0x200f)&&!(c>=0x2028&&c<=0x202e)&&!(c>=0x2060&&c<=0x206f)&&c!==0xfeff}).join('').trim().slice(0,16);save()}}
+COOPB.addEventListener('click',e=>{e.preventDefault();if(state==='play')coopPanel()});
+COOPM.addEventListener('click',()=>{$('menu').classList.add('hide');state='play';coopPanel()});
+function coopUI(){const on=!!COOP.room;COOPB.classList.toggle('hide',!on);COOPM.classList.toggle('hide',!on);const n=COOP.rps.size;const b=document.getElementById('coopN');if(b)b.textContent=n?String(n+1):''}
+// what we tell the other device about us, about 20 times a second
+let coopPT=0;
+function coopPresence(dt){if(!COOP.room)return;coopPT-=dt;if(coopPT>0)return;coopPT=1/20;
+ if(state==='title'||S.coopOff){if(COOP.sentG!==0){COOP.sentG=0;COOP.room.presence({g:null,s:null}).catch(()=>{})}return}
+ const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;COOP.sentG=2;
+ COOP.room.presence({g:2,n:coopMyName(),d:touchUI()?'phone':'computer',c:[S.colors.main,S.colors.second,S.colors.trim,S.colors.eyes],o:[S.own.jet?1:0,S.own.twinHeli?1:0,S.boatK||''],
+  s:[r2(P.x),r2(P.y),r2(P.z),r3(P.yaw),P.mode,r3(P.pitch||0),r3(P.bank||0),r3(clamp(P.mode===2?inp.x:P.steer||0,-1,1)),r2(P.spd||0),r2(P.vy||0),P.cannon?1:0,P.sub?1:0,P.onG?1:0],
+  an:S.animal||'trex',sp:SPACE.on?1:0,t:r3(ENV.tod),mi:act?act.m.id:null,ts:Date.now()}).catch(()=>{})}
+function coopClock(dt){const h=COOP.hostRp;if(COOP.host||!h||!h.pr||!Number.isFinite(+h.pr.t))return;let d=(+h.pr.t)-ENV.tod;if(d>.5)d-=1;if(d<-.5)d+=1;
+ if(Math.abs(d)>.03)ENV.tod=((+h.pr.t)%1+1)%1;else ENV.tod=((ENV.tod+d*Math.min(1,dt*2))%1+1)%1}
+function coopFrame(dt){if(!COOP.room)return;try{coopPresence(dt);if(S.coopOff)return;for(const rp of COOP.rps.values())coopAnim(rp,dt);coopTags();
+ if(state==='play'){coopSendShots(dt);coopClock(dt)}
+ if(COOP.joinT>0){COOP.joinT-=dt;if(COOP.joinT<=0||act&&COOP.join&&act.m.id===COOP.join.m.id||state!=='play'){COOP.join=null;COOP.joinT=0;COOPJ.classList.add('hide')}}}catch(e){if(!COOP.err){COOP.err=1;console.warn('coop',e)}}}
+// connect when the page runs inside Claude (the room is not there in the offline file or the iPhone app)
+(async()=>{try{const cl=window.claude;if(!cl||typeof cl.use!=='function')return;const r=await cl.use('room');if(!r)return;COOP.room=r;
+ r.onPeers(ch=>{try{coopPeers(ch)}catch(e){console.warn('coop peers',e)}},()=>{});
+ r.on('shots',m=>{try{coopShots(m)}catch(e){}},()=>{});r.on('mstart',m=>{try{coopMStart(m)}catch(e){}},()=>{});r.on('mwin',m=>{try{coopMWin(m)}catch(e){}},()=>{});
+ r.onConnection(c=>{COOP.conn=c},()=>{});coopUI()}catch(e){console.warn('coop off',e)}})();
 
 if(window.BI_DEBUG)window.__ev=c=>eval(c);
 window.__bi={rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};

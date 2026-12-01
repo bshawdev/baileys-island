@@ -1,9 +1,15 @@
 // Bailey's Island offline cache: keeps the game, models, textures and the 3D library so it plays with no internet.
-const V='bi-v3';
+// Game files come fresh from the internet when it's there (so updates show up right away) and from the cache when it isn't.
+const V='bi-v4';
 const CORE=['./','index.html','game.js','models.js','textures.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
- e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r,{ignoreSearch:true});
-  const net=fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res}).catch(()=>hit);
-  return hit||net}))});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+ if(u.origin===location.origin){const key=u.origin+u.pathname;
+  e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(key);
+   const net=fetch(r,{cache:'no-cache'}).then(res=>{if(res&&res.ok)c.put(key,res.clone());return res});
+   if(!hit)return net.catch(()=>c.match(new URL('index.html',location.href).href));
+   const wait=new Promise(ok=>setTimeout(()=>ok(null),3500));
+   const fresh=await Promise.race([net.catch(()=>null),wait]);return fresh||hit}));return}
+ e.respondWith(caches.open(V).then(async c=>{const hit=await c.match(r);if(hit)return hit;
+  return fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res})}))});
