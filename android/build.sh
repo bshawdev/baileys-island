@@ -2,10 +2,6 @@
 # Builds BaileysIsland.apk on a GitHub runner (Android SDK is preinstalled there).
 set -euo pipefail
 OUT="${GITHUB_OUTPUT:-/dev/null}"
-if [ -z "${KS_B64:-}" ]; then
-  echo "No signing key yet: add the ANDROID_KEYSTORE_B64 secret, then run this again."
-  echo "built=false" >> "$OUT"; exit 0
-fi
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 BT="$SDK/build-tools/$(ls "$SDK/build-tools" | sort -V | tail -1)"
 PLAT="$SDK/platforms/$(ls "$SDK/platforms" | grep -E '^android-[0-9]+$' | sort -t- -k2 -n | tail -1)"
@@ -29,6 +25,10 @@ javac --release 8 -nowarn -cp "$JAR" -d "$W/classes" $(find "$W/src" -name '*.ja
 cp "$W/base.apk" "$W/unsigned.apk"
 (cd "$W/dex" && zip -q -j "../unsigned.apk" classes.dex)
 "$BT/zipalign" -f -p 4 "$W/unsigned.apk" "$W/aligned.apk"
+if [ -z "${KS_B64:-}" ]; then
+  echo "App compiled OK. No signing key yet: add the ANDROID_KEYSTORE_B64 secret, then run this again."
+  echo "built=false" >> "$OUT"; exit 0
+fi
 echo "$KS_B64" | base64 -d > "$W/key.p12"
 "$BT/apksigner" sign --ks "$W/key.p12" --ks-type PKCS12 --ks-pass env:KS_PASS --ks-key-alias bi --out "$W/BaileysIsland.apk" "$W/aligned.apk"
 rm -f "$W/key.p12"
