@@ -18,7 +18,7 @@ cp icon-512.png "$W/res/mipmap-xxxhdpi/ic_launcher.png"
 cp android/play.html "$W/assets/index.html"
 cp android/MainActivity.java "$W/src/com/shawfamily/baileysisland/"
 "$BT/aapt2" compile --dir "$W/res" -o "$W/res.zip"
-"$BT/aapt2" link -o "$W/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml -R "$W/res.zip" -A "$W/assets" \
+"$BT/aapt2" link -o "$W/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml -A "$W/assets" "$W/res.zip" \
   --min-sdk-version 22 --target-sdk-version 30 --version-code "$VC" --version-name "1.$VC"
 javac --release 8 -nowarn -cp "$JAR" -d "$W/classes" $(find "$W/src" -name '*.java')
 "$BT/d8" --release --lib "$JAR" --min-api 22 --output "$W/dex" $(find "$W/classes" -name '*.class')
