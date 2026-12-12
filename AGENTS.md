@@ -73,7 +73,7 @@ Zoo animals are glossy toy plastic: their templates are built with `GBDEF=ZPL` (
 
 ## Matching the character sheet
 - `docs/art/ref/<animal>.jpg`: each animal cut out of the approved sheet (robot forms are `r_<form>.jpg`). The goal is a match: proportions, silhouette, face, markings and colours.
-- The studio's Side and 3/4 cameras look from the same side as the sheet, so the animal faces right. Put your screenshot next to the reference crop and fix the biggest differences first: silhouette, then proportions, then face, then markings.
+- The studio's **Sheet** view (the default) uses the same angle as the character sheet: mostly side-on, turned about 25 degrees toward you, facing right. Side and 3/4 look from the same side. Put your screenshot next to the reference crop and fix the biggest differences first: silhouette, then proportions, then face, then markings.
 - Every pull request: before and after screenshots of Side and 3/4 in Idle, plus one in Walk to show the bending, next to the reference crop.
 
 ## Art direction

@@ -5577,19 +5577,19 @@ if(/[?&]studio/.test(location.search)){(()=>{
  save=function(){};S.tutAsked=true;
  const ZOO=['lion','tiger','elephant','giraffe','zebra','hippo','bear','penguin','monkey'],ROB=['trex','cheetah','bear','elephant','kangaroo','eagle','shark'];
  const KEYS=ZOO.map(k=>'z_'+k).concat(ROB.map(k=>'r_'+k));
- const FR={z_lion:[5.6,1.1],z_tiger:[5.4,.95],z_elephant:[9.5,2.3],z_giraffe:[10.5,3.1],z_zebra:[6.4,1.5],z_hippo:[6,1.1],z_bear:[6.2,1.3],z_penguin:[3.6,.75],z_monkey:[3.8,.75],
+ const FR={z_lion:[4.3,1.1],z_tiger:[4.2,.95],z_elephant:[7.3,2.1],z_giraffe:[8.6,3.0],z_zebra:[5.0,1.45],z_hippo:[4.7,1.05],z_bear:[4.8,1.25],z_penguin:[2.9,.75],z_monkey:[3.0,.7],
   r_trex:[9,2.6],r_cheetah:[5.2,1.1],r_bear:[6.2,1.6],r_elephant:[9.2,2.5],r_kangaroo:[5.6,1.8],r_eagle:[4.6,1.1],r_shark:[5.4,1]};
  const RN={trex:'T-Rex',cheetah:'Cheetah',bear:'Bear',elephant:'Elephant',kangaroo:'Kangaroo',eagle:'Eagle',shark:'Shark'};
  const label=k=>k[0]==='r'?'Robo-'+RN[k.slice(2)]:k[2].toUpperCase()+k.slice(3);
- const VIEWS={side:-Math.PI/2,q34:-.807,front:0};// same sides as the character sheet: the animal faces right
- const SX=4000,SZ=4000,Y=.3;let sub=null,tick=null,cur=null,view='q34',spin=0,lastTs=-1,clipN='idle';
+ const VIEWS={sheet:-1.13,side:-Math.PI/2,q34:-.807,front:0};// same sides as the character sheet: the animal faces right
+ const SX=4000,SZ=4000,Y=.3;let sub=null,tick=null,cur=null,view='sheet',spin=0,lastTs=-1,clipN='idle';
  const ST=window.STUDIO={ready:false,keys:KEYS,show:k=>show(k),view:v=>{view=v;spin=0;mark()},clip:c=>{clipN=c;if(cur)show(cur)},current:()=>cur};
  const ui=document.createElement('div');ui.id='studioUI';
  ui.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:999;display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:rgba(20,26,40,.82);font:600 13px system-ui,sans-serif;justify-content:center';
  const ttl=document.createElement('div');ttl.style.cssText='position:fixed;left:10px;top:8px;z-index:999;font:700 20px system-ui,sans-serif;color:#172038';
  const btn=(txt,fn)=>{const b=document.createElement('button');b.textContent=txt;b.style.cssText='border:0;border-radius:8px;padding:6px 9px;background:#2b3b5c;color:#fff;font:inherit;cursor:pointer';
   b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();fn()});ui.appendChild(b);return b};
- const kb={},vb={};KEYS.forEach(k=>kb[k]=btn(label(k),()=>show(k)));['side','q34','front','spin'].forEach(v=>vb[v]=btn(v==='q34'?'3/4':v[0].toUpperCase()+v.slice(1),()=>ST.view(v)));const cb={};['idle','walk','run'].forEach(c=>cb[c]=btn(c[0].toUpperCase()+c.slice(1),()=>ST.clip(c)));
+ const kb={},vb={};KEYS.forEach(k=>kb[k]=btn(label(k),()=>show(k)));['sheet','side','q34','front','spin'].forEach(v=>vb[v]=btn(v==='q34'?'3/4':v==='sheet'?'Sheet':v[0].toUpperCase()+v.slice(1),()=>ST.view(v)));const cb={};['idle','walk','run'].forEach(c=>cb[c]=btn(c[0].toUpperCase()+c.slice(1),()=>ST.clip(c)));
  function mark(){for(const k in kb)kb[k].style.background=k===cur?'#00a8c8':'#2b3b5c';for(const v in vb)vb[v].style.background=v===view?'#00a8c8':'#46506a';for(const c in cb)cb[c].style.background=c===clipN?'#e0a020':'#5a4a2a';ttl.textContent=cur?label(cur):''}
  function show(k){if(!FR[k])return;if(sub)removeRoot(sub);sub=null;tick=null;cur=k;const id=k.slice(2);
   if(k[0]==='z'){const g=zRig(id),a={g,ly:0,lp:0,lr:0,kind:id};g.n.p=[SX,Y,SZ];g.n.r=[0,0,0];const C=ZCL[id][clipN]||ZCL[id].idle,o=new Float32Array(ZNO);let t=0;
