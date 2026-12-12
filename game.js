@@ -3973,9 +3973,11 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
    });
   }
   g.bones=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
-  const pts=[[0,.11,-.2]];
+  // Start on the torso bone, clear of the returning tip, so a tight
+  // curl cannot pull the buried end out of the rump during a bound.
+  const pts=[[0,0,-.225],[0,.035,-.305]];
   for(let i=0;i<=20;i++)pts.push(curl(i/20));
-  ztube(g,col(C),pts,pts.map((_,i)=>i===pts.length-1?.072:.061),{seg:14,sub:2,cap:[0,1]});
+  ztube(g,col(C),pts,pts.map((_,i)=>i===pts.length-1?.072:.061),{seg:12,sub:2,cap:[1,1]});
  };
  return{T,L}}
 
