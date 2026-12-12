@@ -83,3 +83,6 @@ Zoo animals are glossy toy plastic: their templates are built with `GBDEF=ZPL` (
 - Every animal should be recognisable from its silhouette alone.
 
 The current scores and the exact fixes for each animal are in `docs/art/review-v31.md`.
+
+## World and nature art (Neon Adventure Night)
+Dad approved `docs/art/nature/neon-nature-sheet.jpg` for all natural elements: grass, dirt, sand, water, trees, bushes, flowers, rocks, the mountain and the night sky. Read `docs/art/nature/README.md` first; it has one reference crop per element and the rules. A nature job may change `textures.js` (the texture atlas) and the terrain, water and sky code. It must not touch the animals, robots or vehicles.
