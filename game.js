@@ -4587,9 +4587,11 @@ RSP.eagle={cy:.92,vr:-18,legs:2,cat:'fly',
    const sweep=o[I.WS],lift=o[I.WE]+bE,t=clamp((sweep-24)/48,0,1),fold=t*t*(3-2*t);
    // Swoop also sweeps back, but its negative elevation tucks the elbows low.
    const perch=fold*clamp((lift+12)/24,0,1);
-   w.sw.r=[0,s*(sweep+bS+10*perch)*ZD,s*fold*(lift+48*perch)*ZD];
+   // The longer primaries need clearance over the spine on the upstroke.
+   const reach=sweep*(1-clamp((lift-18)/47,0,.85));
+   w.sw.r=[0,s*(reach+.3*bS+10*perch)*ZD,s*fold*(lift+48*perch)*ZD];
    w.we.r=[-fold*Math.PI/2,0,s*(1-fold)*lift*ZD];
-   w.el.r=[o[I.OT]*ZD,s*(o[I.WB]+bB-23*fold)*ZD,0]});
+   w.el.r=[o[I.OT]*ZD,s*(o[I.WB]+.3*bB-23*fold)*ZD,0]});
   const t=g.tail[0];t.s=[1+(o[I.TSP]+8*ab)/40,1,1];t.r[1]+=20*b*ZD;g.head.r[2]=-20*b*ZD;g.head.r[1]-=20*b*ZD}};
 RSP.shark={cy:.78,vr:0,legs:0,cat:'swim',
  torso:(g,p)=>{ra(g,RNV,Z3,[.60,.64,1.26]);ra(g,p.R,[0,.15,0],[.71,.38,1.24]);ra(g,RWH,[0,-.2,0],[.65,.29,1.14]);for(const s of [-1,1])ra(g,p.R,[s*.33,0,0],[.12,.37,.90]);ra(g,p.B,[0,0,-.55],[.48,.46,.48]);ra(g,RJT,[0,0,.58],[.47,.43,.25]);
@@ -4817,8 +4819,8 @@ Object.assign(RSP.kangaroo,{
 Object.assign(RSP.eagle,{
  torso:(g,p)=>{rs(g,RNV,Z3,[.4,.46,.83],{e:2.5});rs(g,p.R,[0,.15,-.02],[.5,.3,.82],{tb:.8,e:2.5});rs(g,p.R,[0,.062,.23],[.57,.577,.487],{e:2.2,p:2.4});rs(g,RWH,[0,-.17,-.02],[.36,.24,.66],{tf:.85,tb:.75});rs(g,p.B,[0,.0,-.36],[.32,.3,.38],{tb:.7});
   for(const s of [-1,1]){
-   rdk(g,RNV,[s*.341,.112,.167],.252,.238);
-   boltHub(g,p,s*.462,.112,.167,s,.32)
+   rdk(g,RNV,[s*.317,.112,.202],.252,.166);
+   boltHub(g,p,s*.393,.112,.202,s,.32)
   }},
  neck:{p:[0,.19,.32],r:-8,m:(g,p)=>{
   rs(g,RNV,[0,.085,.058],[.302,.31,.31],{e:2.6});
