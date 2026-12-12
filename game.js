@@ -4696,10 +4696,11 @@ function boltStance(g,o){
   boltLink(boltRoot,hip);
   boltLink(boltLeg,knee);
   boltLink(boltLeg,ank);
-  // Rounded heel, center tread and outer toes, in fractions of paw depth.
+  // Support points on boltPaw, normalized by depth, sole height and width.
   const h=L.sole,d=L.depth,x=Math.abs(boltLeg[1])*L.width,y=boltLeg[5]*h,z=boltLeg[9]*d;
   lowest=Math.min(lowest,boltLeg[13]+Math.min(
-   -.18*z-.972*y-.18*x,.142*z-y-.16*x,.49*z-.96*y-.34*x,.61*z-.926*y-.31*x))
+   -.191*z-.984*y, -.108*z-.996*y, -.108*z-.983*y-.235*x,
+   .142*z-y, .142*z-.987*y-.256*x, .587*z-.998*y-.353*x, .62*z-.998*y-.051*x))
  }
  const ground=-lowest*g.S;
  root.p[1]=special&&g.id==='trex'?Math.max(root.p[1],ground):ground
