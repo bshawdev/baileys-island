@@ -3496,7 +3496,7 @@ function catFace(T,L,q){
   }
   g.add(zloft([[-.049,0,0,.055,.037],[-.012,0,0,.079,.05],[.028,0,-.01,.054,.04],[.051,0,-.024,.012,.013]],7,14),col(0x392027),[0,-.023,.414],O3,[.52,0,0])
  });
- L.eyes=[0,.086*faceScale,(tiger?.311:.266)*faceScale];
+ L.eyes=[0,.086*faceScale,(tiger ? .311 : .266)*faceScale];
  T.eyes=catPart(scale,g=>{
   for(const s of [-1,1]){
    ze(g,0x100F19,[s*.227,0,0],[.103,.132,.078],[0,s*.68,0]);
@@ -3574,7 +3574,7 @@ function lionMane(g,[dark,light]){
  }
 }
 // Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
-ZSP.lion={exactSize:true,mane:[0x86655B,0xA16D5D],b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
+ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.295,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.391,.121,.15],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.751],xb:catBelly,xskin:catSkin,post:catPost};
@@ -3678,8 +3678,9 @@ ZSP.giraffe={
   const profile=rows.map(([y,r])=>{
    const hoof=y>=ankle,scale=zebra&&hoof ? .79 : 1;
    const hock=Math.exp(-(((y-k)/.3)**2));
-   // Ease the giraffe's hock back, then bring the cannon nearly vertical.
-   const sweep=hind ? (zebra ? -.083*hock : -.118*hock-.115*Math.max(0,y)/bottom) : 0;
+   // Ease the giraffe's hock back and keep the lower leg nearly vertical.
+   const bend=zebra ? .083*hock : .118*hock+.115*Math.max(0,y)/bottom;
+   const sweep=hind ? -bend : 0;
    return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
   });
   const mesh=loftP(profile,seg,false);
@@ -3910,7 +3911,7 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
    return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2])[0],.019,z]});
   ztube(g,col(ZCYN,1),pts,[.036,.038,.036],{seg:8,sub:2})}}};
 // Compensate for the same light on the #9A5528 coat and #7E4320 accents.
-ZSP.bear={b:[1.36,1.34,1.91],c:0x967261,earC:0x7C594F,tc:0x7C594F,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.323,1.064],jaw:[.31,.1,.24,0xEEC18B],
+ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.323,1.064],jaw:[.31,.1,.24,0xEEC18B],
  xb:(g,q)=>ze(g,q.c,[0,.149,.354],[1.38,1.215,1.398],0,0,SPH),
  post:(T,L)=>{L.head.r[1]=-.17;L.ears.forEach((e,i)=>{e.r[1]=i?-.59:.59})},
  jawP:[0,-.19,.43],xh:g=>{
