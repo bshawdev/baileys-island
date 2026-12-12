@@ -3451,7 +3451,7 @@ function tigerBody(g,q){
   })
  }
 }
-// Keep the smile, eyes and jaw together when enlarging the rigid face.
+// Use the same head scale for the face, its paint and the mobile features.
 function catPart(scale,draw){
  return build(g=>{
   draw(g);
@@ -3480,8 +3480,8 @@ function catFace(T,L,q){
     // White fur sweeps up the side of the cheek behind the ink.
     for(let row=0;row<7;row++)catRibbon(g,toe,16,(t,e)=>{
      const u=(row+.5+e*.5)/7;
-     const z=-.222+.46*t-.053*Math.sin(Math.PI*u)*(1-t);
-     const top=.069-.164*Math.sin(t*2.43);
+     const z=-.222+.478*t-.053*Math.sin(Math.PI*u)*(1-t);
+     const top=.069-.161*Math.sin(t*2.43);
      const y=top-u*(top+.097+.149*Math.sin(Math.PI*t));
      return catSurface(q.hd,s,y,z,2.1)
     });
@@ -3558,7 +3558,7 @@ function catSkin(g,B,q){
 }
 function catPost(T,L,q){
  catFace(T,L,q);
- if(q.tiger)L.head.r[1]=-.11;
+ if(q.tiger)L.head.r[1]=-.155;
  L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.895});
  // Replace the default leg and tail tubes so paint and geometry share rings.
  T.skin=(g,B)=>q.xskin(g,B,q);
@@ -3573,7 +3573,8 @@ function lionMane(g,[dark,light]){
   ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.348,.394,.488],[.55*c,0,a-Math.PI/2],0,SPH)
  }
 }
-ZSP.lion={exactSize:true,mane:[0x805548,0x995B50],b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
+// Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
+ZSP.lion={exactSize:true,mane:[0x86655B,0xA16D5D],b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.295,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.391,.121,.15],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.751],xb:catBelly,xskin:catSkin,post:catPost};
@@ -3670,14 +3671,15 @@ ZSP.giraffe={
   ]:[
    [-.32,.01],[-.245,.155],[-.12,.228],[0,hind ? .258 : .242],
    [.17,hind ? .249 : .233],[.38,.23],[.56,.202],[k,.182],
-   [k+.14,.17],[k+.32,.174],[ankle-.06,.188],[ankle-.025,.193,dark]
+   [k+.14,.175],[k+.32,.177],[ankle-.06,.188],[ankle-.025,.193,dark]
   ];
   rows.push([ankle,.194,dark],[bottom-.04,.211,dark],[bottom-.012,.208,dark],[bottom,.19,dark],[bottom,0,dark]);
   const seg=24,stride=seg*18;
   const profile=rows.map(([y,r])=>{
    const hoof=y>=ankle,scale=zebra&&hoof ? .79 : 1;
    const hock=Math.exp(-(((y-k)/.3)**2));
-   const sweep=!hind ? 0 : zebra ? -.083*hock : -.135*hock-.10*Math.max(0,y)/bottom;
+   // Ease the giraffe's hock back, then bring the cannon nearly vertical.
+   const sweep=hind ? (zebra ? -.083*hock : -.118*hock-.115*Math.max(0,y)/bottom) : 0;
    return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
   });
   const mesh=loftP(profile,seg,false);
@@ -3907,7 +3909,8 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
   const pts=[-1,0,1].map(i=>{const z=-0.55+i*0.145;
    return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2])[0],.019,z]});
   ztube(g,col(ZCYN,1),pts,[.036,.038,.036],{seg:8,sub:2})}}};
-ZSP.bear={b:[1.36,1.34,1.91],c:0x906359,earC:0x765046,tc:0x765046,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.323,1.064],jaw:[.31,.1,.24,0xEEC18B],
+// Compensate for the same light on the #9A5528 coat and #7E4320 accents.
+ZSP.bear={b:[1.36,1.34,1.91],c:0x967261,earC:0x7C594F,tc:0x7C594F,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.323,1.064],jaw:[.31,.1,.24,0xEEC18B],
  xb:(g,q)=>ze(g,q.c,[0,.149,.354],[1.38,1.215,1.398],0,0,SPH),
  post:(T,L)=>{L.head.r[1]=-.17;L.ears.forEach((e,i)=>{e.r[1]=i?-.59:.59})},
  jawP:[0,-.19,.43],xh:g=>{
