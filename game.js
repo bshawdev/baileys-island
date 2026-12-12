@@ -3591,10 +3591,10 @@ ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,noSmile:1,toe:0xE7DCD4,noToes:
 function giraffeSpot(g,section,angle,z,r,seed,rot=Z3){
  const p=[],n=[],radius=section(z)[0];
  function point(u,v){
-  const a=angle+u/radius,[w,h]=section(z+v),c=Math.cos(a),s=Math.sin(a);
-  const power=x=>Math.sign(x)*Math.pow(Math.abs(x),.8);
+  const a=angle+u/radius,[w,h,cx=0,cy=0,exponent=.8]=section(z+v),c=Math.cos(a),s=Math.sin(a);
+  const power=x=>Math.sign(x)*Math.pow(Math.abs(x),exponent);
   const slope=(section(z+v+.005)[0]-section(z+v-.005)[0])/.01;
-  return [[(w+.009)*power(c),(h+.009)*power(s),z+v],[c,s,-slope]]
+  return [[cx+(w+.009)*power(c),cy+(h+.009)*power(s),z+v],[c,s,-slope]]
  }
  const tri=(a,b,c)=>pushT(p,n,[a[0],b[0],c[0]],[a[1],b[1],c[1]]);
  const center=point(0,0),inner=[],outer=[];
@@ -3610,11 +3610,11 @@ function giraffeSpot(g,section,angle,z,r,seed,rot=Z3){
  g.add({p,n},col(0xB8692B),Z3,O3,rot)
 }
 ZSP.giraffe={
- noToes:1,noSmile:true,exactSize:true,b:[.94,.94,1.62],c:0xFFCA4B,hd:[.737,.70,.85],mz:[.522,.394,.72,0xFFE7B2],
+ noToes:1,noSmile:true,exactSize:true,b:[.94,.94,1.62],c:0xFFCF52,hd:[.737,.70,.85],mz:[.522,.394,.72,0xFFE7B2],
  ul:[.345,.70,.36],ll:[.285,.60,.30],pw:[.37,.21,.39,0x49271F],
  ear:[.20,.365,.16],earIn:[.143,.265,.122,0xC76634],earP:[.244,.163,-.164],earOut:70,
  eye:[.128,.15,.148],eyeX:.325,eyeP:[0,.078,.20],jaw:[.24,.075,.19,0xFFE7B2],jawP:[0,-.212,.28],
- tail:[[.117,.61],[.10,.57]],tr0:[-37,-37],tuft:[.31,.28,.47,0x49271F],
+ tail:[[.117,.61],[.10,.57]],tr0:[-33,-38],tuft:[.31,.28,.47,0x49271F],
  xb:(g,q)=>{
   const [W,H,L]=q.b,section=z=>zbeanS(W,H,2*z/L);
   for(const s of [-1,1]){
@@ -3622,7 +3622,7 @@ ZSP.giraffe={
     const z=(i-(row?1:.74))*.37+.018*Math.sin(i+row);
     giraffeSpot(g,section,(s<0?Math.PI:0)+s*row*.84+.075*Math.cos(i*4+row),z,.19+.013*Math.sin(i+row),i+row*5)
    }
-   zq(g,ZCYN,[s*(section(-.34)[0]-.002),.115,-.34],[.055,.098,.36],.4,0,1)
+   zq(g,ZCYN,[s*(section(-.34)[0]-.002),.115,-.34],[.063,.109,.36],.4,0,1)
   }
  },
  // Continuous upper leg, knee, ankle and flared hoof. Colour boundaries
@@ -3677,24 +3677,17 @@ ZSP.giraffe={
   }
   if(hind&&!zebra){
    // Project the patches onto the curved thigh with the leg's own anchors.
-   const sample=(y,c)=>{
+   const section=y=>{
     const j=profile.findIndex(row=>row[0]>=y),a=profile[j-1],b=profile[j];
-    return a[c]+(b[c]-a[c])*(y-a[0])/(b[0]-a[0])
+    const t=(y-a[0])/(b[0]-a[0]),at=c=>a[c]+(b[c]-a[c])*t;
+    return [at(3),at(4),at(1),at(2),1]
    };
    const paint={add:(patch,c)=>{
     const anchors=[];
-    for(let v=0;v<patch.p.length;v+=3){
-     const y=patch.p[v+2];
-     for(let axis=0;axis<2;axis++){
-      const value=patch.p[v+axis],radius=sample(y,axis+3)+.007;
-      patch.p[v+axis]=sample(y,axis+1)+Math.sign(value)*radius*Math.abs(value/(radius+.002))**1.25
-     }
-     anchors.push(hp[0],hp[1]-y,hp[2])
-    }
+    for(let v=2;v<patch.p.length;v+=3)anchors.push(hp[0],hp[1]-patch.p[v],hp[2]);
     g._anch=anchors;
     g.add(patch,c,hp,O3,[Math.PI/2,0,0])
    }};
-   const section=y=>[sample(y,3),sample(y,4)];
    for(const [y,a,r] of [[.038,-.18,.113],[.155,.56,.065],[.255,-.12,.088]])
     giraffeSpot(paint,section,hp[0]<0?Math.PI-a:a,y,r,Math.round(y*40))
   }
@@ -3752,14 +3745,15 @@ ZSP.giraffe={
   ztube(g,col(0x55291F),[pt(.04,-.385),pt(.92,-.29),pt(1.72,-.20)],[[.108,.128],[.104,.12],[.096,.108]],{seg:12});
  },
  // Keep the catchlights on the outer faces so they read in profile.
- toyEyes:(x,w,h,d)=>build(g=>{
+ toyEyes:q=>build(g=>{
+  const x=q.eyeX,[w,h,d]=q.eye.map((v,i)=>i<2?v*1.3:v);
   for(const s of [-1,1]){
    ze(g,0x101923,[s*x,0,0],[w,h,d],[0,s*.35,0]);
    ze(g,0xffffff,[s*(x+w*.40),h*.21,d*.215],[w*.27,h*.245,d*.27],0,1)
   }
  }),
  post:(T,L,q)=>{
-  T.eyes=q.toyEyes(q.eyeX,.166,.195,.148);
+  T.eyes=q.toyEyes(q);
   L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.8});
   T.skinCovers.neck=1;T.jaw=build(g=>ze(g,0xFFE7B2,[0,-.031,.06],[.355,.162,.31]))},
  neckF:(T,L,q)=>{
@@ -3783,8 +3777,8 @@ ZSP.giraffe={
   L.neck=[{p:[0,.30,.48],r:[12*ZD,0,0],m:'neck'},{p:[0,.92,0],r:[0,0,0],m:'neck2'}];
   L.head={p:[0,.87,.21],r:[-6*ZD,0,0]}
  }};
-ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToes:1,noSmile:1,mz:[.524,.484,.50,0x474A57],ul:[.29,.46,.32],ll:[.213,.40,.23],pw:[.25,.17,.32,0x303746],ear:[.18,.27,.165],earIn:[.141,.218,.119,0xF9A2AB],
- eye:[.118,.14,.155],eyeX:.315,jaw:[.24,.07,.2,0x474A57],tail:[[.125,.48,0x303746],[.103,.43,0x303746]],tr0:[-26,-49],tc:0x303746,tuft:[.35,.32,.50,0x303746],
+ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToes:1,noSmile:1,mz:[.518,.492,.513,0x474A57],ul:[.29,.46,.32],ll:[.213,.40,.23],pw:[.25,.17,.32,0x303746],ear:[.18,.27,.165],earIn:[.141,.218,.119,0xF9A2AB],
+ eye:[.114,.132,.155],eyeX:.315,jaw:[.24,.07,.2,0x474A57],tail:[[.125,.48,0x303746],[.103,.43,0x303746]],tr0:[-26,-49],tc:0x303746,tuft:[.36,.34,.52,0x303746],
  xt:(g,i)=>{
   if(i===1)g.add(loftP([[-.22,0,0,.047,.047,2],[-.115,0,0,.052,.052,2]],12),col(0xFFFCFA),Z3,O3,Z3)
  },
@@ -3809,7 +3803,7 @@ ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToe
  neckF:(T,L)=>{T.neck=build(g=>{g.add(zloft([[0,0,0,.18,.21,2.4],[.4,0,.01,.16,.19,2.4],[.74,0,.02,.14,.17,2.4]],10,16),col(0xFFFCFA),Z3,O3,[-Math.PI/2,0,0]);
    for(let i=0;i<5;i++)g.add(zbandP(.18-.008*i,.21-.008*i,2.4,-Math.PI*.15,Math.PI*1.15,.026,0),col(0x303746),[0,.08+i*.14,0],O3,[Math.PI/2,0,0]);
    for(let i=0;i<9;i++)ze(g,0x303746,[0,.04+i*.09,-.19],[.1,.2,.13],[-.2,0,0]);for(let i=0;i<2;i++)zq(g,ZCYN,[0,.25+i*.28,-.245],[.16,.015,.03],.4,0,1)});
-  L.neck=[{p:[0,.25,.53],r:[22*ZD,0,0],m:'neck'}];L.head={p:[0,.65,.155],r:[3*ZD,0,0]}},
+  L.neck=[{p:[0,.25,.53],r:[22*ZD,0,0],m:'neck'}];L.head={p:[0,.63,.143],r:[6*ZD,0,0]}},
  xskin:(g,B,q)=>{
   g.bones=['body','neck0','head'];
   const pt=(y,z=0)=>B.pt('neck0',[0,y,z]);
@@ -3835,13 +3829,17 @@ ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToe
    ze(g,ZCYN,pt(y,z),[.243,.135,.34],[angle,0,0],1);
 
  },
- post:(T,L)=>{T.skinCovers.neck=1;T.eyes=ZSP.giraffe.toyEyes(.315,.148,.171,.155);T.head=build(g=>{g.add(zbean(.636,.648,.90,{m:12,n:18}),col(0xFFFCFA),[0,.02,.2],O3,Z3);ze(g,0x474A57,[0,-.055,.58],[.524,.484,.50],0,0,SPH);
+ post:(T,L,q)=>{
+  T.skinCovers.neck=1;
+  T.eyes=ZSP.giraffe.toyEyes(q);
+  T.head=build(g=>{
+   g.add(zbean(.636,.648,.90,{m:12,n:18}),col(0xFFFCFA),[0,.02,.2],O3,Z3);ze(g,0x474A57,[0,-.055,.58],[.518,.492,.513],0,0,SPH);
   for(const s of [-1,1]){
-   ze(g,0x191B2B,[s*.113,.04,.772],[.048,.073,.039],[.25,s*.45,s*.4]);
+   ze(g,0x191B2B,[s*.113,.04,.773],[.052,.075,.042],[.25,s*.45,s*.4]);
    ze(g,0x303746,[s*.267,.218,.248],[.029,.026,.124],[.22,s*.27,0])
   }
   ze(g,0x303746,[0,.303,.032],[.15,.112,.245],[-.32,0,0])});
-  L.eyes=[0,.10,.245];L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.83;e.p[0]*=1.96;e.p[1]=.262;e.p[2]=.072});L.jaw.p=[0,-.185,.50]}};
+  L.eyes=[0,.10,.245];L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.83;e.p[0]*=1.96;e.p[1]=.252;e.p[2]=.099});L.jaw.p=[0,-.185,.50]}};
 ZSP.hippo={b:[1.25,1.26,1.85],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,.5],hd:[.79,.81,.78],hs:1.15,noSmile:1,toe:0xF5E3C7,hc:[.17,.88],ul:[.4,.26,.42],ll:[.4,.15,.42],pw:[.26,.22,.26,0x9983B2],
  noToes:1,xll:(g,l)=>{
   g.add(zloft([[-.19,0,-.02,.213,.23,2.3],[-.17,0,-.02,.246,.26,2.3],[-.08,0,-.01,.245,.255,2.3],[.04,0,0,.23,.24,2.3]],4,16),col(0x9983B2),[0,-l[1],0],O3,[-Math.PI/2,0,0]);
