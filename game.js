@@ -3449,19 +3449,59 @@ function giraffeSpot(g,section,angle,z,r,seed,rot=Z3){
  g.add({p,n},col(0xC67832),Z3,O3,rot)
 }
 ZSP.giraffe={
- noSmile:true,exactSize:true,b:[.90,.98,1.50],c:0xF5BC43,hd:[.44,.48,.68],mz:[.39,.27,.36,0xFFE2A0],
- ul:[.23,.79,.26],ll:[.17,.65,.18],pw:[.23,.18,.26,0x60392C],
- ear:[.125,.23,.09],earIn:[.08,.16,.045,0xD08343],earP:[.16,.12,-.14],earOut:65,
- eye:[.085,.105,.085],eyeX:.177,eyeP:[0,.07,.175],jaw:[.24,.075,.19,0xFFE2A0],jawP:[0,-.145,.2],
- tail:[[.06,.40],[.045,.36]],tr0:[-70,15],tuft:[.13,.20,.13,0x70402B],
+ noToes:1,noSmile:true,exactSize:true,b:[.94,.94,1.62],c:0xF5BC43,hd:[.59,.56,.68],mz:[.415,.315,.47,0xFFE2A0],
+ ul:[.345,.70,.36],ll:[.285,.60,.30],pw:[.37,.21,.39,0x60392C],
+ ear:[.18,.32,.14],earIn:[.128,.23,.099,0xD08343],earP:[.19,.15,-.093],earOut:70,
+ eye:[.10,.118,.118],eyeX:.26,eyeP:[0,.062,.16],jaw:[.24,.075,.19,0xFFE2A0],jawP:[0,-.17,.225],
+ tail:[[.112,.51],[.093,.48]],tr0:[-55,-20],tuft:[.263,.24,.38,0x70402B],
  xb:(g,q)=>{
   const [W,H,L]=q.b,section=z=>zbeanS(W,H,2*z/L);
   for(const s of [-1,1]){
-   for(let row=-1;row<=1;row++)for(let i=0;i<(row?4:5);i++){
-    const z=(i-(row?1.5:2))*.265+.018*Math.sin(i+row);
-    giraffeSpot(g,section,(s<0?Math.PI:0)+row*.65+.075*Math.cos(i*4+row),z,.127+.013*Math.sin(i+row),i+row*5)
+   for(let row=0;row<=1;row++)for(let i=0;i<3;i++){
+    const z=(i-(row?1:.74))*.37+.018*Math.sin(i+row);
+    giraffeSpot(g,section,(s<0?Math.PI:0)+s*row*.84+.075*Math.cos(i*4+row),z,.177+.016*Math.sin(i+row),i+row*5)
    }
-   zq(g,ZCYN,[s*(section(-.43)[0]+.01),.135,-.43],[.035,.05,.21],.4,0,1)
+   zq(g,ZCYN,[s*(section(-.34)[0]-.002),.115,-.34],[.055,.098,.36],.4,0,1)
+  }
+ },
+ // Continuous upper leg, knee, ankle and flared hoof. Colour boundaries
+ // split the draw data only after the entire profile has smooth normals.
+ skinLeg:(g,B,q,i,u,l,p)=>{
+  const hp=B.at('hip'+i),hind=i>1,zebra=q.striped;
+  const dark=p[3],base=q.c,k=u[1],ankle=k+l[1],bottom=ankle+p[1]-.03;
+  const rows=zebra?[
+   [-.26,.01],[-.19,.15],[-.08,.187],[.02,.19],[.055,.19,dark],
+   [.084,.187,hind?ZCYN:dark],[.139,.182,dark],[.167,.177],
+   [.25,.16,dark],[.332,.145],[.41,.135],[k,.132,dark],
+   [k+.077,.129],[k+.15,.129],[k+.224,.13],[ankle-.07,.137],[ankle-.025,.144,dark]
+  ]:[
+   [-.32,.01],[-.245,.155],[-.12,.196],[0,hind ? .233 : .197],
+   [.17,hind ? .225 : .189],[.38,.178],[.56,.158],[k,.156],
+   [k+.14,.155],[k+.32,.17],[ankle-.06,.184],[ankle-.025,.19,dark]
+  ];
+  rows.push([ankle,.194,dark],[bottom-.04,.211,dark],[bottom-.012,.208,dark],[bottom,.19,dark],[bottom,0,dark]);
+  const seg=24,stride=seg*18;
+  const mesh=loftP(rows.map(([y,r])=>{
+   const hoof=y>=ankle,scale=zebra&&hoof ? .79 : 1;
+   const sweep=hind ? -.083*Math.exp(-(((y-k)/.3)**2)) : 0;
+   return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
+  }),seg,false);
+  for(let j=0;j<rows.length-1;j++){
+   const start=j*stride,end=start+stride,verts=mesh.p.slice(start,end),anchors=[];
+   for(let v=2;v<verts.length;v+=3)anchors.push(hp[0],hp[1]-verts[v],hp[2]);
+   g._anch=anchors;
+   const c=rows[j][2]||base;
+   g.add({p:verts,n:mesh.n.slice(start,end)},col(c,c===ZCYN?1:0),hp,O3,[Math.PI/2,0,0])
+  }
+  if(hind&&!zebra){
+   const sign=Math.sign(hp[0]);
+   for(const [y,z,r] of [[.035,-.05,.099],[.16,.095,.061],[.26,-.06,.075]]){
+    const x=hp[0]+sign*(.222-z*z*2-y*.045);
+    const anchors=[];
+    for(let j=1;j<SPHL.p.length;j+=3)anchors.push(hp[0],hp[1]-y+SPHL.p[j]*r,hp[2]);
+    g._anch=anchors;
+    ze(g,0xC67832,[x,hp[1]-y,hp[2]+z],[.038,r*2,r*1.8],0,0,SPHL)
+   }
   }
  },
  legM:(q,u,l,p)=>{
@@ -3481,20 +3521,42 @@ ZSP.giraffe={
  },
  xh:g=>{
   for(const s of [-1,1]){
-   zseg(g,col(0xB47738),[s*.083,.18,-.11],[s*.105,.36,-.13],.039,.031);
-   ze(g,0x60392C,[s*.105,.37,-.13],[.108,.11,.108]);
-   ze(g,0x714124,[s*.073,-.04,.398],[.043,.034,.026]);
+   zseg(g,col(0xB47738),[s*.10,.23,-.11],[s*.13,.43,-.13],.039,.031);
+   ze(g,0x60392C,[s*.13,.44,-.13],[.15,.15,.15]);
+   ze(g,0x714124,[s*.085,-.044,.445],[.048,.048,.04]);
    // Follow the rounded muzzle from the cheek to the centre of the smile.
    let last;
    for(let i=0;i<=7;i++){
-    const t=i/7,a=(1-t)*1.19,h=.09-.065*(1-t)**4,k=Math.sqrt(1-(h/.135)**2);
-    const pt=[s*.198*k*Math.sin(a),-.096-h,.2448+.183*k*Math.cos(a)];
+    const t=i/7,a=(1-t)*1.19,h=.083-.065*(1-t)**4,k=Math.sqrt(1-(h/.1575)**2);
+    const pt=[s*.211*k*Math.sin(a),-.112-h,.2448+.24*k*Math.cos(a)];
     if(last)zseg(g,col(0x573020),last,pt,.008,.008);
     last=pt
    }
   }
  },
- post:T=>{T.jaw=build(g=>ze(g,0xFFE2A0,[0,-.031,.06],[.235,.11,.21]))},
+ xskin:(g,B,q)=>{
+  g.bones=['body','neck0','neck1','head'];
+  const pt=(y,z=0)=>B.pt('neck0',[0,y,z]);
+  ztube(g,col(q.c),[pt(-.29),B.at('neck0'),B.at('neck1'),pt(1.79)],
+   [[.34,.39],[.30,.35],[.205,.235],[.16,.18]],{seg:20,sub:8,e:2.5});
+  // Anchor each patch to the same centreline as the skin underneath.
+  const paint={add:(mesh,c)=>{
+   const anchors=[];
+   for(let i=2;i<mesh.p.length;i+=3)anchors.push(...pt(mesh.p[i]));
+   g._anch=anchors;
+   g.add(mesh,c,B.at('neck0'),O3,[12*ZD-Math.PI/2,0,0])
+  }};
+  const section=y=>{
+   const lower=y<.92,t=lower?y/.92:(y-.92)/.87,f=t*t*(3-2*t);
+   return lower?[.30-.095*f,.35-.115*f]:[.205-.045*f,.235-.055*f]
+  };
+  for(let i=0;i<5;i++){
+   const y=.15+i*.326;
+   for(let j=0;j<4;j++)giraffeSpot(paint,section,j*Math.PI/2+(i%2 ? .49 : -.19),y,.17-i*.009,i*4+j)
+  }
+  ztube(g,col(0x693326),[pt(.04,-.37),pt(.92,-.27),pt(1.72,-.182)],[.072,.07,.06],{seg:10});
+ },
+ post:T=>{T.skinCovers.neck=1;T.jaw=build(g=>ze(g,0xFFE2A0,[0,-.031,.06],[.285,.13,.25]))},
  neckF:(T,L,q)=>{
   const up=[-Math.PI/2,0,0];
   function neck(length,w,d,endW,endD,seed){
@@ -3513,21 +3575,68 @@ ZSP.giraffe={
   }
   T.neck=neck(.92,.215,.24,.16,.18,1);
   T.neck2=neck(.87,.16,.18,.13,.145,21);
-  L.neck=[{p:[0,.32,.42],r:[12*ZD,0,0],m:'neck'},{p:[0,.92,0],r:[0,0,0],m:'neck2'}];
-  L.head={p:[0,.87,.15],r:[-6*ZD,0,0]}
+  L.neck=[{p:[0,.30,.48],r:[12*ZD,0,0],m:'neck'},{p:[0,.92,0],r:[0,0,0],m:'neck2'}];
+  L.head={p:[0,.87,.21],r:[-6*ZD,0,0]}
  }};
-ZSP.zebra={b:[.73,.9,1.45],bo:{e:2.3},c:0xF4F0E9,hd:[.36,.45,.64],hs:1.15,noToes:1,noSmile:1,mz:[.38,.3,.32,0x414756],ul:[.23,.46,.26],ll:[.16,.40,.18],pw:[.22,.15,.26,0x303746],ear:[.12,.25,.1],earIn:[.08,.16,.025,0xDDA6AC],
- eye:[.1,.12,.06],eyeX:.16,jaw:[.24,.07,.2,0x414756],tail:[[.06,.34],[.045,.31]],tr0:[-62,12],tuft:[.15,.19,.14,0x303746],
- xb:(g)=>{const W=.73,H=.9,L=1.45,bo={e:2.3};for(let i=0;i<12;i++){const t=-.84+i*.152;zstripe(g,0x303746,W,H,L,t,-.85,Math.PI+.85,.034+.01*(i%3),(i%2?.1:-.08),bo,0,0,.03)}},
- xul:(g,u,hind)=>{for(let i=0;i<3;i++)zring(g,0x303746,u[0],u[2],-u[1]*(.2+i*.27),.026);if(hind)zring(g,ZCYN,u[0],u[2],-u[1]*.06,.018,1)},
- xll:(g,l)=>{for(let i=0;i<3;i++)zring(g,0x303746,l[0],l[2],-l[1]*(.15+i*.28),.022)},
- neckF:(T,L)=>{T.neck=build(g=>{g.add(zloft([[0,0,0,.18,.21,2.4],[.4,0,.01,.16,.19,2.4],[.74,0,.02,.14,.17,2.4]],10,16),col(0xF4F0E9),Z3,O3,[-Math.PI/2,0,0]);
+ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToes:1,noSmile:1,mz:[.45,.36,.39,0x363949],ul:[.29,.46,.32],ll:[.213,.40,.23],pw:[.25,.17,.32,0x303746],ear:[.18,.27,.15],earIn:[.13,.20,.103,0xDDA6AC],
+ eye:[.098,.117,.132],eyeX:.263,jaw:[.24,.07,.2,0x363949],tail:[[.125,.39,0x303746],[.098,.36,0x303746]],tr0:[-43,-31],tc:0x303746,tuft:[.295,.28,.42,0x303746],
+ xt:(g,i)=>{
+  if(i===1)g.add(loftP([[-.22,0,0,.047,.047,2],[-.115,0,0,.052,.052,2]],12),col(0xFFFCFA),Z3,O3,Z3)
+ },
+ striped:true,skinLeg:ZSP.giraffe.skinLeg,
+ xb:(g,q)=>{
+  // Sample each edge against the barrel so the stripes taper into the flank.
+  const [W,H,L]=q.b;
+  for(let i=0;i<3;i++){
+   const p=[],n=[];
+   function edge(t,side){
+    const a=-.31+t*(Math.PI+.62),f=Math.sin(t*Math.PI),u=(i-1)*.39-.12-.13*f+side*.145*Math.pow(f,.48);
+    const [w,h]=zbeanS(W,H,u),power=x=>Math.sign(x)*Math.abs(x)**(2/2.3);
+    return [[(w+.012)*power(Math.cos(a)),(h+.012)*power(Math.sin(a)),u*L/2],[Math.cos(a),Math.sin(a),u*.5]]
+   }
+   for(let j=0;j<24;j++){
+    const a=edge(j/24,-1),b=edge(j/24,1),c=edge((j+1)/24,1),d=edge((j+1)/24,-1);
+    for(const v of [a,b,c,a,c,d]){p.push(...v[0]);n.push(...v[1])}
+   }
+   g.add({p,n},col(0x303746),Z3,O3,Z3)
+  }
+ },
+ neckF:(T,L)=>{T.neck=build(g=>{g.add(zloft([[0,0,0,.18,.21,2.4],[.4,0,.01,.16,.19,2.4],[.74,0,.02,.14,.17,2.4]],10,16),col(0xFFFCFA),Z3,O3,[-Math.PI/2,0,0]);
    for(let i=0;i<5;i++)g.add(zbandP(.18-.008*i,.21-.008*i,2.4,-Math.PI*.15,Math.PI*1.15,.026,0),col(0x303746),[0,.08+i*.14,0],O3,[Math.PI/2,0,0]);
    for(let i=0;i<9;i++)ze(g,0x303746,[0,.04+i*.09,-.19],[.1,.2,.13],[-.2,0,0]);for(let i=0;i<2;i++)zq(g,ZCYN,[0,.25+i*.28,-.245],[.16,.015,.03],.4,0,1)});
-  L.neck=[{p:[0,.25,.53],r:[22*ZD,0,0],m:'neck'}];L.head={p:[0,.72,.03],r:[8*ZD,0,0]}},
- post:(T,L)=>{T.head=build(g=>{g.add(zbean(.41,.52,.74,{m:12,n:18}),col(0xF4F0E9),[0,.02,.2],O3,Z3);ze(g,0x414756,[0,-.05,.5],[.38,.3,.32],0,0,SPH);
-  for(let i=0;i<3;i++)g.add(zbandP(.19,.24,2.4,Math.PI*.1,Math.PI*.9,.022,0),col(0x303746),[0,.02,.0+i*.1],O3,Z3);for(let i=0;i<3;i++)ze(g,0x303746,[0,.25,-.02+i*.07],[.1,.08,.08])});
-  L.eyes=[0,.12,.25];L.ears.forEach(e=>{e.p[1]=.23;e.p[2]=.02});L.jaw.p=[0,-.15,.42]}};
+  L.neck=[{p:[0,.25,.53],r:[22*ZD,0,0],m:'neck'}];L.head={p:[0,.67,.06],r:[8*ZD,0,0]}},
+ xskin:(g,B,q)=>{
+  g.bones=['body','neck0','head'];
+  const pt=(y,z=0)=>B.pt('neck0',[0,y,z]);
+  // Adjacent colours share rings, normals and skin anchors.
+  const rings=[-.35,-.20,-.095,-.015,.115,.24,.335,.45,.54,.66].map(y=>{
+   const root=Math.max(0,-y);
+   return [y,0,root*.36-Math.max(0,y-.54)*.48,.292-.16*y-root*root*1.55,.342-.19*y-root*root*1.8,2.2]
+  });
+  rings.push([.79,0,-.12,.11,.10,2]);
+  const seg=20,stride=seg*18,neck=loftP(rings,seg,false);
+  for(let i=0;i<rings.length-1;i++){
+   const p=neck.p.slice(i*stride,(i+1)*stride),n=neck.n.slice(i*stride,(i+1)*stride),anchors=[];
+   for(let j=2;j<p.length;j+=3){
+    p[j]+=.29*p[j-1];
+    anchors.push(...pt(p[j]))
+   }
+   g._anch=anchors;
+   g.add({p,n},col(i%2&&i>=3&&i<8?0x303746:q.c),B.at('neck0'),O3,[22*ZD-Math.PI/2,0,0])
+  }
+  ztube(g,col(0x303746),[pt(.04,-.40),pt(.40,-.38),pt(.69,-.22),pt(.838,-.032)],
+   [[.104,.135],[.11,.157],[.102,.146],[.086,.105]],{seg:16,sub:4});
+  for(const [y,z,angle] of [[.25,-.405,.42],[.47,-.36,.73],[.66,-.246,1.05]])
+   ze(g,ZCYN,pt(y,z),[.243,.135,.34],[angle,0,0],1);
+
+ },
+ post:(T,L)=>{T.skinCovers.neck=1;T.head=build(g=>{g.add(zbean(.53,.54,.75,{m:12,n:18}),col(0xFFFCFA),[0,.02,.2],O3,Z3);ze(g,0x363949,[0,-.05,.5],[.45,.36,.39],0,0,SPH);
+  for(const s of [-1,1]){
+   ze(g,0x191B2B,[s*.094,.029,.646],[.041,.065,.032],[.25,s*.45,s*.4]);
+   ze(g,0x303746,[s*.218,.18,.24],[.029,.026,.124],[.22,s*.27,0])
+  }
+  ze(g,0x303746,[0,.247,.047],[.15,.112,.245],[-.32,0,0])});
+  L.eyes=[0,.085,.235];L.ears.forEach(e=>{e.p[0]*=1.53;e.p[1]=.235;e.p[2]=.104});L.jaw.p=[0,-.138,.42]}};
 ZSP.hippo={b:[1.25,1.26,1.85],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,.5],hd:[.79,.81,.78],hs:1.15,noSmile:1,toe:0xF5E3C7,hc:[.17,.88],ul:[.4,.26,.42],ll:[.4,.15,.42],pw:[.26,.22,.26,0x9983B2],
  noToes:1,xll:(g,l)=>{
   g.add(zloft([[-.19,0,-.02,.213,.23,2.3],[-.17,0,-.02,.246,.26,2.3],[-.08,0,-.01,.245,.255,2.3],[.04,0,0,.23,.24,2.3]],4,16),col(0x9983B2),[0,-l[1],0],O3,[-Math.PI/2,0,0]);
@@ -3614,6 +3723,7 @@ function zSkinData(g,fn,L){const v=g.v,N=zSkinNodes(g),rest={};for(const k in N)
 function zQuadSkin(q,uF,lF,pF,uH,lH,pH){return(g,B)=>{const LC=col(q.lc||q.c);
  for(let i=0;i<4;i++){const h=i>1,u=h?uH:uF,l=h?lH:lF,p=h?pH:pF,hp=B.at('hip'+i),kn=B.at('knee'+i),ft=B.pt('knee'+i,[0,-l[1]+.02,0]),top=[hp[0]*.8,hp[1]+u[1]*.3,hp[2]];
   g.bone=null;g.bones=['body','hip'+i,'knee'+i];
+  if(q.skinLeg){q.skinLeg(g,B,q,i,u,l,p);g.bones=null;continue}
   ztube(g,LC,[top,hp,kn,ft],[[u[0]*.46,u[2]*.46],[u[0]*.5,u[2]*.5],[(u[0]+l[0])*.25,(u[2]+l[2])*.25],[l[0]*.5,l[2]*.5]],{seg:14,sub:4});g.bones=null;
   g.local('knee'+i,t=>{zq(t,p[3]||q.c,[0,-l[1]-p[1]/2+.03,p[2]*.16],[p[0],p[1],p[2]],.45);
    if(!q.noToes)for(let j=-1;j<=1;j++)ze(t,q.toe||p[3]||q.c,[j*p[0]*.3,-l[1]-p[1]*.62,p[2]*.16+p[2]*.42],[p[0]*.3,p[1]*.62,p[2]*.3]);if(q.xll)q.xll(t,l,p,h)});
