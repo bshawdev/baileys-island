@@ -53,6 +53,29 @@ python3 -m http.server 8000 &
 ```
 Compare your screenshots with `docs/art/character-sheet.jpg`, and attach before and after shots (3/4 and side) to every pull request.
 
+## Bending bodies (skins): how characters bend instead of swivel
+Characters should be **one smooth piece that bends at the joints**, not separate parts that hinge. The engine has skinning:
+- `skinBuild(fn, bones, {rest})` builds one mesh and works out, for every vertex, which joints (up to 3) it follows. `skinAttach(owner, data, nodes)` gives each character its own copy. `skinStep()` bends all skins every frame. You normally don't call these directly.
+- **Zoo animals:** `zSkinData` and `zQuadSkin` already do this. Every four-legged species (`zQuad`) gets one tube per leg (from inside the body, through hip and knee, to the paw) and one tube for the tail. The old separate leg and tail pieces are hidden (`T.skinCovers`). Opt a species out with `noSkin:1`. Add `#noskin` to the address to compare with the old look.
+- **Your tools inside a skin builder `(g,B)`:**
+  - `B.at('knee0')`: a joint's position in body space.
+  - `B.pt('knee0',[0,-.3,0])`: a point in that joint's own space.
+  - `ztube(g, col(hex), points, sizes, {seg,sub,e,cap})`: one smooth tube through points, with `[side,depth]` half-sizes per point and domed ends. It blends along its length.
+  - `g.bones=['body','hip0','knee0']`: lets the next parts blend only between those joints.
+  - `g.bone='head'`: glues the next parts rigidly to one joint.
+  - `g.local('knee0', t=>{...})`: builds parts in a joint's own space, like that joint's own mesh, and glues them to it.
+  - Joint names: `body`, `neck0..`, `head`, `jaw`, `hip0..3`, `knee0..3`, `wr0..3` (legs ordered left-front, right-front, left-hind, right-hind), `tail0..`, `trunk0..`, `ear0/1`, `flip0/1`.
+  - Add extra skinned parts to a species with `xskin:(g,B,q)=>{...}`, for example a neck tube from inside the body through `neck0` into the head. Then hide the old piece with `T.skinCovers.neck=1` in `post`.
+- **Not yet skinned:** the monkey and penguin (`zMonkey` and `zPenguin` are custom rigs) and the robot forms (`rRig`). To skin a custom rig, follow `zSkinData`: build bones from the rig's nodes, then `skinAttach` to the body node.
+
+## Materials
+Zoo animals are glossy toy plastic: their templates are built with `GBDEF=ZPL` (tile 22, plain paint, glossy finish). Glowing parts (`col(hex,1)`) stay lit. Robot armor uses `PANEL`.
+
+## Matching the character sheet
+- `docs/art/ref/<animal>.jpg`: each animal cut out of the approved sheet (robot forms are `r_<form>.jpg`). The goal is a match: proportions, silhouette, face, markings and colours.
+- The studio's Side and 3/4 cameras look from the same side as the sheet, so the animal faces right. Put your screenshot next to the reference crop and fix the biggest differences first: silhouette, then proportions, then face, then markings.
+- Every pull request: before and after screenshots of Side and 3/4 in Idle, plus one in Walk to show the bending, next to the reference crop.
+
 ## Art direction
 - Chunky, friendly toy-like characters with smooth, continuous shapes.
 - Zoo animals: no bead-stacked legs, big heads and eyes, smiles.

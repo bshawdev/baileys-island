@@ -5208,7 +5208,7 @@ if(/[?&]studio/.test(location.search)){(()=>{
   r_trex:[9,2.6],r_cheetah:[5.2,1.1],r_bear:[6.2,1.6],r_elephant:[9.2,2.5],r_kangaroo:[5.6,1.8],r_eagle:[4.6,1.1],r_shark:[5.4,1]};
  const RN={trex:'T-Rex',cheetah:'Cheetah',bear:'Bear',elephant:'Elephant',kangaroo:'Kangaroo',eagle:'Eagle',shark:'Shark'};
  const label=k=>k[0]==='r'?'Robo-'+RN[k.slice(2)]:k[2].toUpperCase()+k.slice(3);
- const VIEWS={side:Math.PI/2,q34:.807,front:0};
+ const VIEWS={side:-Math.PI/2,q34:-.807,front:0};// same sides as the character sheet: the animal faces right
  const SX=4000,SZ=4000,Y=.3;let sub=null,tick=null,cur=null,view='q34',spin=0,lastTs=-1,clipN='idle';
  const ST=window.STUDIO={ready:false,keys:KEYS,show:k=>show(k),view:v=>{view=v;spin=0;mark()},clip:c=>{clipN=c;if(cur)show(cur)},current:()=>cur};
  const ui=document.createElement('div');ui.id='studioUI';
