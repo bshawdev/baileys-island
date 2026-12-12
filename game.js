@@ -3555,7 +3555,7 @@ ZSP.tiger={exactSize:true,tiger:true,b:[.696,.68,1.46],bo:{e:2.2},c:0xFFA409,toe
  xb:tigerBody,
  xskin:catSkin,post:catPost};
 ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile:1,toe:0xFFFAFA,noToes:1,bo:{tf:1.05},bel:[1.05,.54,1.56,0xA2A2BF],nk:[.88,.74,.65],hd:[1.14,1.21,1.04],hc:[.53,1.37],jaw:[.4,.12,.25,0xA2A2BF],jawP:[0,-.36,.22],
- ul:[.53,.52,.55],ll:[.53,.36,.55],pw:[.36,.28,.36,0x838BAB],eye:[.135,.17,.15],eyeX:.563,tail:[[.1,.635,0x777B9E],[.08,.59,0x777B9E]],tr0:[-31,-44],tuft:[.279,.298,.436,0x484565],
+ ul:[.53,.52,.55],ll:[.53,.36,.55],pw:[.36,.28,.36,0x838BAB],eye:[.135,.17,.15],eyeX:.563,tail:[[.1,.635,0x777B9E],[.08,.59,0x777B9E]],tr0:[-30,-42],tuft:[.279,.298,.436,0x484565],
  xll:(g,l,p)=>{
   g.add(zloft([[-.25,0,-.03,.29,.3,2.3],[-.22,0,-.03,.34,.36,2.3],[-.1,0,-.02,.34,.35,2.3],[.03,0,0,.312,.32,2.3]],4,18),col(0x838BAB),[0,-l[1],0],O3,[-Math.PI/2,0,0]);
   for(let i=-1;i<=1;i++)ze(g,0xFFFAFA,[i*.224,-l[1]-p[1]*.505,.346-.112*Math.abs(i)],[.255,.225,.206],[0,i*.72,0]);
@@ -3573,7 +3573,7 @@ ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile:
   ztube(g,col(q.c),[B.pt('head',[0,.06,.32]),B.at('trunk0'),B.at('trunk1'),B.at('trunk2'),B.at('trunk3'),B.pt('trunk3',[0,-.19,0]),B.pt('trunk3',[0,-.285,-.081]),B.pt('trunk3',[0,-.25,-.20])],[.424,.365,.28,.23,.18,.148,.128,.108],{seg:16,sub:5});
   g.bones=null;
   // Curve the cyan inlays across the front and sides of the trunk.
-  for(const [joint,y,z,r] of [['head',-.055,.521,.37],['trunk1',-.28,0,.255],['trunk2',-.125,0,.223]]){
+  for(const [joint,y,z,r] of [['head',-.055,.503,.369],['trunk1',-.28,0,.255],['trunk2',-.125,0,.223]]){
    g.local(joint,t=>{
     const arc=[-1.26,-.84,-.42,0,.42,.84,1.26].map(a=>[r*Math.sin(a),y,z+r*Math.cos(a)]);
     ztube(t,col(ZCYN,1),arc,[.025,.038,.04,.04,.04,.038,.025],{seg:8,sub:2,side:[0,1,0]})})}},
@@ -3802,15 +3802,24 @@ ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToe
   ze(g,0x303746,[0,.247,.047],[.15,.112,.245],[-.32,0,0])});
   L.eyes=[0,.085,.235];L.ears.forEach(e=>{e.p[0]*=1.53;e.p[1]=.235;e.p[2]=.104});L.jaw.p=[0,-.138,.42]}};
 ZSP.hippo={b:[1.34,1.36,2.03],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,.5],hd:[.869,.883,.856],hs:1.15,noSmile:1,toe:0xF5E3C7,hc:[.204,.953],ul:[.463,.229,.48],ll:[.46,.134,.48],pw:[.26,.22,.26,0x9983B2],
- noToes:1,xll:(g,l)=>{
+ noToes:1,
+ // Carry each leg through the foot, keeping the nails on the knee joint.
+ skinLeg:(g,B,q,i,u,l,p)=>{
+  const hip='hip'+i,knee='knee'+i,hp=B.at(hip),sole=l[1]+p[1]-.03;
+  const down=d=>B.pt(knee,[0,-d,0]);
+  ztube(g,col(q.c),[[hp[0]*.8,hp[1]+u[1]*.3,hp[2]],hp,B.at(knee),down(l[1]),down(sole-.051),down(sole-.014),down(sole)],
+   [[.24,.25],[u[0]/2,u[2]/2],[l[0]/2,l[2]/2],[.267,.28],[.276,.296],[.257,.271],[.012,.012]],{seg:18,sub:3,e:2.15});
+  g.local(knee,t=>q.nails(t,l))},
+ xll(g,l){
   g.add(zloft([[-.19,0,-.02,.246,.263,2.3],[-.17,0,-.02,.275,.29,2.3],[-.08,0,-.01,.275,.283,2.3],[.052,0,0,.254,.263,2.3]],4,16),col(0x9983B2),[0,-l[1],0],O3,[-Math.PI/2,0,0]);
-  for(let i=-1;i<=1;i++)ze(g,0xFFFCFB,[i*.177,-l[1]-.102,.275-.078*Math.abs(i)],[.211,.177,.17],[0,i*.67,0])},
+  this.nails(g,l)},
+ nails:(g,l)=>{for(let i=-1;i<=1;i++)ze(g,0xFFFCFB,[i*.177,-l[1]-.102,.275-.078*Math.abs(i)],[.211,.177,.17],[0,i*.67,0])},
  ear:[.255,.262,.163],earIn:[.153,.156,.074,0xED708D],earP:[.279,.394,-.04],eye:[.093,.115,.105],eyeX:.423,eyeP:[0,.241,zbeanZ(.869*1.15,.883*1.15,.856*1.15,.423,.241)-.012],jaw:[.72,.27,.54,0xD58EA9],jawP:[0,-.21,.04],tail:[[.13,.384,0x866CB0]],tr0:[-35],tuft:[.15,.16,.17,0x9275A9],
  xh:g=>{
   g.add(zbean(1.16,.755,.884,{e:2.2,m:15,n:20}),col(0xEFA6BD),[0,-.114,.405],O3,Z3);
   for(const s of [-1,1]){
    // Trace the lower muzzle from the cheek to the centre of the smile.
-   const smile=[[-.42,.21],[-.15,.49],[.12,.64],[.43,.72],[.69,.81],[.81,.935],[.86,1]].map(([t,f])=>{
+   const smile=[[-.455,.167],[-.15,.49],[.12,.64],[.43,.72],[.69,.81],[.81,.935],[.86,1]].map(([t,f])=>{
     const [w,r]=zbeanS(1.16,.755,t);
     return [s*w*Math.pow(1-Math.pow(f,2.2),1/2.2),-.114-r*f,.405+.442*t]});
    ztube(g,col(0x78394F),smile,[.008,.014,.016,.016,.016,.016,.016],{seg:6,sub:2,side:[0,1,0]});
@@ -3821,7 +3830,7 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
   ztube(g,col(q.c),[B.pt('neck0',[0,-.14,-.22]),B.at('neck0'),B.at('head')],[.33,.31,.29],{seg:16,sub:3});
   g.bones=null},post:(T,L)=>{T.skinCovers.neck=1;
   L.ears.forEach((ear,i)=>{ear.r[1]=(i?-1:1)*.72});
-  T.jaw=build(g=>ze(g,0xDF8DA5,[0,-.119,.365],[.99,.416,.794],0,0,SPH))},
+  T.jaw=build(g=>ze(g,0xDF8DA5,[0,-.118,.322],[.923,.395,.749],0,0,SPH))},
  xb:(g,q)=>{for(const s of [-1,1]){
   const pts=[-1,0,1].map(i=>{const z=-0.55+i*0.145;
    return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2])[0],.019,z]});
