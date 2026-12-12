@@ -3901,10 +3901,12 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x37
     [[.07,.09],[.11,.142],[.109,.151],[.067,.081]],{seg:12,sub:3,cap:[0,1],paint:(rings,seg)=>{
      // The two halves meet at the outer ridge. Use the flipper's own ring
      // centres for weights so the paint stays flush while the wing swings.
-     const j=s>0?0:seg/2;
+     // The swept shoulder twists the tube frame. Follow the visible
+     // ridge one segment to either side of the quarter-turn.
+     const j=seg/4-s;
      for(const dir of [-1,1])catRibbon(g,ZCYN,4,(t,edge)=>{
       const ring=rings[4+4*t],adj=(j+dir+seg)%seg;
-      const width=edge<0?0:(t===0||t===1?.17:.30);
+      const width=edge<0 ? 0 : (t===0||t===1 ? .19 : .37);
       const n=ring.nm[j],p=ring.pt[j].map((v,k)=>v+(ring.pt[adj][k]-v)*width+.004*n[k]);
       return[p,n,ring.c];
      });
