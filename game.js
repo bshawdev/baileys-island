@@ -4581,11 +4581,13 @@ RSP.eagle={cy:.92,vr:-18,legs:2,cat:'fly',
   return[P.vy>1.5||v<10||inp.up?A.flap:A.glide,null]},
  tsf:(C,A,v)=>C===A.flap?(P.vy>4?1.46:v<6?1.3:1):C===A.walk?clamp(v/1.4,.5,2):1,
  apply:(g,o,yr,mv)=>{const I=ZCI,b=P.onG?0:clamp(-yr/2.2,-1,1),ab=Math.abs(b);g.root.r[2]+=40*b*ZD;g.root.r[0]-=4*ab*ZD;
-  g.wings.forEach((w,i)=>{const s=w.s,out=(i===0)===(b>0)?1:0,bE=b>0?(i===0?12*ab:-16*ab):(i===0?-16*ab:12*ab),bS=(i===0?(b>0?4:12):(b>0?12:4))*ab,bB=(i===0?(b>0?4:12):(b>0?12:4))*ab;
+  g.wings.forEach((w,i)=>{const s=w.s,bE=b>0?(i===0?12*ab:-16*ab):(i===0?-16*ab:12*ab),bS=(i===0?(b>0?4:12):(b>0?12:4))*ab,bB=(i===0?(b>0?4:12):(b>0?12:4))*ab;
    // Roll the wing surface upright as the shoulder sweeps back for perching.
    // In flight the clip keeps its original elevation and wrist twist.
-   const t=clamp((o[I.WS]-65)/7,0,1),fold=t*t*(3-2*t),lift=o[I.WE]+bE;
-   w.sw.r=[0,s*(o[I.WS]+bS+10*fold)*ZD,s*fold*(lift+48)*ZD];
+   const sweep=o[I.WS],lift=o[I.WE]+bE,t=clamp((sweep-24)/48,0,1),fold=t*t*(3-2*t);
+   // Swoop also sweeps back, but its negative elevation tucks the elbows low.
+   const perch=fold*clamp((lift+12)/24,0,1);
+   w.sw.r=[0,s*(sweep+bS+10*perch)*ZD,s*fold*(lift+48*perch)*ZD];
    w.we.r=[-fold*Math.PI/2,0,s*(1-fold)*lift*ZD];
    w.el.r=[o[I.OT]*ZD,s*(o[I.WB]+bB-23*fold)*ZD,0]});
   const t=g.tail[0];t.s=[1+(o[I.TSP]+8*ab)/40,1,1];t.r[1]+=20*b*ZD;g.head.r[2]=-20*b*ZD;g.head.r[1]-=20*b*ZD}};
@@ -4825,8 +4827,8 @@ Object.assign(RSP.eagle,{
  head:{p:[0,.25,.22],r:36,m:(g,p)=>{
   rs(g,RWH,[0,.049,-.01],[.398,.31,.476],{tf:.77,e:2.35,p:2.55});
   for(const s of [-1,1]){
-   rs(g,RWH,[s*.124,.142,-.04],[.152,.113,.53],{hb:.32,tb:.4,yb:.55},[.065,-s*.08,0]);
-   rs(g,RWH,[s*.131,-.031,-.053],[.143,.124,.455],{hb:.38,tb:.43,yb:.47},[-.11,-s*.1,0])
+   rs(g,RWH,[s*.124,.13,-.04],[.152,.113,.53],{hb:.32,tb:.4,yb:.55},[.065,-s*.08,0]);
+   rs(g,RWH,[s*.131,-.031,-.058],[.151,.131,.471],{hb:.38,tb:.43,yb:.47},[-.11,-s*.1,0])
   }
   boltVisor(g,p,.178,.064,.092,.178,-.25,.08);
   // Sweep the gold bill down to a narrow hook beyond the movable lower beak.
@@ -4858,7 +4860,7 @@ Object.assign(RSP.eagle,{
   rs(g,RJT,[0,0,-.08],[.275,.171,.33],{tb:.77});
   for(const s of [-1,1]){
    rs(g,p.B,[s*.09,0,-.35],[.205,.139,.676],{tb:.59,hb:.53,m:9,n:14},[0,-s*.095,0]);
-   rs(g,RWH,[s*.105,.017,-.539],[.154,.104,.736],{hb:.46,tb:.59,m:9,n:14},[0,-s*.23,0])
+   rs(g,RWH,[s*.105,.044,-.539],[.154,.104,.736],{hb:.46,tb:.59,m:9,n:14},[0,-s*.23,0])
   }
   rs(g,p.R,[0,.091,-.208],[.26,.092,.474],{tb:.51,hb:.65})
  }]]}),
@@ -4879,8 +4881,8 @@ Object.assign(RSP.eagle,{
      rpl(gg,hex,outline,.083,[s*x,y,z],[Math.PI/2,0,0],.029)
     };
     for(let i=0;i<4;i++){
-     feather(p.B,.006+i*.173,-.026-i*.026,-.05,.331,.628-i*.093,.53+i*.55);
-     feather(RWH,.011+i*.165,-.13-i*.023,-.02,.29,.401-i*.066,.49+i*.57)
+     feather(p.B,.006+i*.173,-.026-i*.026,-.05,.344,.624-i*.084,.57+i*.512);
+     feather(RWH,.011+i*.165,-.13-i*.023,-.02,.302,.404-i*.065,.55+i*.596)
     }
     rs(gg,RNV,[s*.508,-.049,.006],[.218,.205,1.17],{tf:.65,m:10,n:16},[0,s*Math.PI/2,0]);
     rs(gg,p.R,[s*.54,-.136,.079],[.209,.19,1.29],{tf:.62,hf:.81},[0,s*Math.PI/2,0]);
@@ -4903,18 +4905,18 @@ Object.assign(RSP.shark,{
   g.add(loftP([[-.405,0,.095,.28,.174],[-.31,0,.151,.376,.219,3.4],
    [-.18,0,.149,.397,.217,3.4],[.09,0,.119,.371,.18,3.6],[.32,0,.083,.287,.126,3.4],
    [.51,0,.047,.182,.074],[.612,0,.012,.093,.042],[.637,0,.001,.033,.018]],22),col(p.R),Z3,O3,Z3,PANEL);
-  g.add(loftP([[-.334,0,-.1,.337,.092],[-.16,0,-.122,.377,.103,3.4],
+  g.add(loftP([[-.334,0,-.093,.337,.107],[-.16,0,-.122,.377,.103,3.4],
    [.09,0,-.104,.363,.077,3.6],[.32,0,-.091,.294,.067,3.2],[.51,0,-.064,.19,.049],
    [.61,0,-.029,.085,.024]],20),col(RWH),Z3,O3,Z3,PANEL);
   rs(g,RMO,[0,-.189,.06],[.57,.109,.54],{tf:.55});
   boltVisor(g,p,.349,.088,.112,.304,-.24,.21);
-  for(const s of [-1,1])for(let j=0;j<5;j++)rtooth(g,[s*(.308-j*.027),-.183+j*.002,.022+j*.086],0)
+  for(const s of [-1,1])for(let j=0;j<5;j++)rtooth(g,[s*(.308-j*.027),-.186+j*.003,.022+j*.086],0)
  }},
  jaw:{p:[0,-.125,-.235],r:3,m:(g,p)=>{
   g.add(loftP([[-.092,0,-.011,.289,.127],[.015,0,-.033,.364,.167,3.2],
    [.133,0,-.062,.365,.153,3.4],[.264,0,-.115,.318,.095,3.1],
    [.465,0,-.14,.249,.062],[.594,0,-.133,.18,.036],[.647,0,-.12,.092,.013]],20),col(RWH),Z3,O3,Z3,PANEL);
-  for(const s of [-1,1])for(let j=0;j<4;j++)rtooth(g,[s*(.299-j*.032),-.06-j*.005,.285+j*.083],1)
+  for(const s of [-1,1])for(let j=0;j<4;j++)rtooth(g,[s*(.299-j*.032),-.06-j*.005,.28+j*.082],1)
  }},
  tail:Object.assign(RSP.shark.tail,{segs:[
   [.36,0,(g,p)=>{
@@ -4945,7 +4947,7 @@ Object.assign(RSP.shark,{
      const strip=[];
      for(const [i,t,w] of [[1,.28,.008],[1,.45,.027],[2,0,.032],[2,.52,.026],[2,.71,.006]]){
       const [y,z,r]=rows[i].map((v,j)=>v+(rows[i+1][j]-v)*t);
-      strip.push([y,side*r*.642,sign*(z+r*.21),.013,w])
+      strip.push([y,side*r*.65,sign*(z+r*.17),.02,w*1.55])
      }
      g.add(loftP(strip,10),col(p.C,1),Z3,O3,[-sign*Math.PI/2,0,0])
     }
