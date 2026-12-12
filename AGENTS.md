@@ -41,9 +41,13 @@ Open the game with `?studio` in the address to get one animal in a plain gray ro
 - The studio never writes to the save game.
 - For scripts: wait for `window.STUDIO.ready`, then call `STUDIO.show('z_lion')` and `STUDIO.view('side'|'q34'|'front'|'spin')`.
 
-Headless check (needs internet access to cdn.jsdelivr.net for three.js):
+Headless check:
 ```
 python3 -m http.server 8000 &
+# three.js: if the sandbox browser can't load cdn.jsdelivr.net (certificate errors), install it locally
+# OUTSIDE the repo (mkdir /tmp/t && cd /tmp/t && npm i three@0.170.0) and, in Playwright, serve every
+# request to https://cdn.jsdelivr.net/npm/three@0.170.0/<path> from /tmp/t/node_modules/three/<path>
+# with page.route(...).fulfill(path=...). Don't turn off certificate checks, and don't commit node_modules.
 # Playwright/Chromium with --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
 # open http://localhost:8000/?studio=z_giraffe, wait for STUDIO.ready plus ~5 s, screenshot.
 ```
