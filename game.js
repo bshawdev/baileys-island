@@ -3400,7 +3400,7 @@ function catRibbon(g,hex,steps,point){
  if(anchors.length)g._anch=anchors;
  g.add({p,n},col(hex,hex===ZCYN?1:0),Z3,O3,Z3)
 }
-const CAT_INK=0x30232A;
+const CAT_INK=0x2B2324;
 // idx, width and tilt are in ring intervals, including four cap rings.
 function catBand(g,rings,seg,idx,a0,a1,width,tilt=0,taper=true,hex=CAT_INK){
  // Subdivide across wide bands as well, particularly at the tail curl.
@@ -3430,7 +3430,7 @@ function catBelly(g,q){
  const [W,H,L]=q.b;
  for(let j=0;j<8;j++)catRibbon(g,q.toe,20,(t,s)=>{
   const z=(t-.5)*L*.89,[w,h]=zbeanS(W,H,z*2/L);
-  const a=-Math.PI/2+((j+.5+s*.5)/4-1)*1.017;
+  const a=-Math.PI/2+((j+.5+s*.5)/4-1)*1.218;
   const pw=x=>Math.sign(x)*Math.abs(x)**(2/(q.bo?.e||2.5));
   return [[(w+.006)*pw(Math.cos(a)),(h+.006)*pw(Math.sin(a)),z],[Math.cos(a),Math.sin(a),z]]
  })
@@ -3438,12 +3438,12 @@ function catBelly(g,q){
 function tigerBody(g,q){
  catBelly(g,q);
  for(const side of [-1,1])catRibbon(g,CAT_INK,16,(t,edge)=>
-  catSurface(q.b,side,.156-.274*t,.091-.012*t+edge*.032*Math.sin(Math.PI*t)**.52));
- for(let i=0;i<5;i++){
-  const center=-.54+.239*i;
+  catSurface(q.b,side,.154-.281*t,.102+.008*t+edge*.039*Math.sin(Math.PI*t)**.52));
+ for(let i=0;i<4;i++){
+  const center=-.559+.257*i;
   catRibbon(g,CAT_INK,32,(t,s)=>{
    const a=-.04+t*(Math.PI+.08),f=Math.sin(t*Math.PI);
-   const z=center+.025*Math.sin(t*6.28+i)+s*.052*f**.51;
+   const z=center+.025*Math.sin(t*6.28+i)+s*.092*f**.71;
    const [w,h]=zbeanS(q.b[0],q.b[1],2*z/q.b[2]);
    const pw=x=>Math.sign(x)*Math.abs(x)**(2/2.2),c=Math.cos(a),b=Math.sin(a);
    const y=(h+.006)*pw(b)-(.051+i%2*.035)*(1-f)**4;
@@ -3451,9 +3451,19 @@ function tigerBody(g,q){
   })
  }
 }
+// Keep the smile, eyes and jaw together when enlarging the rigid face.
+const CAT_HEAD_SCALE=1.25;
+function catPart(draw){
+ return build(g=>{
+  draw(g);
+  for(let i=0;i<g.a.length;i+=FL){
+   g.a[i]*=CAT_HEAD_SCALE;g.a[i+1]*=CAT_HEAD_SCALE;g.a[i+2]*=CAT_HEAD_SCALE
+  }
+ })
+}
 function catFace(T,L,q){
  const {tiger,toe}=q,[w,h,d]=q.hd;
- T.head=build(g=>{
+ T.head=catPart(g=>{
   g.add(zbean(w,h,d,{e:2.1,m:17,n:24}),col(q.c),Z3,O3,Z3);
   if(!tiger)lionMane(g);
   else for(let i=0;i<3;i++)catRibbon(g,CAT_INK,14,(t,s)=>{
@@ -3463,95 +3473,115 @@ function catFace(T,L,q){
   });
   for(const s of [-1,1]){
    catRibbon(g,0x51262A,14,(t,edge)=>{
-    const a=t*2.09-.692,b=-.51+.052*edge+.494*t**5+.16*(1-t)**4;
+    const a=t*2.18-.692,b=-.448+.053*edge+.494*t**5+.16*(1-t)**4;
     const x=Math.sin(a)*Math.cos(b),y=Math.sin(b),z=Math.cos(a)*Math.cos(b);
-    return [[s*(.086+.135*x),-.113+.124*y,.295+.134*z],[s*x,y,z]]
+    return [[s*(.087+.144*x),-.113+.124*y,.295+.134*z],[s*x,y,z]]
    });
    if(tiger){
-    for(let j=0;j<2;j++)catRibbon(g,CAT_INK,14,(t,edge)=>{
-     const z=-.147+j*.121+.207*t**3+edge*(.068-.028*j)*Math.sin(Math.PI*t)**.65;
-     return catSurface(q.hd,s,.135-t*(.22-.061*j),z,2.1)
+    // White fur sweeps up the side of the cheek behind the ink.
+    for(let row=0;row<7;row++)catRibbon(g,toe,16,(t,e)=>{
+     const u=(row+.5+e*.5)/7;
+     const z=-.222+.46*t-.053*Math.sin(Math.PI*u)*(1-t);
+     const top=.069-.186*Math.sin(t*2.43);
+     const y=top-u*(top+.097+.149*Math.sin(Math.PI*t));
+     return catSurface(q.hd,s,y,z,2.1)
     });
-    ze(g,toe,[s*.181,-.109,.084],[.292,.269,.487],[.14,s*.11,0],0,SPHM);
-    ze(g,toe,[s*.205,.072,.221],[.173,.21,.079],[0,s*.64,0])
+    for(let j=0;j<2;j++)catRibbon(g,CAT_INK,14,(t,edge)=>{
+     const z=-.162+j*.128+.206*t**3+edge*(.063-.032*j)*Math.sin(Math.PI*t)**.65;
+     return catSurface(q.hd,s,.144-t*(.212-.051*j),z,2.1)
+    });
+    g.add(zbean(.281,.222,.537,{m:12,n:16,e:2.05,tb:.52,dy:-.054}),col(toe),[s*.153,-.128,.066],O3,[.15,s*.07,0]);
+    ze(g,toe,[s*.219,.069,.231],[.191,.211,.096],[0,s*.64,0])
    }
-   ze(g,toe,[s*.086,-.113,.295],[.265,.242,.263],0,0,SPH)
+   ze(g,toe,[s*.086,-.113,.295],[.284,.242,.263],0,0,SPH)
   }
   g.add(zloft([[-.049,0,0,.055,.037],[-.012,0,0,.079,.05],[.028,0,-.01,.054,.04],[.051,0,-.024,.012,.013]],7,14),col(0x392027),[0,-.023,.414],O3,[.52,0,0])
  });
- L.eyes=[0,.069,tiger?.261:.221];
- T.eyes=build(g=>{
+ L.eyes=[0,.086,tiger?.311:.266];
+ T.eyes=catPart(g=>{
   for(const s of [-1,1]){
-   ze(g,0x100F19,[s*.218,0,0],[.103,.132,.078],[0,s*.68,0]);
-   ze(g,0xffffff,[s*.231,.023,.03],[.029,.032,.021],0,1,SPHL)
+   ze(g,0x100F19,[s*.227,0,0],[.103,.132,.078],[0,s*.68,0]);
+   ze(g,0xffffff,[s*.24,.023,.03],[.029,.032,.021],0,1,SPHL)
   }
  });
- L.jaw.p=[0,-.182,.182];
- T.jaw=build(g=>ze(g,toe,[0,-.022,.081],[.302,.139,.233]))
+ L.jaw.p=[0,-.228,.228];
+ T.jaw=catPart(g=>ze(g,toe,[0,-.022,.081],[.343,.165,.296]))
 }
 // The cats share a crouched hind leg and a broad, rounded paw.
 function catSkin(g,B,q){
  const fur=col(q.c),tiger=q.tiger;
+ const toe=loftP([[0,0,0,.061,.11],[.022,0,0,.075,.128],[.111,0,0,.075,.125],
+     [.167,0,0,.064,.105],[.19,0,0,.049,.085],[.207,0,0,.012,.02]],12);
  for(let i=0;i<4;i++){
   const hip='hip'+i,knee='knee'+i,hind=i>=2,h=B.at(hip),k=B.at(knee);
-  const z=hind?-.12:.045;
-  const top=[h[0]*.85,h[1]+.19,h[2]],foot=B.pt(knee,[0,-.224,z]);
+  const z=hind?-.168:.037;
+  const top=[h[0]*.84,h[1]+.211,h[2]],foot=B.pt(knee,[0,-.224,z]);
   g.bones=['body',hip,knee];
   ztube(g,fur,[top,h,[k[0],k[1]+.055,k[2]-(hind?.075:0)],foot],
-   hind?[[.178,.209],[.206,.25],[.15,.16],[.151,.15]]:[[.166,.19],[.173,.203],[.14,.15],[.15,.15]],{seg:16,sub:4,paint:(rings,seg)=>{
+   hind?[[.214,.23],[.235,.255],[.165,.178],[.154,.159]]:[[.166,.19],[.173,.203],[.14,.15],[.15,.15]],{seg:16,sub:4,paint:(rings,seg)=>{
     const a=h[0]>0?0:Math.PI;
     const band=(y,len,w,tilt)=>catBand(g,rings,seg,y,a-len,a+len,w,tilt);
     if(tiger){
-     band(hind?7:7.2,1.18,.55,hind?.6:-2.45);
-     band(hind?11.15:10.52,1.36,.52,-.55);
+     band(hind?7:7.2,1.18,.632,hind?.6:-2.45);
+     band(hind?11.15:10.52,1.36,.61,-.55);
      band(13.85,hind?1.65:.93,.48,.32)
     }
-    if(hind)catBand(g,rings,seg,8.39,a-.39,a+.39,.36,a===0?-.49:.49,false,ZCYN)
+    if(hind)catBand(g,rings,seg,8.68,a-.435,a+.435,.42,a===0?-.39:.39,false,ZCYN)
    }});
   g.bones=null;
   g.local(knee,t=>{
-   for(let j=-1;j<=1;j++)ze(t,q.toe,[j*.096,-.244,z+.104-.012*Math.abs(j)],[.147,.211,.264],0,0,SPHM)
+   ze(t,q.toe,[0,-.249,z+.061],[.368,.198,.355],0,0,SPHM);
+   for(let j=-1;j<=1;j++){
+    const side=Math.abs(j);
+    t.add(toe,
+     col(q.toe),[j*.119,-.34,z+.173-.019*side],[1,1,1-.07*side],[-Math.PI/2,.1*j,0])
+   }
   });
  }
  g.bones=['body','neck0','head'];
- ztube(g,fur,[[0,0,.36],B.pt('neck0',[0,-.055,.033]),B.pt('head',[0,-.05,-.075])],[.367,.32,.255],{seg:16,sub:5,paint:(rings,seg)=>{
+ ztube(g,fur,[[0,-.026,.45],B.pt('neck0',[0,-.098,.046]),B.pt('head',[0,-.05,-.075])],[.391,.339,.262],{seg:16,sub:5,paint:(rings,seg)=>{
+  catBand(g,rings,seg,8.95,-2.54,-.6,5.1,0,false,q.toe);
   if(tiger){
-   catBand(g,rings,seg,8.95,-2.44,-.7,5.1,0,false,q.toe);
    catBand(g,rings,seg,10.8,-.18,3.32,.54,0)
   }
  }});
  const end=q.tail.length-1,last='tail'+end,len=q.tail[end][1];
  g.bones=['body',...q.tail.map((_,i)=>'tail'+i)];
- ztube(g,fur,[[0,.16,-.48],...q.tail.map((_,i)=>B.at('tail'+i)),B.pt(last,[0,0,-len])],
+ ztube(g,fur,[[0,.182,-.55],...q.tail.map((_,i)=>B.at('tail'+i)),B.pt(last,[0,0,-len])],
   tiger?[.09,.083,.077,.073,.073]:[.065,.061,.052,.045],{seg:14,sub:6,paint:(rings,seg)=>{
    if(tiger)for(let j=0;j<5;j++)catBand(g,rings,seg,11+j*3.7,0,Math.PI*2,1.02,0,false)
   }});
  g.bones=null;
- g.local(last,t=>ze(t,tiger?0x30212A:0x944120,[0,0,-len],tiger?[.16,.16,.16]:[.229,.23,.335],0,0,SPH))
+ g.local(last,t=>{
+  if(tiger)ze(t,CAT_INK,[0,0,-len],[.16,.16,.16],0,0,SPH);
+  else ztube(t,col(0x8B4A22),[[0,0,-len+.128],[0,0,-len],[0,.052,-len-.229]],[.086,.174,.041],{seg:16,sub:4})
+ })
 }
 function catPost(T,L,q){
  catFace(T,L,q);
- L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.89});
+ L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.895});
  // Replace the default leg and tail tubes so paint and geometry share rings.
  T.skin=(g,B)=>q.xskin(g,B,q);
  T.skinCovers.neck=1
 }
+// Two overlapping rings. The front curls around the cheeks and forward under the chin.
 function lionMane(g){
- ze(g,0x823D1F,[0,-.077,-.21],[1.025,1.12,.666],0,0,SPH);
+ const dark=0x8B4A22,light=0xA9511F;
+ ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
  for(let i=0;i<12;i++){
   const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?0x8D472B:0xA25029,[.38*c,.442*s-.047,-.217],[.377,.47,.574],[.828*c,-.32*s,a-Math.PI/2],0,SPH);
-  ze(g,0x823D1F,[.29*c,.35*s-.01,-.388],[.34,.38,.38],[0,0,a-Math.PI/2],0,SPH)
+  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.076+.127*s*s-.077*s],[.335,.385,.427],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.277],[.348,.394,.488],[.55*c,0,a-Math.PI/2],0,SPH)
  }
 }
-ZSP.lion={exactSize:true,b:[.76,.714,1.42],toe:0xFFFAF1,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.442,.92],
- jaw:[.24,.10,.21,0xFFFAF1],
- ul:[.31,.295,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFFAF1],ear:[.20,.215,.135],earIn:[.116,.123,.079,0xD67A28],earP:[.286,.111,.101],
- tail:[[.12,.472],[.1,.33]],tr0:[-62,24],tailP:[0,.14,-.625],xb:catBelly,xskin:catSkin,post:catPost};
-ZSP.tiger={exactSize:true,tiger:true,b:[.696,.68,1.46],bo:{e:2.2},c:0xFFA409,toe:0xFFFBF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.485,.878],
- jaw:[.24,.10,.21,0xFFFBF3],
- ul:[.31,.295,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFFBF3],ear:[.21,.22,.135],earC:0x36222A,earIn:[.135,.152,.082,0xFFF1D9],earP:[.236,.127,-.09],
- tail:[[.15,.46],[.15,.33],[.15,.31]],tr0:[-62,9,67],tailP:[0,.126,-.65],td:[0,.15,.3],tm:[1,1.2,1.2],
+ZSP.lion={exactSize:true,b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
+ jaw:[.24,.10,.21,0xFFF6E5],
+ ul:[.31,.295,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.391,.121,.15],
+ tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.751],xb:catBelly,xskin:catSkin,post:catPost};
+ZSP.tiger={exactSize:true,tiger:true,b:[.725,.735,1.567],bo:{e:2.2},c:0xFFA00B,toe:0xFFFCF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.502,.915],
+ jaw:[.24,.10,.21,0xFFFCF3],
+ ul:[.31,.259,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.246,.26,.156],earC:0x36222A,earIn:[.16,.18,.095,0xFFF1D9],earP:[.29,.16,-.108],
+ tail:[[.15,.546],[.15,.438],[.15,.414]],tr0:[-58,9,72],tailP:[0,.178,-.712],td:[0,.15,.3],tm:[1,1.2,1.2],
  xb:tigerBody,
  xskin:catSkin,post:catPost};
 ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,noSmile:1,toe:0xE7DCD4,noToes:1,bo:{tf:1.05},bel:[1.05,.54,1.56,0xA2A2BF],nk:[.88,.74,.65],hd:[1.03,1.02,.93],hc:[.49,1.34],jaw:[.4,.12,.25,0xA2A2BF],jawP:[0,-.36,.22],
