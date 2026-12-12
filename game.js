@@ -4582,7 +4582,12 @@ RSP.eagle={cy:.92,vr:-18,legs:2,cat:'fly',
  tsf:(C,A,v)=>C===A.flap?(P.vy>4?1.46:v<6?1.3:1):C===A.walk?clamp(v/1.4,.5,2):1,
  apply:(g,o,yr,mv)=>{const I=ZCI,b=P.onG?0:clamp(-yr/2.2,-1,1),ab=Math.abs(b);g.root.r[2]+=40*b*ZD;g.root.r[0]-=4*ab*ZD;
   g.wings.forEach((w,i)=>{const s=w.s,out=(i===0)===(b>0)?1:0,bE=b>0?(i===0?12*ab:-16*ab):(i===0?-16*ab:12*ab),bS=(i===0?(b>0?4:12):(b>0?12:4))*ab,bB=(i===0?(b>0?4:12):(b>0?12:4))*ab;
-   w.sw.r=[0,s*(o[I.WS]+bS)*ZD,0];w.we.r=[0,0,s*(o[I.WE]+bE)*ZD];w.el.r=[o[I.OT]*ZD,s*(o[I.WB]+bB)*ZD,0]});
+   // Roll the wing surface upright as the shoulder sweeps back for perching.
+   // In flight the clip keeps its original elevation and wrist twist.
+   const fold=clamp((o[I.WS]-65)/7,0,1),lift=o[I.WE]+bE;
+   w.sw.r=[0,s*(o[I.WS]+bS+10*fold)*ZD,s*fold*(lift+48)*ZD];
+   w.we.r=[-fold*Math.PI/2,0,s*(1-fold)*lift*ZD];
+   w.el.r=[o[I.OT]*ZD,s*(o[I.WB]+bB-23*fold)*ZD,0]});
   const t=g.tail[0];t.s=[1+(o[I.TSP]+8*ab)/40,1,1];t.r[1]+=20*b*ZD;g.head.r[2]=-20*b*ZD;g.head.r[1]-=20*b*ZD}};
 RSP.shark={cy:.78,vr:0,legs:0,cat:'swim',
  torso:(g,p)=>{ra(g,RNV,Z3,[.60,.64,1.26]);ra(g,p.R,[0,.15,0],[.71,.38,1.24]);ra(g,RWH,[0,-.2,0],[.65,.29,1.14]);for(const s of [-1,1])ra(g,p.R,[s*.33,0,0],[.12,.37,.90]);ra(g,p.B,[0,0,-.55],[.48,.46,.48]);ra(g,RJT,[0,0,.58],[.47,.43,.25]);
@@ -4810,7 +4815,7 @@ Object.assign(RSP.kangaroo,{
 Object.assign(RSP.eagle,{
  torso:(g,p)=>{rs(g,RNV,Z3,[.4,.46,.83],{e:2.5});rs(g,p.R,[0,.15,-.02],[.5,.3,.82],{tb:.8,e:2.5});rs(g,p.R,[0,.02,.3],[.5,.52,.46],{e:2.2,p:2.4});rs(g,RWH,[0,-.17,-.02],[.36,.24,.66],{tf:.85,tb:.75});rs(g,p.B,[0,.0,-.36],[.32,.3,.38],{tb:.7});
   zjoint(g,[0,.05,.53],1,.13,p.C,RWH);for(const s of [-1,1])zjoint(g,[s*.26,.13,.06],s,.34,p.C,p.B)},
- head:{p:[0,.21,.16],r:5,m:(g,p)=>{rs(g,RJT,Z3,[.3,.3,.38],{e:2.3});rs(g,RWH,[0,.06,0],[.46,.36,.58],{e:2.3,p:2.6,tf:.85});
+ head:{p:[0,.24,.2],r:35,m:(g,p)=>{rs(g,RJT,Z3,[.3,.3,.38],{e:2.3});rs(g,RWH,[0,.06,0],[.46,.36,.58],{e:2.3,p:2.6,tf:.85});
   for(let i=-1;i<=1;i++)rpl(g,RWH,OFEATHER(.11,.34),.05,[i*.1,.13,-.26],[Math.PI/2-.45,i*.25,0]);
   rs(g,RGOLD,[0,-.01,.33],[.2,.22,.3],{tf:.4,hf:.55,yf:-.55,e:2.4});g.add(CONE7,col(RGOLD),[0,-.1,.46],[.04,.09,.04],[Math.PI,0,0]);reye2(g,p.C,.2,.07,.12,.15,-.3)}},
  jaw:{p:[0,-.11,.17],r:0,m:(g,p)=>rs(g,RGOLD2,[0,-.02,.1],[.15,.08,.2],{tf:.45})},
@@ -4818,25 +4823,48 @@ Object.assign(RSP.eagle,{
   ft:(g,p)=>{rs(g,RGOLD,[0,-.04,.06],[.2,.1,.28],{tf:.8});for(let i=-1;i<=1;i++)g.add(CONE7,col(RJT),[i*.07,-.06,.23],[.026,.15,.026],[Math.PI/2+.4,0,0]);g.add(CONE7,col(RJT),[0,-.06,-.09],[.026,.12,.026],[-Math.PI/2-.4,0,0])},sole:.09}),
  tail:Object.assign(RSP.eagle.tail,{segs:[[.3,-12,(g,p)=>{rs(g,RJT,[0,0,-.05],[.24,.15,.2],{e:2.4});rpl(g,RWH,OFEATHER(.2,.5),.06,[0,0,-.05],[Math.PI/2,0,0]);
   for(const[x,a]of [[.08,.28],[.15,.55],[-.08,-.28],[-.15,-.55]]){rpl(g,p.B,OFEATHER(.15,.46),.05,[x,-.01,-.05],[Math.PI/2,-a,0]);rgl(g,p.C,[x*1.6,.025,-.3],[.022,.012,.18],[0,-a,0])}}]]}),
- extra:(g,root,M,p,R0)=>{g.wings=[];const F=(gg,hex,x,z,w,l,ya)=>rpl(gg,hex,OFEATHER(w,l),.05,[x,-.02,z],[Math.PI/2,ya,0],.02);
-  for(const s of [1,-1]){const sw=kid(root,null,[s*.24,.13,.06]),we=kid(sw,M(gg=>{rs(gg,p.R,[s*.1,.02,0],[.3,.3,.32],{e:2.3},[0,Math.PI/2,0]);rs(gg,RJT,[s*.44,0,-.04],[.86,.14,.24],{tf:.85},[0,s*Math.PI/2,0]);rs(gg,p.R,[s*.45,.03,.08],[.92,.16,.24],{tf:.8,hf:.8},[0,s*Math.PI/2,0]);
-   rgl(gg,p.C,[s*.45,.115,.13],[.52,.03,.03]);for(let i=0;i<8;i++)F(gg,RWH,s*(.12+i*.1),-.04,.21,.5,-s*(.03*i));rdk(gg,p.C,[s*.86,0,-.1],.11,.15,1,'y')}),[0,0,0]),
-   el=kid(we,M(gg=>{rdk(gg,RJT,Z3,.22,.14,0,'y');rs(gg,p.B,[s*.38,0,-.04],[.76,.1,.2],{tf:.7},[0,s*Math.PI/2,0]);rs(gg,p.R,[s*.4,.02,.05],[.8,.12,.2],{tf:.6,hf:.7},[0,s*Math.PI/2,0]);rgl(gg,p.C,[s*.32,.08,.08],[.36,.025,.03]);
-   for(let i=0;i<4;i++)F(gg,p.B,s*(.08+i*.11),-.04,.19,.66,-s*(.05+i*.05));for(let i=0;i<4;i++){F(gg,i%2?p.B:RWH,s*(.5+i*.08),-.04,.17,.8,-s*(.25+i*.08));rgl(gg,p.C,[s*(.5+i*.08+.06+i*.02),.02,-.22],[.018,.01,.18],[0,-s*(.25+i*.08),0])}
-   F(gg,p.B,s*.86,-.02,.2,.66,-s*.62)}),[s*.86,0,-.10]);g.wings.push({sw,we,el,s})}}});
+ extra:(g,root,M,p,R0)=>{
+  g.wings=[];
+  for(const s of [1,-1]){
+   const sw=kid(root,null,[s*.275,.11,.095]);
+   const we=kid(sw,M(gg=>{
+    rs(gg,RNV,[s*.25,0,0],[.29,.16,.56],{tf:.78},[0,s*Math.PI/2,0]);
+    rs(gg,p.R,[s*.26,.047,.045],[.23,.16,.55],{tf:.8},[0,s*Math.PI/2,0]);
+    boltHub(gg,p,0,0,0,s,.295)
+   }),Z3.slice());
+   const el=kid(we,M(gg=>{
+    // Rounded flight feathers and shorter white coverts, both fixed to the wrist.
+    const feather=(hex,x,y,z,w,len,sweep)=>{
+     const outline=OFEATHER(w,len).map(([u,v])=>[s*(u-v*sweep),v]);
+     if(s>0)outline.reverse();
+     rpl(gg,hex,outline,.083,[s*x,y,z],[Math.PI/2,0,0],.029)
+    };
+    for(let i=0;i<4;i++){
+     feather(p.B,.016+i*.222,-.018+i*.014,-.05,.295,.674-i*.061,.25+i*.22);
+     feather(RWH,.02+i*.218,.064+i*.014,-.02,.278,.442-i*.052,.18+i*.20)
+    }
+    rs(gg,RNV,[s*.508,.018,0],[.22,.16,1.17],{tf:.65},[0,s*Math.PI/2,0]);
+    rs(gg,p.R,[s*.54,.07,.058],[.205,.14,1.29],{tf:.62,hf:.74},[0,s*Math.PI/2,0]);
+    rgl(gg,p.C,[s*.49,.145,-.002],[.55,.033,.05]);
+    rdk(gg,RJT,[0,.06,0],.29,.22,0,'y');
+    rdk(gg,p.C,[0,.182,0],.137,.035,1,'y')
+   }),[s*.55,0,0]);
+   g.wings.push({sw,we,el,s})
+  }
+ }});
 Object.assign(RSP.shark,{
- torso:(g,p)=>{rs(g,RNV,Z3,[.6,.64,1.26],{e:2.2,p:2.4});rs(g,p.R,[0,.14,0],[.74,.44,1.28],{e:2.4,tb:.8,hb:.8});rs(g,RWH,[0,-.19,0],[.66,.3,1.18],{e:2.3,tb:.8});rs(g,p.B,[0,0,-.55],[.52,.5,.52],{tb:.7,hb:.75,e:2.3});rs(g,RJT,[0,0,.58],[.48,.44,.26],{e:2.3});
+ torso:(g,p)=>{rs(g,RNV,Z3,[.71,.73,1.43],{e:2.2,p:2.4});rs(g,p.R,[0,.14,0],[.815,.505,1.44],{e:2.4,tb:.8,hb:.8});rs(g,RWH,[0,-.19,0],[.738,.37,1.35],{e:2.3,tb:.8});rs(g,p.B,[0,0,-.55],[.52,.5,.52],{tb:.7,hb:.75,e:2.3});rs(g,RJT,[0,0,.58],[.48,.44,.26],{e:2.3});
   for(const s of [-1,1]){zjoint(g,[s*.33,0,.08],s,.36,p.C,p.B);rgl(g,p.C,[s*.385,.1,-.24],[.02,.035,.34]);for(let i=0;i<3;i++){rs(g,RJT,[s*.355,0,.4-i*.1],[.035,.19,.08],{e:2.2});rgl(g,p.C,[s*.375,.0,.4-i*.1],[.012,.10,.015])}}},
- head:{p:[0,.015,.56+.36],r:0,m:(g,p)=>{rs(g,RNV,[0,-.02,-.02],[.58,.46,.74],{tf:.7,e:2.4});rs(g,p.R,[0,.08,.05],[.7,.4,.9],{tf:.52,hf:.62,yf:-.18,e:2.5});
+ head:{p:[0,.015,.89],r:0,m:(g,p)=>{rs(g,RNV,[0,-.02,-.02],[.58,.46,.74],{tf:.7,e:2.4});rs(g,p.R,[0,.08,.05],[.755,.456,1.045],{tf:.52,hf:.62,yf:-.18,e:2.5});
   rs(g,RMO,[0,-.13,.08],[.46,.14,.6],{tf:.6});for(let i=0;i<8;i++)rtooth(g,[(i%2?1:-1)*.19,-.19,.42-i*.075],0);reye2(g,p.C,.27,.1,.14,.2,-.22)}},
- jaw:{p:[0,-.11,-.24],r:4,m:(g,p)=>{rs(g,RWH,[0,-.08,.34],[.6,.23,.72],{tf:.58,hf:.8,yf:.2});for(let i=0;i<6;i++)rtooth(g,[(i%2?-1:1)*.18,.04,.62-i*.07],1)}},
+ jaw:{p:[0,-.11,-.24],r:4,m:(g,p)=>{rs(g,RWH,[0,-.08,.34],[.668,.29,.75],{tf:.58,hf:.8,yf:.2});for(let i=0;i<6;i++)rtooth(g,[(i%2?-1:1)*.18,.04,.62-i*.07],1)}},
  tail:Object.assign(RSP.shark.tail,{segs:[[.36,0,(g,p)=>{rdk(g,RJT,Z3,.27,.46,0,'z');rs(g,p.R,[0,0,-.18],[.44,.45,.38],{tb:.8,hb:.85,e:2.3})}],[.31,0,(g,p)=>{rs(g,p.R,[0,0,-.15],[.31,.34,.33],{tb:.78,e:2.3});for(const s of [-1,1])rgl(g,p.C,[s*.14,.03,-.15],[.02,.025,.16])}],
-  [.25,0,(g,p)=>rs(g,p.B,[0,0,-.12],[.21,.26,.27],{tb:.7,e:2.3})],[.3,0,(g,p)=>{rdk(g,RJT,Z3,.14,.2,0,'z');rpl(g,p.R,OFIN(.26,.5,.32),.07,[0,.05,-.02],[0,Math.PI/2,0]);rpl(g,p.B,OFIN(.22,.36,.24).map(([x,y])=>[x,-y]),.06,[0,-.05,-.02],[0,Math.PI/2,0]);
+  [.25,0,(g,p)=>rs(g,p.B,[0,0,-.12],[.21,.26,.27],{tb:.7,e:2.3})],[.3,0,(g,p)=>{rdk(g,RJT,Z3,.14,.2,0,'z');rpl(g,p.R,OFIN(.355,.59,.66),.07,[0,.05,-.02],[0,Math.PI/2,0]);rpl(g,p.B,OFIN(.32,.54,.56).map(([x,y])=>[x,-y]),.06,[0,-.05,-.02],[0,Math.PI/2,0]);
    rgl(g,p.C,[0,.25,-.2],[.025,.22,.012],[.55,0,0]);rgl(g,p.C,[0,-.17,-.14],[.025,.16,.012],[-.55,0,0])}]]}),
  extra:(g,root,M,p,R0)=>{g.fins=[];for(const s of [1,-1]){const fin=(b,h,sw)=>OFIN(b,h,sw).map(([a,c])=>[c*s,a]);
-   const f=R0(kid(root,M(gg=>{zjoint(gg,Z3,s,.23,p.C,RJT);rpl(gg,p.B,fin(.4,.42,.2),.1,[s*.02,0,-.06],[Math.PI/2,0,0]);rpl(gg,RWH,fin(.3,.28,.14),.05,[s*.02,.05,-.04],[Math.PI/2,0,0]);rgl(gg,p.C,[s*.2,.1,-.03],[.2,.012,.025])}),[s*.34,-.12,.18],[0,s*28*ZD,-s*12*ZD]));
-   const ou=R0(kid(f,M(gg=>rpl(gg,p.B,fin(.22,.24,.14),.07,[0,0,-.05],[Math.PI/2,0,0])),[s*.4,0,-.1],[0,0,-s*8*ZD]));g.fins.push({f,ou,s})}
-  g.dorsal=kid(root,M(gg=>{rs(gg,RNV,[0,.05,0],[.18,.14,.5],{e:2.3});rpl(gg,p.B,OFIN(.5,.6,.3),.12,[0,.06,-.02],[0,Math.PI/2,0]);rpl(gg,p.R,OFIN(.2,.3,.1),.13,[0,.06,.14],[0,Math.PI/2,0]);rgl(gg,p.C,[0,.36,-.12],[.14,.012,.025],[0,0,0])}),[0,.31,-.10]);
+   const f=R0(kid(root,M(gg=>{zjoint(gg,Z3,s,.23,p.C,RJT);rpl(gg,p.B,fin(.56,.53,.27),.1,[s*.02,0,-.06],[Math.PI/2,0,0]);rpl(gg,RWH,fin(.3,.28,.14),.05,[s*.02,.05,-.04],[Math.PI/2,0,0]);rgl(gg,p.C,[s*.2,.1,-.03],[.2,.012,.025])}),[s*.34,-.18,.21],[0,s*28*ZD,-s*12*ZD]));
+   const ou=R0(kid(f,M(gg=>rpl(gg,p.B,fin(.36,.39,.31),.07,[0,0,-.05],[Math.PI/2,0,0])),[s*.46,-.016,-.21],[0,0,-s*8*ZD]));g.fins.push({f,ou,s})}
+  g.dorsal=kid(root,M(gg=>{rs(gg,RNV,[0,.05,0],[.18,.14,.5],{e:2.3});rpl(gg,p.B,OFIN(.81,.552,.46),.12,[0,.06,-.02],[0,Math.PI/2,0]);rpl(gg,p.R,OFIN(.2,.3,.1),.13,[0,.06,.14],[0,Math.PI/2,0]);rgl(gg,p.C,[0,.36,-.12],[.14,.012,.025],[0,0,0])}),[0,.31,-.10]);
   g.stab=[1,-1].map(s=>R0(kid(root,M(gg=>rpl(gg,p.B,OFIN(.28,.25,.12).map(([a,c])=>[c*s,a]),.06,[0,0,-.12],[Math.PI/2,0,0])),[s*.22,-.14,-.47],[-8*ZD,0,0])));
   kid(root,M(gg=>rpl(gg,p.B,OFIN(.24,.22,.1).map(([x,y])=>[x,-y]),.06,[0,-.27,-.5],[0,Math.PI/2,0])),[0,0,0])}});
 
