@@ -95,9 +95,11 @@ const FL=12; // floats per vertex: pos3 nor3 col4(rgb + tile*2+glow) uv2
 // texture tiles
 const T={plain:0,plaster:1,brick:2,store:3,gravel:4,asphalt:5,walk:6,grass:7,wood:8,glass:9,tire:10,leaf:11,concrete:12,rooftile:13,metal:14,curtain:15,carside:16,carfront:17,carrear:18,siding:19,panel:21,dirt:23};
 const PANEL={t:T.panel,r:.9};
+let GBDEF=null;// default material while building a family of meshes (e.g. ZPL toy plastic for the zoo)
+const ZPL={t:22};// tile 22 is plain paint with the glossy finish: shiny toy plastic
 class GB{constructor(dt){this.a=[];this.dt=dt||null;this.pieces=null;this.cur=null;this.stk=[]}
  rec(s0,x,z,r){const q={s:s0,e:this.a.length,x,z,r,g:this.cur,alive:true,c:null};this.pieces.push(q);if(this.cur)this.cur.pieces.push(q)}
- add(pr,c,pos,scl,rot,o){const s0=this.a.length;o=o||this.dt||NOO;if(this.oy&&pos)pos=[pos[0],pos[1]+this.oy,pos[2]];const p=pos||Z3,s=scl||O3,r=rot||Z3;compose(TM,p[0],p[1],p[2],r[0],r[1],r[2],s[0],s[1],s[2]);
+ add(pr,c,pos,scl,rot,o){const s0=this.a.length;o=o||this.dt||GBDEF||NOO;if(this.oy&&pos)pos=[pos[0],pos[1]+this.oy,pos[2]];const p=pos||Z3,s=scl||O3,r=rot||Z3;compose(TM,p[0],p[1],p[2],r[0],r[1],r[2],s[0],s[1],s[2]);
   const glow=c?c[3]:0;let tile=o.t||0;if(glow>.5&&!o.keep)tile=0;const A=tile*2+Math.min(glow,1);
   let ru=1,rv=1;if(o.r){if(Array.isArray(o.r)){ru=o.r[0];rv=o.r[1]}else ru=rv=o.r}const ctr=!!o.ctr,cfn=o.f;
   const m=TM,P=pr.p,N=pr.n,a=this.a,i0=1/(s[0]*s[0]),i1=1/(s[1]*s[1]),i2=1/(s[2]*s[2]),hf=pr.half||[.5,.5,.5];
@@ -3551,7 +3553,7 @@ function zMonkey(){const T={},L={cy:.6,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.8,
  L.tail={p:[0,.10,-.30],segs:TS.map((s,i)=>({len:s[1],r:[[45,30,40,45,50][i]*ZD,0,0]}))};
  return{T,L}}
 
-const ZTPL={};function zTpl(kind){if(ZTPL[kind])return ZTPL[kind];const q=ZSP[kind];return ZTPL[kind]=q.bi?zPenguin():q.mk?zMonkey():zQuad(q)}
+const ZTPL={};function zTpl(kind){if(ZTPL[kind])return ZTPL[kind];const q=ZSP[kind];GBDEF=ZPL;try{return ZTPL[kind]=q.bi?zPenguin():q.mk?zMonkey():zQuad(q)}finally{GBDEF=null}}
 // ----- zoo skins: a four-legged animal's legs and tail are one smooth bending piece (see skinBuild) -----
 // Joint names for skins: body, neck0.., head, jaw, hip0..3 / knee0..3 / wr0..3 (legs: left-front, right-front,
 // left-hind, right-hind), tail0.., trunk0.., ear0/1, flip0/1.
@@ -3597,7 +3599,7 @@ function zRig(kind){const{T,L}=zTpl(kind),n=addRoot(node());n.noShadow=false;n.o
  if(L.tail){par=v;let p=L.tail.p.slice();L.tail.segs.forEach((s,i)=>{const k=R0(kid(par,T['t'+i],p,s.r.slice()));g.tail.push(k);par=k;p=[0,0,-s.len]})}
  if(L.trunk){par=g.head;let p=L.trunk.p.slice();L.trunk.segs.forEach((s,i)=>{const k=R0(kid(par,T['k'+i],p,s.r.slice()));g.trunk.push(k);par=k;p=[0,-s.len,0]})}
  if(L.flip)L.flip.forEach((f,i)=>g.flip.push(R0(kid(v,i?T.fR:T.fL,f.p.slice(),f.r.slice()))));
- if(T.skin&&!/noskin/.test(location.hash||'')){if(!T._skd)T._skd=zSkinData(g,T.skin,L);skinAttach(v,T._skd,zSkinNodes(g));const C=T.skinCovers||{};
+ if(T.skin&&!/noskin/.test(location.hash||'')){if(!T._skd){GBDEF=ZPL;try{T._skd=zSkinData(g,T.skin,L)}finally{GBDEF=null}}skinAttach(v,T._skd,zSkinNodes(g));const C=T.skinCovers||{};
   if(C.legs)g.legs.forEach(l=>{l.hip.mesh=null;l.knee.mesh=null;if(l.wr)l.wr.mesh=null});if(C.tail)g.tail.forEach(k=>k.mesh=null);if(C.neck)g.neck.forEach(k=>k.mesh=null);if(C.trunk)g.trunk.forEach(k=>k.mesh=null)}
  return g}
 
@@ -5234,7 +5236,7 @@ if(/[?&]studio/.test(location.search)){(()=>{
    q([-R,0,-R],[R,0,-R],[R,0,R],[-R,0,R],[0,1,0]);q([-R,Hh,-R],[-R,Hh,R],[R,Hh,R],[R,Hh,-R],[0,-1,0]);
    q([-R,0,-R],[-R,Hh,-R],[R,Hh,-R],[R,0,-R],[0,0,1]);q([-R,0,R],[R,0,R],[R,Hh,R],[-R,Hh,R],[0,0,-1]);
    q([-R,0,-R],[-R,0,R],[-R,Hh,R],[-R,Hh,-R],[1,0,0]);q([R,0,-R],[R,Hh,-R],[R,Hh,R],[R,0,R],[-1,0,0]);
-   const room=addRoot(node(ownMesh(g=>g.add({p,n,half:[R,Hh/2,R]},col(0x8e9296,.62),Z3,O3,Z3))));room.p=[SX,Y,SZ];room.noShadow=true}
+   const room=addRoot(node(ownMesh(g=>g.add({p,n,half:[R,Hh/2,R]},col(0xb4b8c0,.7),Z3,O3,Z3))));room.p=[SX,Y,SZ];room.noShadow=true}
   document.body.appendChild(ui);document.body.appendChild(ttl);
   const w=(new URLSearchParams(location.search).get('studio')||'');show(FR[w]?w:'z_lion');ST.ready=true},1200);
 })()}
