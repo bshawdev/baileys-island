@@ -1494,7 +1494,11 @@ const NAMES=['Robot','Car','Helicopter','Plane','Boat','Animal'];
 const RAD=()=>P.mode===5?(ANIM[S.animal]||ANIM.trex).r:[.7,1.4,S.own.twinHeli?3:2.4,2.2,S.boatK==='battleship'?6.5:S.boatK==='bigBoat'?3:1.8][P.mode];
 const HGT=()=>P.mode===5?(ANIM[S.animal]||ANIM.trex).h:[3.2,1.9,3.3,2.2,S.boatK==='battleship'?8:2.4][P.mode];
 const CTR=m=>{m=m==null?P.mode:m;return m===5?(ANIM[S.animal]||ANIM.trex).ctr:[1.6,1,1.7,1.3,S.boatK==='battleship'&&!P.sub?3:1][m]};
-function groundAt(x,z,y){let g=H(x,z);for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g)g=b.top;return g}
+// road surface height at (x,z), or -1e9 off the road (roads are drawn a little above the terrain, so wheels and feet must sit on them)
+function roadSurf(x,z){let best=-1e9;
+ for(const r of ROADS)for(let i=0;i<r.length-1;i++)if(segDist(x,z,r[i],r[i+1])<4.5){const town=inTown(r[0][0],r[0][1])&&inTown(r[r.length-1][0],r[r.length-1][1]);const y=town?ROADY:H(x,z)+.24;if(y>best)best=y}
+ if(segDist(x,z,RUNWAY[0],RUNWAY[1])<11)best=Math.max(best,H(x,z)+.16);if(segDist(x,z,HQRUN[0],HQRUN[1])<11)best=Math.max(best,4.06);return best}
+function groundAt(x,z,y){let g=Math.max(H(x,z),roadSurf(x,z));for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g)g=b.top;return g}
 function collide(r,h,isPlane){let hit=false;
  for(const b of boxes){if(b.step||P.y>=b.top-.05||P.y+h<b.bot)continue;const x0=b.x0-r,x1=b.x1+r,z0=b.z0-r,z1=b.z1+r;
   if(P.x>x0&&P.x<x1&&P.z>z0&&P.z<z1){const a=P.x-x0,bb=x1-P.x,c=P.z-z0,d=z1-P.z,m=Math.min(a,bb,c,d);
@@ -2091,7 +2095,15 @@ function animate(dt){time+=dt;
   F.legL.r[0]=a;F.legR.r[0]=P.onG||P.wet?-a:-.3;F.armL.r[0]=P.wet?Math.sin(time*6)*1.3-1:-a*.8;F.armR.r[0]=P.wet?Math.sin(time*6+Math.PI)*1.3-1:a*.8;
   F.armR.vis=!P.cannon;F.cannon.vis=P.cannon;F.cannon.r[0]+=((P.cannon?-Math.PI/2:0)-F.cannon.r[0])*Math.min(1,dt*12);F.head.p[1]=F.head.by+(P.onG?Math.abs(Math.sin(P.walk))*.06*Math.min(1,sp/4):0)}
  // front wheels point the way the car is turning (steer>0 = turning right = toward -x in model space)
- if(P.mode===1){F.wheels.forEach((w,i)=>{w.r[0]+=P.spd*dt/w.wr;w.r[1]=i<2?-P.steer*.45:0});F.car.r[0]=-P.carPitch;F.car.r[2]=P.steer*Math.min(1,sp/30)*.05}
+ if(P.mode===1){const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw),tp=Math.tan(P.carPitch),gw=[];
+  F.wheels.forEach((w,i)=>{w.r[0]+=P.spd*dt/w.wr;w.r[1]=i<2?-P.steer*.45:0;if(!w.p0)w.p0=w.p.slice();const lx=w.p0[0],lz=w.p0[2];
+   gw[i]=P.onG?groundAt(P.x+lx*cy+lz*sy,P.z-lx*sy+lz*cy,P.y+1):null});
+  // roll the body to match the ground left/right, then let each wheel follow the ground under it (a little suspension travel)
+  let roll=0;if(P.onG){let L=0,R=0,nl=0,nr=0,tw=0;F.wheels.forEach((w,i)=>{if(w.p0[0]>0){L+=gw[i];nl++;tw+=w.p0[0]}else{R+=gw[i];nr++;tw-=w.p0[0]}});if(nl&&nr)roll=Math.atan2(L/nl-R/nr,tw/(nl+nr)*2)}
+  P.carRoll=(P.carRoll||0)+(clamp(roll,-.35,.35)-(P.carRoll||0))*Math.min(1,dt*10);
+  F.wheels.forEach((w,i)=>{let dy=0;if(gw[i]!=null){const lx=w.p0[0],lz=w.p0[2],plane=P.y+lz*tp+lx*Math.tan(P.carRoll);dy=clamp(gw[i]-plane,-.3,.3)}
+   w.sus=(w.sus||0)+(dy-(w.sus||0))*Math.min(1,dt*18);w.p[1]=w.p0[1]+w.sus});
+  F.car.r[0]=-P.carPitch;F.car.r[2]=P.carRoll+P.steer*Math.min(1,sp/30)*.05}
  if(P.mode===2){for(const r of F.rotors)r.r[1]+=dt*26;if(F.tailRotor)F.tailRotor.r[0]+=dt*30;F.heli.r[0]=clamp(P.spd/22,-1,1)*.22;F.heli.r[2]=inp.x*.18}
  if(P.mode===3){if(F.prop)F.prop.r[2]+=dt*(20+P.spd);if(F.flame){const f=.8+.3*Math.random();F.flame.s=[f,f,f*(1+P.spd/60)]}F.plane.r[0]=-P.pitch;F.plane.r[2]=P.bank}
  F.hull.vis=!P.sub;F.sub.vis=!!P.sub;foldParts(F,F.list);morphFX(F.list,P.mode,P.prev,t,t0,P.x,P.y,P.z,true);animFriends(dt);stepSpace(dt);if(P.mode===5)animAnimal(dt);
