@@ -5851,7 +5851,7 @@ if(/[?&]studio/.test(location.search)){(()=>{
   else{const R=rRig(id,S.colors),hold=addRoot(node());hold.ol=true;hold.kids.push(R.root);hold.p=[SX,Y,SZ];const C=RCL[id][clipN]||RCL[id].idle,o=new Float32Array(ZNO),q=RSP[id],fake={g:{L:{td:q.tail.d,tm:q.tail.m}}};let t=0;
    tick=dt=>{t+=dt;zEval(C,t,o,fake);rApply(R.rg,o,0,0)};sub=hold}
   tick(0);mark();try{history.replaceState(null,'','?studio='+k+location.hash)}catch(e){}}
- function cam(dt){if(!cur)return;const[D,h]=FR[cur];if(view==='spin')spin+=dt*.4;const a=view==='spin'?VIEWS.q34+spin:VIEWS[view];camOv=[SX+D*Math.sin(a),Y+h*1.25,SZ+D*Math.cos(a),SX,Y+h,SZ]}
+ function cam(dt){if(!cur)return;const[D,h]=FR[cur];if(view==='spin')spin+=dt*.4;const a=(view==='spin'?VIEWS.q34+spin:VIEWS[view])*(cur[0]==='r'&&view!=='front'?-1:1);camOv=[SX+D*Math.sin(a),Y+h*1.25,SZ+D*Math.cos(a),SX,Y+h,SZ]}
  const raf=window.requestAnimationFrame.bind(window);let prev=0;
  window.requestAnimationFrame=cb=>raf(ts=>{if(ts!==lastTs){lastTs=ts;const dt=prev?Math.min(.1,(ts-prev)/1000):0;prev=ts;if(tick){tick(dt);cam(dt)}}cb(ts)});
  setTimeout(()=>{startGame();if(state==='modal'&&typeof closeTop==='function')closeTop();
