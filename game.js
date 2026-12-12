@@ -3936,7 +3936,7 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
   ze(g,C,[0,.29,.016],[.124,.096,.175],[.55,0,0]);
  });
  L.eyes=[0,.065,.289];T.eyes=build(g=>zeyes(g,.125,[.076,.099,.044]));
- L.jaw={p:[0,-.10,.035]};T.jaw=build(g=>zq(g,HF,[0,-.03,.15],[.24,.09,.15],.45));
+ L.jaw={p:[0,-.10,.035]};T.jaw=build(g=>ze(g,F,[0,-.012,.226],[.29,.147,.171],0,0,SPH));
  L.ears=[1,-1].map(s=>({p:[s*.211,-.021,.012],r:[0,s*.757,-s*78*ZD]}));[T.earL,T.earR]=[1,-1].map(s=>build(g=>{
   ze(g,C,[0,.12,0],[.335,.335,.181],0,0,SPH);
   ze(g,D,[0,.12,.064],[.254,.254,.073]);
@@ -3951,7 +3951,7 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
  // Sample the same spiral for the five rest bones and the continuous tube.
  const curl=t=>{
   const a=6.37*t-.35,k=t*t*t;
-  return[0,.389-(.354-.321*k)*Math.cos(a),-.491-(.355-.205*k)*Math.sin(a)]};
+  return[0,.374-(.339-.306*k)*Math.cos(a),-.491-(.355-.205*k)*Math.sin(a)]};
  L.tail={p:curl(0),segs:[]};
  let prev=0;
  for(let i=0;i<5;i++){
@@ -3964,8 +3964,8 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
   for(let i=0;i<4;i++){
    const front=i<2,h='hip'+i,k='knee'+i,w='wr'+i,p=B.at(h);
    g.bones=['body',h,k];if(front)g.bones.push(w);
-   ztube(g,col(C),[[p[0]*.65,p[1]+.07,p[2]*.8],p,B.at(k),front?B.at(w):B.pt(k,[0,-.21,0])],
-    front?[.082,.092,.087,.102]:[.115,.124,.092,.098],{seg:14,sub:5,cap:[0,1]});
+   ztube(g,col(C),[[p[0]*.59,p[1]+.067,p[2]*.73],p,B.at(k),front?B.at(w):B.pt(k,[0,-.21,0])],
+    front?[.069,.092,.087,.102]:[.087,.124,.092,.098],{seg:14,sub:5,cap:[1,1]});
    g.local(front?w:k,t=>{
     const y=front?-.046:-.235;
     zq(t,HF,[0,y,.048],[.253,.153,.265],.48,[front?.26:-.36,0,0]);
@@ -3973,7 +3973,7 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
    });
   }
   g.bones=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
-  const pts=[[0,.038,-.216]];
+  const pts=[[0,.11,-.2]];
   for(let i=0;i<=20;i++)pts.push(curl(i/20));
   ztube(g,col(C),pts,pts.map((_,i)=>i===pts.length-1?.072:.061),{seg:14,sub:2,cap:[0,1]});
  };
