@@ -3464,7 +3464,7 @@ function catFace(T,L,q){
  const {tiger,toe,faceScale=1}=q,[w,h,d]=q.hd,scale=1.25*faceScale;
  T.head=catPart(scale,g=>{
   g.add(zbean(w,h,d,{e:2.1,m:17,n:24}),col(q.c),Z3,O3,Z3);
-  if(!tiger)lionMane(g);
+  if(!tiger)lionMane(g,q.mane);
   else for(let i=0;i<3;i++)catRibbon(g,CAT_INK,14,(t,s)=>{
    const x=(t-.5)*(.31-i*.026),z=.041+i*.08+.019*Math.sin(Math.PI*t)*(1+s);
    const [rx,ry]=zbeanS(w,h,z*2/d);
@@ -3481,7 +3481,7 @@ function catFace(T,L,q){
     for(let row=0;row<7;row++)catRibbon(g,toe,16,(t,e)=>{
      const u=(row+.5+e*.5)/7;
      const z=-.222+.46*t-.053*Math.sin(Math.PI*u)*(1-t);
-     const top=.069-.186*Math.sin(t*2.43);
+     const top=.069-.164*Math.sin(t*2.43);
      const y=top-u*(top+.097+.149*Math.sin(Math.PI*t));
      return catSurface(q.hd,s,y,z,2.1)
     });
@@ -3558,22 +3558,22 @@ function catSkin(g,B,q){
 }
 function catPost(T,L,q){
  catFace(T,L,q);
+ if(q.tiger)L.head.r[1]=-.11;
  L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.895});
  // Replace the default leg and tail tubes so paint and geometry share rings.
  T.skin=(g,B)=>q.xskin(g,B,q);
  T.skinCovers.neck=1
 }
 // Two overlapping rings. The front curls around the cheeks and forward under the chin.
-function lionMane(g){
- const [dark,light]=ZSP.lion.mane;
+function lionMane(g,[dark,light]){
  ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
  for(let i=0;i<12;i++){
   const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.076+.127*s*s-.077*s],[.335,.385,.427],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
-  ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.277],[.348,.394,.488],[.55*c,0,a-Math.PI/2],0,SPH)
+  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.119+.111*s*s-.064*s],[.335,.385,.427],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.348,.394,.488],[.55*c,0,a-Math.PI/2],0,SPH)
  }
 }
-ZSP.lion={exactSize:true,mane:[0x744734,0x905037],b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
+ZSP.lion={exactSize:true,mane:[0x805548,0x995B50],b:[.76,.714,1.633],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.473,1.025],
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.295,.36],ll:[.29,.16,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.391,.121,.15],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.751],xb:catBelly,xskin:catSkin,post:catPost};
@@ -3669,15 +3669,15 @@ ZSP.giraffe={
    [k+.077,.129],[k+.15,.129],[k+.224,.13],[ankle-.07,.137],[ankle-.025,.144,dark]
   ]:[
    [-.32,.01],[-.245,.155],[-.12,.228],[0,hind ? .258 : .242],
-   [.17,hind ? .248 : .234],[.38,.23],[.56,.205],[k,.186],
-   [k+.14,.178],[k+.32,.177],[ankle-.06,.188],[ankle-.025,.193,dark]
+   [.17,hind ? .249 : .233],[.38,.23],[.56,.202],[k,.182],
+   [k+.14,.17],[k+.32,.174],[ankle-.06,.188],[ankle-.025,.193,dark]
   ];
   rows.push([ankle,.194,dark],[bottom-.04,.211,dark],[bottom-.012,.208,dark],[bottom,.19,dark],[bottom,0,dark]);
   const seg=24,stride=seg*18;
   const profile=rows.map(([y,r])=>{
    const hoof=y>=ankle,scale=zebra&&hoof ? .79 : 1;
    const hock=Math.exp(-(((y-k)/.3)**2));
-   const sweep=!hind ? 0 : zebra ? -.083*hock : -.158*hock-.075*Math.max(0,y)/bottom;
+   const sweep=!hind ? 0 : zebra ? -.083*hock : -.135*hock-.10*Math.max(0,y)/bottom;
    return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
   });
   const mesh=loftP(profile,seg,false);
@@ -3907,7 +3907,7 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9983B2,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
   const pts=[-1,0,1].map(i=>{const z=-0.55+i*0.145;
    return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2])[0],.019,z]});
   ztube(g,col(ZCYN,1),pts,[.036,.038,.036],{seg:8,sub:2})}}};
-ZSP.bear={b:[1.36,1.34,1.91],c:0x89563E,earC:0x6A4331,tc:0x6A4331,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.323,1.064],jaw:[.31,.1,.24,0xEEC18B],
+ZSP.bear={b:[1.36,1.34,1.91],c:0x906359,earC:0x765046,tc:0x765046,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.323,1.064],jaw:[.31,.1,.24,0xEEC18B],
  xb:(g,q)=>ze(g,q.c,[0,.149,.354],[1.38,1.215,1.398],0,0,SPH),
  post:(T,L)=>{L.head.r[1]=-.17;L.ears.forEach((e,i)=>{e.r[1]=i?-.59:.59})},
  jawP:[0,-.19,.43],xh:g=>{
