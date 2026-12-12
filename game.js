@@ -4686,7 +4686,35 @@ function boltLink(parent,n){
  compose(boltLocal,p[0],p[1],p[2],r[0],r[1],r[2],1,1,1);
  mul(boltLeg,parent,boltLocal)
 }
+// Feet that are not boltPaw shells (no width/depth) keep the earlier
+// single-sole contact so the elephant and kangaroo stay grounded.
+function boltStanceFlat(g,o){
+ if(ANI&&ANI.rg===g&&ANI.cl===RCL[g.id].sp)return;
+ const root=g.root,pitch=root.r[0],roll=root.r[2],cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const side=cp*Math.sin(roll),up=cp*Math.cos(roll);
+ let lowest=Infinity;
+ for(let i=0;i<g.legs.length;i++){
+  const {hip,knee,ank,L}=g.legs[i],p=hip.p;
+  const swing=hip.r[0]-hip.r0[0],bend=knee.r[0]-knee.r0[0];
+  if(g.id==='trex'){
+   hip.r[0]=hip.r0[0]+swing*.72;
+   knee.r[0]=Math.min(knee.r0[0]+bend*.41,1.94,1.19-pitch-hip.r[0])
+  }else if(g.id==='cheetah'){
+   hip.r[0]=hip.r0[0]+swing*.77;
+   knee.r[0]=i<2?knee.r0[0]+bend*.66:Math.min(knee.r0[0]+bend*.58,1.94,1.28-pitch-hip.r[0])
+  }
+  const a=hip.r[0],b=a+knee.r[0];
+  ank.r[0]=-(pitch+b)-o[ZNB+8+i]*ZD;
+  const y=p[1]-L.ul*Math.cos(a)-L.ll*Math.cos(b);
+  const z=p[2]-L.ul*Math.sin(a)-L.ll*Math.sin(b);
+  const toe=-o[ZNB+8+i]*ZD;
+  const edge=L.sole*(toe>0?2.05:-.58);
+  lowest=Math.min(lowest,side*p[0]+up*y-sp*z-L.sole*Math.cos(toe)-edge*Math.sin(toe))
+ }
+ root.p[1]=-lowest*g.S
+}
 function boltStance(g,o){
+ if(!(g.legs[0]&&g.legs[0].L.width))return boltStanceFlat(g,o);
  const special=ANI&&ANI.rg===g&&ANI.cl===RCL[g.id].sp;
  const root=g.root,pitch=root.r[0];
  compose(boltRoot,0,0,0,pitch,root.r[1],root.r[2],1,1,1);
