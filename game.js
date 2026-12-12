@@ -4787,14 +4787,33 @@ Object.assign(RSP.bear,{
   ft:(g,p)=>boltPaw(g,p,.406,.481,.196,false),sole:.196}),
  tail:Object.assign(RSP.bear.tail,{segs:[[.24,10,(g,p)=>rs(g,p.R,[0,0,-.1],[.19,.19,.26],{tb:.6,e:2.3})]]})});
 Object.assign(RSP.elephant,{
- apply:boltStance,
+ apply(g,o){
+  boltStance(g,o);
+  // The raised spray pose extends the curled links in line with the first one.
+  const lift=clamp((o[ZCI.K1]-12)/46,0,1);
+  if(lift>0){
+   const keys=[ZCI.K1,ZCI.K2,ZCI.K3,ZCI.K4];
+   for(let i=1;i<4;i++)o[keys[i]]+=(this.trunk.r[i]-o[keys[i]])*lift;
+   o[ZCI.NZ]+=(this.trunk.nz-o[ZCI.NZ])*lift
+  }
+  // boltStance leaves specials alone. Brace the feet during spray recoil.
+  if(ANI&&ANI.rg===g&&ANI.cl===RCL.elephant.sp){
+   const pitch=g.root.r[0];
+   let low=Infinity;
+   for(const {hip,knee,L} of g.legs){
+    const a=pitch+hip.r[0],b=a+knee.r[0];
+    low=Math.min(low,hip.p[1]*Math.cos(pitch)-hip.p[2]*Math.sin(pitch)-L.ul*Math.cos(a)-L.ll*Math.cos(b)-L.sole)
+   }
+   g.root.p[1]=-low*g.S
+  }
+ },
  torso:(g,p)=>{
   rs(g,RNV,Z3,[1.29,1.27,2.08],{e:2.7});
   rs(g,p.B,[0,-.408,0],[1.23,.52,1.86],{e:2.5});
   rs(g,p.R,[0,.22,-.06],[1.56,1.03,2.27],{p:4,e:3,hb:.86,tb:.92,yb:-.13});
   for(const s of [-1,1]){
    rs(g,p.R,[s*.624,.265,-.705],[.383,.685,.889],{e:2.65,hb:.65,yb:-.19});
-   rs(g,RWH,[s*.676,-.13,-.72],[.358,.674,.776],{e:3.1,p:3.5,hb:.8});
+   rs(g,RWH,[s*.696,-.123,-.72],[.384,.713,.82],{e:3.1,p:3.5,hb:.8});
    rs(g,RNV,[s*.769,.24,-.71],[.16,.225,.626],{p:4});
    rgl(g,p.C,[s*.846,.24,-.71],[.037,.084,.434]);
    boltHub(g,p,s*.85,-.351,-.716,s,.39);
@@ -4805,7 +4824,7 @@ Object.assign(RSP.elephant,{
   rs(g,RNV,Z3,[1.02,.983,1.08],{e:2.5});
   rs(g,p.B,[0,.278,-.09],[1.048,.544,.88],{e:2.4});
   rs(g,RWH,[0,.057,.235],[1.106,.849,.928],{tf:.72,hf:.69,yf:-.21,e:3,p:3.6});
-  boltVisor(g,p,.511,.103,.386,.318,.34,-.18);
+  boltVisor(g,p,.511,.103,.386,.318,.34,.24);
   for(const s of [-1,1]){
    rdk(g,p.B,[s*.47,-.249,.373],.319,.209);
    ztube(g,col(RWH),[[s*.476,-.251,.399],[s*.499,-.462,.448],[s*.497,-.672,.608],[s*.471,-.755,.813]],[.113,.095,.066,.021],{seg:12,sub:4,dt:PANEL})}}},
@@ -4816,12 +4835,12 @@ Object.assign(RSP.elephant,{
   rdk(g,RJT,Z3,.267,.245);
   rpl(g,p.R,rim,.23,at(.028),rot,.061);
   rpl(g,RWH,rim.map(([x,y])=>[.965*x,.946*y-.051]),.133,at(.158),rot,.043);
-  rpl(g,p.B,rim.map(([x,y])=>[.806*x-.038,.795*y-.036]),.104,at(.215),rot,.032);
-  ztube(g,col(p.C,1),[[.328,.173],[.209,-.122],[.136,-.248],[-.201,-.464]].map(([x,y])=>[s*.268,y-.202,-.318-x]),[.018,.03,.031,.018],{seg:8,sub:3})}},
+  rpl(g,p.B,rim.map(([x,y])=>[.766*x-.032,.763*y-.025]),.104,at(.215),rot,.032);
+  ztube(g,col(p.C,1),[[.301,.177],[.196,-.119],[.126,-.23],[-.195,-.434]].map(([x,y])=>[s*.268,y-.202,-.318-x]),[.018,.03,.031,.018],{seg:8,sub:3})}},
  trunk:Object.assign(RSP.elephant.trunk,{p:[0,-.19,.48],r:[-18,10,24,39],nz:48,segs:[[.47,.409,.455],[.418,.365,.415],[.36,.318,.365],[.29,.265,.316]],
   m:(g,p,s,i)=>{rdk(g,RNV,Z3,s[0]*.8,s[2]*.6,0,'x');rlimb(g,p.B,[0,.044,0],s[1]+.107,s[0],s[2],.935,{p:4});if(i<3)g.add(zloft([[-.03,0,0,s[0]*.514,s[2]*.514,2.62],[.03,0,0,s[0]*.514,s[2]*.514,2.62]],2,20),col(p.C,1),[0,-s[1]*.5,0],O3,[Math.PI/2,0,0])}}),
  tail:Object.assign(RSP.elephant.tail,{p:[0,.187,-1.069],segs:[
-  [.429,-26,(g,p)=>rs(g,p.B,[0,0,-.21],[.132,.144,.523],{tb:.78})],
+  [.45,-21,(g,p)=>rs(g,p.B,[0,0,-.21],[.132,.144,.523],{tb:.78})],
   [.316,-46,(g,p)=>rs(g,RNV,[0,0,-.153],[.105,.113,.39])],
   [.166,-14,(g,p)=>rs(g,RJT,[0,0,-.072],[.176,.226,.302],{tb:.45,hb:.42})]]}),
  front:Object.assign(RSP.elephant.front,{ul:.452,ll:.408,up:(g,p)=>rlimb(g,RJT,[0,.05,0],.6,.42,.49),lo:(g,p)=>{zjoint(g,Z3,1,.3,p.C,p.B);zjoint(g,Z3,-1,.3,p.C,p.B);rlimb(g,RWH,[0,.095,0],.591,.633,.651,1.06)},
@@ -4831,13 +4850,20 @@ Object.assign(RSP.elephant,{
 Object.assign(RSP.kangaroo,{
  vr:29,
  apply:(g,o)=>{
+  // Fold the forearms up as the long feet swing under the chest.
+  for(let i=0;i<2;i++){
+   const leg=g.legs[i],swing=leg.hip.r0[0]-leg.hip.r[0];
+   const tuck=Math.max(0,swing-18*ZD);
+   g.arms[i].el.r[0]-=tuck*.94;
+   leg.hip.r[0]+=tuck*.39
+  }
   boltStance(g,o);
   // The long toes and short heel have different contact edges from the paws.
   const toe=-o[ZNB+8]*ZD,L=g.legs[0].L;
   g.root.p[1]+=g.S*Math.sin(toe)*(toe>0?.632-2.05*L.sole:-.043+.58*L.sole);
   // Keep the swept tail above the planted foot through the hop crouch.
   const t=g.tail[0],pitch=g.root.r[0];
-  t.r[0]=Math.max(t.r[0],-pitch-.87)
+  t.r[0]=Math.max(t.r[0],-pitch-.955)
  },
  torso:(g,p)=>{
   rs(g,RNV,Z3,[.446,.788,.473],{m:8,n:14});
@@ -4845,10 +4871,10 @@ Object.assign(RSP.kangaroo,{
   rs(g,RWH,[0,.067,.187],[.374,.394,.174],{m:7,n:12});
   rs(g,p.B,[0,-.226,.045],[.519,.401,.501],{m:8,n:14});
   rs(g,p.R,[0,-.151,-.093],[.682,.386,.667],{e:2.7,m:9,n:16})},
- arms:Object.assign(RSP.kangaroo.arms,{p:[.26,.242,.066],rs:31,re:-58,ul:.235,
+ arms:Object.assign(RSP.kangaroo.arms,{p:[.26,.242,.066],rs:32,re:-61,ul:.235,
   up:(g,p)=>{rlimb(g,RWH,[0,.087,0],.344,.18,.22,.63,{m:7,n:10});rdk(g,RWH,Z3,.223,.165);rdk(g,RWS,Z3,.132,.179)},
   fo:(g,p)=>{rdk(g,RJT,Z3,.133,.147);rlimb(g,p.R,[0,-.01,0],.211,.135,.161,.87,{m:6,n:10});rdk(g,RPI,[0,-.219,0],.122,.138);
-   for(const x of [-.049,.049])rs(g,RNV,[x,-.296,-.024],[.09,.183,.127],{m:7,n:10},[.47,0,0])}}),
+   for(const x of [-.049,.049])rs(g,RNV,[x,-.286,-.024],[.09,.183,.127],{m:7,n:10},[.47,0,0])}}),
  neck:{p:[0,.329,.084],r:-14,m:(g,p)=>rlimb(g,RJT,[0,.31,.043],.394,.206,.217,1.11,{m:7,n:12})},
  head:{p:[0,.294,.063],r:-3,m:(g,p)=>{
   rs(g,p.R,[0,.021,0],[.393,.351,.47],{tf:.76,hf:.71,m:9,n:14});
@@ -4865,8 +4891,8 @@ Object.assign(RSP.kangaroo,{
  hind:Object.assign(RSP.kangaroo.hind,{r:64,kr:52,ul:.47,ll:.467,sole:.206,
   up:(g,p,s)=>{
    rlimb(g,p.B,[0,.175,0],.74,.432,.539,.78,{m:9,n:14});
-   rs(g,RWH,[s*.177,-.145,0],[.206,.468,.472],{m:8,n:14,e:3,p:3.5});
-   boltHub(g,p,s*.19,.068,0,s,.204)},
+   rs(g,RWH,[s*.177,-.165,0],[.206,.468,.472],{m:8,n:14,e:3,p:3.5});
+   boltHub(g,p,s*.197,.087,0,s,.22)},
   lo:(g,p)=>{
    rdk(g,RNV,Z3,.246,.261);
    rlimb(g,p.R,[0,.037,0],.502,.204,.236,.7,{m:7,n:12});
@@ -4876,7 +4902,7 @@ Object.assign(RSP.kangaroo,{
    rs(g,RWH,[0,-.099,.227],[.335,.214,.747],{tf:.88,hf:.69,yf:-.31,e:3.8,p:5,m:9,n:14});
    for(let i=-1;i<=1;i++)rs(g,RNV,[i*.092,-.135,.541],[.102,.142,.278],{tf:.74,hf:.65,yf:-.35,m:6,n:10});
    for(const x of [-.046,.046])rgl(g,p.C,[x,-.091,.576],[.022,.03,.174],[.32,0,0])}}),
- tail:Object.assign(RSP.kangaroo.tail,{segs:[[.46,-81,(g,p)=>rs(g,p.R,[0,0,-.22],[.39,.415,.55],{m:8,n:12,tb:.75,hb:.75})],[.45,8,(g,p)=>{rs(g,p.R,[0,0,-.224],[.326,.343,.558],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
+ tail:Object.assign(RSP.kangaroo.tail,{segs:[[.46,-85,(g,p)=>rs(g,p.R,[0,0,-.22],[.39,.415,.55],{m:8,n:12,tb:.75,hb:.75})],[.45,6,(g,p)=>{rs(g,p.R,[0,0,-.224],[.326,.343,.558],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
   [.453,24,(g,p)=>{rs(g,p.B,[0,0,-.22],[.235,.25,.562],{m:8,n:12,tb:.7});for(const s of [-1,1])rgl(g,p.C,[s*.114,.026,-.188],[.027,.043,.277])}],[.37,19,(g,p)=>rs(g,p.R,[0,0,-.177],[.167,.174,.465],{m:8,n:12,tb:.45})]]})});
 Object.assign(RSP.eagle,{
  torso:(g,p)=>{rs(g,RNV,Z3,[.4,.46,.83],{e:2.5});rs(g,p.R,[0,.15,-.02],[.5,.3,.82],{tb:.8,e:2.5});rs(g,p.R,[0,.02,.3],[.5,.52,.46],{e:2.2,p:2.4});rs(g,RWH,[0,-.17,-.02],[.36,.24,.66],{tf:.85,tb:.75});rs(g,p.B,[0,.0,-.36],[.32,.3,.38],{tb:.7});
