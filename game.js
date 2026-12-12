@@ -4659,7 +4659,7 @@ function boltHub(g,p,x,y,z,side,d){
  disk(p.C,.128,.27,.018,1)
 }
 // Toe shells overlap the sole and end on the same plane as the heel.
-function boltPaw(g,p,width,depth,sole,lit){
+function boltPaw(g,p,{width,depth,sole},lit){
  const h=sole*.91,z=depth*.142;
  rs(g,lit?p.B:RNV,[0,h/2-sole,z],[width,h,depth],{e:3.5,p:4.6,tf:.96,tb:.85});
  for(let j=-1;j<=1;j++){
@@ -4669,41 +4669,54 @@ function boltPaw(g,p,width,depth,sole,lit){
   if(lit&&j)rgl(g,p.C,[x,h*.684-sole,depth*.614],[width*.103,h*.135,depth*.22],[.53,0,0])
  }
 }
-// The deeper stance leaves less knee travel than a straight leg. Preserve
-// the ankle keys while limiting flexion, then align the lowest sole to y=0.
+// Project the sole through the actual swivel chain, including the bear's
+// sideways swipe. Reuse the matrices for all feet and all frames.
+const boltRoot=m4(),boltLeg=m4(),boltLocal=m4();
+function boltLink(parent,n){
+ const p=n.p,r=n.r;
+ compose(boltLocal,p[0],p[1],p[2],r[0],r[1],r[2],1,1,1);
+ mul(boltLeg,parent,boltLocal)
+}
 function boltStance(g,o){
- if(ANI&&ANI.rg===g&&ANI.cl===RCL[g.id].sp)return;
- const root=g.root,pitch=root.r[0],roll=root.r[2],cp=Math.cos(pitch),sp=Math.sin(pitch);
- const side=cp*Math.sin(roll),up=cp*Math.cos(roll);
+ const special=ANI&&ANI.rg===g&&ANI.cl===RCL[g.id].sp;
+ const root=g.root,pitch=root.r[0];
+ compose(boltRoot,0,0,0,pitch,root.r[1],root.r[2],1,1,1);
  let lowest=Infinity;
  for(let i=0;i<g.legs.length;i++){
-  const {hip,knee,ank,L}=g.legs[i],p=hip.p;
+  const {hip,knee,ank,L}=g.legs[i];
   const swing=hip.r[0]-hip.r0[0],bend=knee.r[0]-knee.r0[0];
-  if(g.id==='trex'){
+  if(g.id==='trex'&&!special){
    hip.r[0]=hip.r0[0]+swing*.72;
    knee.r[0]=Math.min(knee.r0[0]+bend*.41,1.94,1.19-pitch-hip.r[0])
   }else if(g.id==='cheetah'){
-   hip.r[0]=hip.r0[0]+swing*.77;
-   knee.r[0]=i<2?knee.r0[0]+bend*.66:Math.min(knee.r0[0]+bend*.58,1.94,1.28-pitch-hip.r[0])
+   hip.r[0]=hip.r0[0]+swing*.69;
+   knee.r[0]=i<2?knee.r0[0]+bend*.66:Math.min(knee.r0[0]+bend*.58,1.94,1.16-pitch-hip.r[0])
+  }else if(g.id==='bear'&&!special){
+   // The broad shin guards need clearance under the rear hip plates.
+   hip.r[0]=hip.r0[0]+swing*.82;
+   knee.r[0]=Math.min(knee.r0[0]+bend*.68,1.23-pitch-hip.r[0])
   }
-  const a=hip.r[0],b=a+knee.r[0];
-  ank.r[0]=-(pitch+b)-o[ZNB+8+i]*ZD;
-  const y=p[1]-L.ul*Math.cos(a)-L.ll*Math.cos(b);
-  const z=p[2]-L.ul*Math.sin(a)-L.ll*Math.sin(b);
-  const toe=-o[ZNB+8+i]*ZD;
-  const edge=L.sole*(toe>0?2.05:-.58);
-  lowest=Math.min(lowest,side*p[0]+up*y-sp*z-L.sole*Math.cos(toe)-edge*Math.sin(toe))
+  ank.r[0]=-(pitch+hip.r[0]+knee.r[0])-o[ZNB+8+i]*ZD;
+  boltLink(boltRoot,hip);
+  boltLink(boltLeg,knee);
+  boltLink(boltLeg,ank);
+  // Support points on boltPaw, normalized by depth, sole height and width.
+  const h=L.sole,d=L.depth,x=Math.abs(boltLeg[1])*L.width,y=boltLeg[5]*h,z=boltLeg[9]*d;
+  lowest=Math.min(lowest,boltLeg[13]+Math.min(
+   -.191*z-.984*y, -.108*z-.996*y, -.108*z-.983*y-.235*x,
+   .142*z-y, .142*z-.987*y-.256*x, .587*z-.998*y-.353*x, .62*z-.998*y-.051*x))
  }
- root.p[1]=-lowest*g.S
+ const ground=-lowest*g.S;
+ root.p[1]=special&&g.id==='trex'?Math.max(root.p[1],ground):ground
 }
 Object.assign(RSP.trex,{
  apply:boltStance,
- vr:-21,
- torso:(g,p)=>{rs(g,RNV,Z3,[.79,.82,1.19],{e:2.6});rs(g,p.R,[0,.16,.015],[.928,.636,1.205],{tf:.82,hb:.8,yb:-.2});rs(g,p.BS,[0,-.27,.06],[.79,.36,1.055],{tf:.85,tb:.8});
-  for(let i=0;i<3;i++)rgl(g,p.C,[0,.1-i*.08,.56],[.18,.025,.02]);for(const s of [-1,1]){boltHub(g,p,s*.586,-.19,-.15,s,.47);
-   rdk(g,RNV,[s*.416,.06,.408],.343,.15);
-   rdk(g,RWH,[s*.488,.06,.408],.287,.135);
-   rdk(g,p.R,[s*.558,.06,.408],.151,.052)}},
+ vr:-18,
+ torso:(g,p)=>{rs(g,RNV,Z3,[.79,.82,1.32],{e:2.6});rs(g,p.R,[0,.16,.015],[.928,.636,1.34],{tf:.82,hb:.8,yb:-.2});rs(g,p.BS,[0,-.27,.06],[.79,.36,1.17],{tf:.85,tb:.8});
+  for(let i=0;i<3;i++)rgl(g,p.C,[0,.1-i*.08,.56],[.18,.025,.02]);for(const s of [-1,1]){boltHub(g,p,s*.586,-.18,-.15,s,.49);
+   rdk(g,RNV,[s*.416,.06,.442],.343,.15);
+   rdk(g,RWH,[s*.488,.06,.442],.287,.135);
+   rdk(g,p.R,[s*.558,.06,.442],.151,.052)}},
  neck:{p:[0,.20,.45],r:5,m:(g,p)=>{rs(g,RJT,[0,.1,.1],[.44,.40,.42],{e:2.4});rs(g,p.R,[0,.22,.22],[.54,.36,.52],{tf:.85})}},
  head:{p:[0,.284,.508],r:27,m:(g,p)=>{
   // A level bite line and a heavier brow over a tapered nose.
@@ -4722,26 +4735,31 @@ Object.assign(RSP.trex,{
   rs(g,RWH,[0,-.107,.383],[.626,.204,.87],{tf:.77,hf:.83,p:4.6,e:3.25});
   for(const s of [-1,1])for(let i=0;i<4;i++)rtooth(g,[s*(.257-i*.011),-.003,.336+i*.112],1)
  }},
- arms:Object.assign(RSP.trex.arms,{p:[.467,.06,.408],rs:18,re:-36,up:(g,p)=>{rlimb(g,p.R,[0,.03,0],.27,.17,.2)},fo:(g,p)=>{rlimb(g,p.B,[0,.02,0],.27,.144,.16);rs(g,RJT,[0,-.273,-.017],[.172,.149,.182],{tf:.8});
+ arms:Object.assign(RSP.trex.arms,{p:[.467,.06,.442],rs:18,re:-36,up:(g,p)=>{rlimb(g,p.R,[0,.03,0],.27,.17,.2)},fo:(g,p)=>{rlimb(g,p.B,[0,.02,0],.27,.144,.16);rs(g,RJT,[0,-.273,-.017],[.172,.149,.182],{tf:.8});
   for(const s of [-1,0,1])rs(g,RNV,[s*.055,-.322,-.098],[.047,.069,.138],{tb:.58,hb:.55,m:6,n:10},[-.29,0,0])}}),
- hind:Object.assign(RSP.trex.hind,{r:21,kr:89,ul:.449,ll:.388,up:(g,p,s)=>{
+ hind:Object.assign(RSP.trex.hind,{width:.521,depth:.763,r:24,kr:84,ul:.449,ll:.388,up:(g,p,s)=>{
    rlimb(g,p.R,[0,.034,0],.516,.299,.385,.77);
    rs(g,p.B,[s*.053,-.04,.012],[.393,.688,.691],{e:2.22,p:2.6})
   },lo:(g,p)=>{zjoint(g,[0,0,0],1,.24,p.C,RJT);zjoint(g,[0,0,0],-1,.24,p.C,RJT);rlimb(g,p.R,[0,.02,0],.428,.268,.32,.88)},
   ft:(g,p)=>{
    rs(g,RNV,[0,-.061,-.027],[.343,.196,.34],{e:2.4});
-   boltPaw(g,p,.521,.763,.284,true)
+   boltPaw(g,p,RSP.trex.hind,true)
   },sole:.284}),
- tail:Object.assign(RSP.trex.tail,{segs:[[.6,8,(g,p)=>{rs(g,p.R,[0,0,-.3],[.584,.566,.776],{tb:.78,hb:.8});for(const s of [-1,1])rgl(g,p.C,[s*.281,-.09,-.3],[.031,.064,.29],[0,s*.16,0])}],
-  [.52,-5,(g,p)=>{rs(g,p.R,[0,0,-.26],[.411,.408,.631],{tb:.75,hb:.78});for(const s of [-1,1])rgl(g,p.C,[s*.189,-.065,-.26],[.027,.046,.185],[0,s*.13,0])}],[.42,-4,(g,p)=>rs(g,p.R,[0,0,-.21],[.288,.271,.517],{tb:.7,hb:.7})],[.2,0,(g,p)=>rs(g,p.R,[0,0,-.092],[.159,.155,.27],{tb:.45,hb:.5})]]})});
+ tail:Object.assign(RSP.trex.tail,{p:[0,-.04,-.59],segs:[[.81,13,(g,p)=>{rs(g,p.R,[0,0,-.405],[.584,.566,1.01],{tb:.78,hb:.8});rs(g,RWH,[0,-.198,-.405],[.548,.23,.942],{tb:.74,hb:.7,yb:.43,m:8,n:14});for(const s of [-1,1])rgl(g,p.C,[s*.281,-.09,-.405],[.038,.085,.57],[0,s*.16,0])}],
+  [.70,-1,(g,p)=>{rs(g,p.R,[0,0,-.35],[.411,.408,.84],{tb:.75,hb:.78});rs(g,RWH,[0,-.142,-.35],[.392,.175,.784],{tb:.7,hb:.7,yb:.45,m:8,n:14});for(const s of [-1,1])rgl(g,p.C,[s*.189,-.065,-.35],[.033,.061,.43],[0,s*.13,0])}],[.57,-6,(g,p)=>rs(g,p.R,[0,0,-.285],[.288,.271,.69],{tb:.7,hb:.7})],[.27,0,(g,p)=>rs(g,p.R,[0,0,-.135],[.159,.155,.35],{tb:.45,hb:.5})]]})});
 Object.assign(RSP.cheetah,{
- apply:boltStance,
- torso:(g,p)=>{rs(g,RNV,[0,-.02,0],[.368,.322,1.21],{e:2.6});rs(g,p.R,[0,.02,.38],[.48,.5,.5],{e:2.4,tf:.85});rs(g,p.R,[0,.015,-.419],[.454,.465,.503],{e:2.4,tb:.85});rs(g,p.R,[0,.085,0],[.453,.293,1.04],{e:2.6});rs(g,RWH,[0,-.17,.05],[.26,.14,.66],{tf:.8,tb:.7});
-  for(const s of [-1,1]){rgl(g,p.C,[s*.226,.07,-.035],[.025,.048,.24]);rdk(g,RNV,[s*.216,-.06,.43],.408,.136);rdk(g,RNV,[s*.194,-.07,-.44],.351,.145)}},
- neck:{p:[0,.065,.53],r:0,m:(g,p)=>{rs(g,RJT,[0,.05,.06],[.24,.27,.27],{e:2.4});rs(g,p.R,[0,.1,.13],[.3,.25,.33],{tf:.8})}},
- head:{p:[0,.063,.292],r:9,m:(g,p)=>{
+ apply:(g,o)=>{
+  boltStance(g,o);
+  // A sideways sweep keeps the tip clear of the hocks as the legs extend.
+  for(const t of g.tail)t.r[1]*=.48;
+  g.tail[0].r[1]-=.33
+ },
+ torso:(g,p)=>{rs(g,RNV,[0,-.02,0],[.368,.322,1.56],{e:2.6});rs(g,p.R,[0,.02,.54],[.48,.5,.5],{e:2.4,tf:.85});rs(g,p.R,[0,.015,-.59],[.454,.465,.503],{e:2.4,tb:.85});rs(g,p.R,[0,.085,0],[.453,.268,1.39],{e:2.6});rs(g,RWH,[0,-.17,.05],[.26,.14,.96],{tf:.8,tb:.7});
+  for(const s of [-1,1]){rgl(g,p.C,[s*.226,.07,-.035],[.025,.065,.35]);rdk(g,RNV,[s*.216,-.06,.60],.408,.136);rdk(g,RNV,[s*.194,-.07,-.61],.351,.145)}},
+ neck:{p:[0,-.012,.70],r:0,m:(g,p)=>{rs(g,RJT,[0,.05,.06],[.24,.27,.27],{e:2.4});rs(g,p.R,[0,.1,.13],[.3,.25,.33],{tf:.8})}},
+ head:{p:[0,.031,.303],r:9,m:(g,p)=>{
   rs(g,p.R,[0,.019,0],[.391,.321,.489],{tf:.7,hf:.68,yf:-.21,e:3.1,p:3.3});
-  rs(g,RWH,[0,-.076,.178],[.295,.176,.347],{tf:.61,hf:.71,e:2.41});
+  rs(g,RWH,[0,-.076,.178],[.327,.207,.354],{tf:.61,hf:.71,e:2.41});
   rs(g,RNV,[0,-.015,.33],[.123,.081,.078],{e:2.35,m:8,n:14});
   boltVisor(g,p,.181,.055,.107,.16,.33,-.17);
   rs(g,RWH,[0,.122,.107],[.272,.064,.257],{tf:.69,m:8,n:14},[.23,0,0])
@@ -4751,28 +4769,28 @@ Object.assign(RSP.cheetah,{
   rs(g,RNV,[0,.029,0],[.099,.135,.174],{e:2.2,m:7,n:12});
   rdk(g,p.R,[s*.046,.038,0],.081,.021)
  }},
- front:Object.assign(RSP.cheetah.front,{r:-20,kr:-57,ul:.326,ll:.325,up:(g,p,s)=>{
-   rlimb(g,RNV,[0,.027,0],.363,.142,.173);
-   rs(g,RWH,[s*.058,-.037,0],[.229,.408,.357],{e:2.14,p:2.3});
-   rdk(g,RWS,[s*.17,0,0],.119,.028);rdk(g,RWH,[s*.185,0,0],.091,.017)
-  },lo:(g,p,s)=>{rdk(g,RJT,Z3,.15,.17);rdk(g,p.C,[s*.089,0,0],.078,.016,1);rlimb(g,p.R,[0,.02,0],.346,.107,.127,.85)},
+ front:Object.assign(RSP.cheetah.front,{width:.205,depth:.298,p:[.22,-.06,.60],r:-19,kr:-59,ul:.457,ll:.455,up:(g,p,s)=>{
+   rlimb(g,RNV,[0,.027,0],.495,.142,.173);
+   rs(g,RWH,[s*.058,-.037,0],[.254,.436,.393],{e:2.14,p:2.3});
+   rdk(g,RWS,[s*.186,0,0],.16,.028);rdk(g,RWH,[s*.201,0,0],.129,.017)
+  },lo:(g,p,s)=>{rdk(g,RJT,Z3,.15,.17);rdk(g,p.C,[s*.089,0,0],.078,.016,1);rlimb(g,p.R,[0,.02,0],.478,.107,.127,.85)},
   ft:(g,p)=>{
    rdk(g,RJT,Z3,.118,.137);
-   boltPaw(g,p,.205,.298,.127,true)
+   boltPaw(g,p,RSP.cheetah.front,true)
   },sole:.127}),
- hind:Object.assign(RSP.cheetah.hind,{sole:.127,r:15,kr:55,ul:.322,ll:.34,ft:(g,p)=>{rdk(g,RJT,Z3,.112,.125);boltPaw(g,p,.185,.272,.127,false)},up:(g,p,s)=>{
-   rlimb(g,RNV,[0,.038,0],.39,.219,.249);
-   rlimb(g,RWH,[s*.074,.148,0],.492,.235,.327,.72);
-   boltHub(g,p,s*.184,0,0,s,.248)
-  },lo:(g,p,s)=>{rdk(g,RJT,Z3,.15,.21);rdk(g,p.C,[s*.108,0,0],.078,.016,1);rlimb(g,p.B,[0,.025,0],.376,.129,.14,.85)}}),
- tail:Object.assign(RSP.cheetah.tail,{segs:[[.31,-31,(g,p)=>rs(g,p.R,[0,0,-.15],[.13,.14,.33],{tb:.8})],[.30,-7,(g,p)=>{rs(g,p.R,[0,0,-.15],[.1,.1,.32],{tb:.8});rgl(g,p.C,[0,.05,-.15],[.025,.02,.18])}],
-  [.25,15,(g,p)=>rs(g,p.R,[0,0,-.12],[.086,.087,.291],{tb:.75})],[.16,34,(g,p)=>{rs(g,p.B,[0,0,-.086],[.094,.09,.243],{tb:.7});rgl(g,p.C,[0,.033,-.071],[.061,.023,.18])}]]})});
+ hind:Object.assign(RSP.cheetah.hind,{width:.191,depth:.286,p:[.20,-.07,-.61],sole:.127,r:9,kr:48,ul:.451,ll:.476,ft:(g,p)=>{rdk(g,RJT,Z3,.112,.125);boltPaw(g,p,RSP.cheetah.hind,true)},up:(g,p,s)=>{
+   rlimb(g,RNV,[0,.038,0],.51,.195,.249);
+   rlimb(g,RWH,[s*.074,.068,0],.50,.209,.298,.72);
+   boltHub(g,p,s*.184,-.014,0,s,.283)
+  },lo:(g,p,s)=>{rdk(g,RJT,Z3,.15,.21);rdk(g,p.C,[s*.108,0,0],.078,.016,1);rlimb(g,p.B,[0,.025,0],.51,.129,.14,.85)}}),
+ tail:Object.assign(RSP.cheetah.tail,{p:[0,.08,-.735],segs:[[.405,-23,(g,p)=>rs(g,p.R,[0,0,-.20],[.13,.14,.45],{tb:.8})],[.40,-12,(g,p)=>{rs(g,p.R,[0,0,-.20],[.116,.116,.438],{tb:.8});rgl(g,p.C,[0,.05,-.15],[.025,.02,.18])}],
+  [.365,13,(g,p)=>rs(g,p.R,[0,0,-.18],[.098,.098,.408],{tb:.75})],[.295,28,(g,p)=>{rs(g,p.B,[0,0,-.139],[.112,.121,.34],{tb:.7});rgl(g,p.C,[0,.012,-.172],[.119,.112,.29])}]]})});
 Object.assign(RSP.bear,{
  apply:boltStance,
- torso:(g,p)=>{rs(g,RNV,Z3,[.946,.879,1.396],{e:2.6});rs(g,p.R,[0,.146,0],[1.121,.813,1.594],{hb:.82,tb:.9,yb:-.15,e:2.5});rs(g,p.B,[0,-.3,0],[.8,.34,1.16],{e:2.4});rs(g,RWH,[0,.02,.6],[.86,.68,.44],{e:2.3,tf:.9});
-  for(const s of [-1,1]){rgl(g,p.C,[s*.553,.13,-.115],[.037,.071,.302]);rs(g,RWH,[s*.486,-.136,-.49],[.321,.501,.493],{e:2.64,p:2.6});boltHub(g,p,s*.635,-.14,-.49,s,.207)}},
- neck:{p:[0,.14,.685],r:0,m:(g,p)=>rs(g,RJT,[0,.05,.08],[.5,.38,.4],{e:2.4})},
- head:{p:[0,.058,.335],r:6,m:(g,p)=>{
+ torso:(g,p)=>{rs(g,RNV,Z3,[1.095,.811,1.54],{e:2.6});rs(g,p.R,[0,.146,0],[1.29,.734,1.74],{hb:.82,tb:.9,yb:-.15,e:2.5});rs(g,p.B,[0,-.3,0],[.8,.34,1.16],{e:2.4});rs(g,RWH,[0,.02,.67],[.86,.68,.44],{e:2.3,tf:.9});
+  for(const s of [-1,1]){rgl(g,p.C,[s*.639,.13,-.115],[.046,.098,.379]);rs(g,RWH,[s*.56,-.167,-.558],[.369,.55,.55],{e:2.64,p:2.6});boltHub(g,p,s*.737,-.165,-.558,s,.242)}},
+ neck:{p:[0,.09,.76],r:0,m:(g,p)=>rs(g,RJT,[0,.05,.08],[.5,.38,.4],{e:2.4})},
+ head:{p:[0,.046,.325],r:6,m:(g,p)=>{
   rs(g,p.R,Z3,[.774,.665,.748],{e:2.39,p:2.8,tf:.84});
   rs(g,RWH,[0,-.12,.334],[.506,.341,.44],{e:2.38,tf:.87,hf:.89});
   rs(g,RNV,[0,-.021,.505],[.203,.129,.133],{e:2.48});
@@ -4784,11 +4802,11 @@ Object.assign(RSP.bear,{
   rs(g,RNV,[0,.066,0],[.195,.221,.157],{e:2.1,m:8,n:14});
   rpl(g,RJT,OROUND(.119,.126,12),.034,[0,.066,.065],Z3,.009)
  }},
- front:Object.assign(RSP.bear.front,{r:8,kr:-10,up:(g,p,s)=>{rlimb(g,RNV,[0,.05,0],.48,.3,.37);rs(g,RWH,[s*.112,.168,0],[.395,.702,.735],{e:2.49,p:2.6});boltHub(g,p,s*.298,-.068,0,s,.39)},
-  lo:(g,p)=>{rdk(g,RJT,Z3,.24,.36);rlimb(g,p.B,[0,.032,0],.449,.408,.465,.891,{e:3.8,p:5.6})},
-  ft:(g,p)=>boltPaw(g,p,.449,.542,.211,false),sole:.211}),
- hind:Object.assign(RSP.bear.hind,{r:5,kr:21,up:(g,p)=>rlimb(g,RNV,[0,.05,0],.45,.3,.36),lo:(g,p)=>{rdk(g,RJT,Z3,.23,.33);rlimb(g,p.B,[0,.032,0],.415,.375,.427,.91,{e:3.7,p:5.2})},
-  ft:(g,p)=>boltPaw(g,p,.406,.481,.196,false),sole:.196}),
+ front:Object.assign(RSP.bear.front,{width:.506,depth:.60,p:[.495,-.15,.51],ul:.35,ll:.32,r:9,kr:-9,up:(g,p,s)=>{rlimb(g,RNV,[0,.05,0],.399,.34,.4);rs(g,RWH,[s*.112,.166,0],[.47,.77,.766],{e:2.49,p:2.6});boltHub(g,p,s*.326,-.045,0,s,.407)},
+  lo:(g,p)=>{rdk(g,RJT,Z3,.24,.36);rlimb(g,p.B,[0,.032,0],.387,.443,.51,.891,{e:3.8,p:5.6})},
+  ft:(g,p)=>boltPaw(g,p,RSP.bear.front,false),sole:.211}),
+ hind:Object.assign(RSP.bear.hind,{width:.472,depth:.555,p:[.46,-.199,-.565],ul:.34,ll:.305,r:-3,kr:12,up:(g,p)=>rlimb(g,RNV,[0,.05,0],.39,.33,.36),lo:(g,p)=>{rdk(g,RJT,Z3,.23,.33);rlimb(g,p.B,[0,.032,0],.371,.41,.476,.91,{e:3.7,p:5.2})},
+  ft:(g,p)=>boltPaw(g,p,RSP.bear.hind,false),sole:.196}),
  tail:Object.assign(RSP.bear.tail,{segs:[[.24,10,(g,p)=>rs(g,p.R,[0,0,-.1],[.19,.19,.26],{tb:.6,e:2.3})]]})});
 Object.assign(RSP.elephant,{
  torso:(g,p)=>{rs(g,RNV,Z3,[1.2,1.2,1.9],{e:2.6});rs(g,p.R,[0,.3,0],[1.46,.82,2.06],{e:2.5,hb:.85,tb:.92});rs(g,p.B,[0,-.45,0],[1.16,.46,1.62],{e:2.4});rs(g,RWH,[0,.0,.9],[1.06,.76,.56],{e:2.3,tf:.9});
