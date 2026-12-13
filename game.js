@@ -510,7 +510,7 @@ const atlas=(()=>{const cC=document.createElement('canvas'),cM=document.createEl
   P[8]=(c,m,s)=>{for(let r=0;r<5;r++){c.fillStyle=['#a06a3f','#95633b','#a8744a','#9a6540','#a36d44'][r];c.fillRect(0,r*s/5,s,s/5);c.fillStyle='#6e4527';c.fillRect(0,r*s/5,s,3)}stroke(c,30,['#b07c50','#8a5a35'],60,4,.35);m.fillStyle='#000';m.fillRect(0,0,s,s)};
   P[11]=(c,m,s)=>{c.fillStyle='#eef2e6';c.fillRect(0,0,s,s);blob(c,90,['#ffffff','#d5dcc8','#e4ead8'],8,22,.55)};
   P[12]=(c,m,s)=>{c.fillStyle='#eeeeee';c.fillRect(0,0,s,s);blob(c,22,['#f9f9f9','#e0e0e0'],30,75,.35)};
-  P[23]=(c,m,s)=>{c.fillStyle='#d8bc90';c.fillRect(0,0,s,s);blob(c,22,['#e2c79e','#cbae83'],20,60,.45);blob(c,40,['#b99c72','#eed8b4'],3,6,.5);m.fillStyle='#000';m.fillRect(0,0,s,s)};
+  P[23]=(c,m,s)=>{c.fillStyle='#bf735a';c.fillRect(0,0,s,s);blob(c,28,['#df9466','#954d53'],20,60,.55);stones(c,m,s,16);m.fillStyle='#000';m.fillRect(0,0,s,s)};
  }
  for(let i=0;i<AN*AN;i++){if(!P[i])continue;const X=(i%AN)*TS,Y=Math.floor(i/AN)*TS;for(const x of [cx,mx]){x.save();x.beginPath();x.rect(X,Y,TS,TS);x.clip();x.translate(X,Y)}
   mx.fillStyle='#fff';mx.fillRect(0,0,TS,TS);P[i](cx,mx,TS);cx.restore();mx.restore();const im=window.TEXI&&TEXI[i];if(im&&TEXM[i]&&!SBART)try{photoTile(i,im,X,Y)}catch(e){console.warn('photo tile',i,e)}}
@@ -567,10 +567,14 @@ function H(x,z){for(const pa of PATCHES){const gx=(x-pa.x0)/pa.cell,gz=(z-pa.z0)
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
 function terrainColor(h,x,z,sl){
- const sand=SBART?[.94,.86,.62]:[.92,.84,.63],wet=SBART?[.80,.72,.52]:[.72,.67,.53],grass=SBART?[.24,.59,.32]:[.46,.68,.32],dark=SBART?[.14,.44,.29]:[.31,.54,.26],rock=SBART?[.60,.53,.52]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
+ const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.24,.59,.32]:[.46,.68,.32],dark=SBART?[.14,.44,.29]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
  if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
+ if(SBART&&h>27&&dist2(x,z,...MOUNT)<116){
+  const band=Math.sin(h*.23+x*.078+Math.sin(z*.16)*.78);
+  const face=.5+.5*Math.sin(x*.25+z*.22+h*.11);
+  return mix(mix([.31,.19,.48],[.68,.42,.82],face),[.24,.63,.29],sstep(.68,.99,band))}
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
  const v=.95+.05*Math.sin(x*.07+z*.05)*Math.cos(z*.06-x*.03);return[c[0]*v,c[1]*v,c[2]*v]}
 function terrainVerts(pa){const nv=pa.nv,G=pa.g,d=new Float32Array(nv*nv*FL);
@@ -741,8 +745,21 @@ const LH=(()=>{const x=ISLET[0],z=ISLET[1],y=H(x,z)-.5;grp(x,z,3,'lighthouse');
  for(let i=0;i<5;i++){const r0=3-i*.18;W.add(CYL20,col(i%2?0xffffff:0xe63946),[x,y+2+i*4,z],[r0,4,r0],0,{t:T.concrete,r:3})}
  W.add(CYL,col(0x2b3440),[x,y+20.4,z],[3.6,.8,3.6]);W.add(CYL,col(0xe63946),[x,y+25.4,z],[2.2,.6,2.2]);W.add(CONE,col(0xe63946),[x,y+27,z],[2.4,2.6,2.4]);
  addSolid({x,z,r:3.3,top:y+28,plane:true});addBox(x,z,4.4,4.4,y+20.8,y);const gg=W.cur;ungrp();return{x,y,z,g:gg}})();
+const crag=sphP(7,4);
+for(let i=0;i<crag.p.length;i+=9){
+ const p=crag.p,A=p.slice(i,i+3),B=p.slice(i+3,i+6),C=p.slice(i+6,i+9);
+ const face=new Array(3).fill(0).map((_,k)=>{
+  const j=(k+1)%3,l=(k+2)%3;
+  return (B[j]-A[j])*(C[l]-A[l])-(B[l]-A[l])*(C[j]-A[j])});
+ const sign=face.reduce((v,f,k)=>v+f*A[k],0)<0?-1:1;
+ for(let k=0;k<9;k++)crag.n[i+k]=sign*face[k%3]
+}
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
- const s=1+R()*2.5;W.add(SPHL,col(R()<.5?0x8c8a86:0x9e9b95),[x,y+s*.3,z],[s,s*.7,s*1.1],[0,R()*3,0],{t:T.concrete,r:3})}
+ const s=1+R()*2.5,c=col(R()<.5?0x77469d:0xa868c0),yaw=R()*3;
+ W.add(crag,c,[x,y+.2*s,z],[1.8*s,1.48*s,s*1.6],[.15,yaw,.12]);
+ if(i%3){
+  W.add(SPHL,col(0x408745),[x,y+1.54*s,z],[s,.34*s,.94*s]);
+  if(i%2)W.add(SPHL,col(0x64ab40),[x,y+1.91*s,z],[s*.57,.55*s,.6*s])}}
 function pier(x0,z0,x1,z1,w,top){top=top||3.7;const L=dist2(x0,z0,x1,z1),yaw=Math.atan2(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;
  W.add(BOX,col(0xb07a48),[cx,top-.3,cz],[w,.6,L],[0,yaw,0],{t:T.wood,r:2});for(let t=0;t<=1.001;t+=1/Math.max(1,Math.round(L/8)))for(const s of [-1,1]){const px=x0+(x1-x0)*t+Math.cos(yaw)*s*w*.45,pz=z0+(z1-z0)*t-Math.sin(yaw)*s*w*.45;W.add(CYL7,col(0x6b4a2a),[px,top-5.7,pz],[.35,11,.35],0,{t:T.wood,r:1})}
  return addBox(cx,cz,Math.abs(Math.sin(yaw))*L+Math.abs(Math.cos(yaw))*w,Math.abs(Math.cos(yaw))*L+Math.abs(Math.sin(yaw))*w,top,1.5)}
@@ -928,7 +945,7 @@ const ENCL=[],ROOMS=[];
    while(r<55&&H(cx+dx*r,cz+dz*r)<0)r+=.25;
    if(r<1||r>=55)continue;
    const x=cx+r*dx,z=cz+r*dz;
-   if(i%3!==1)W.add(SPHL,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
+   if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
    if(i%4===2){
     W.add(CYL7,col(0x483050),[x,.65,z],[.08,1.3,.08]);
     W.add(CYL7,col(0xffcf65,1),[x,1.33,z],[.21,.41,.21]);
@@ -940,11 +957,11 @@ const ENCL=[],ROOMS=[];
  }
  // ---- Bear island (Alaskan brown bears): pines, rocks, a salmon pond ----
  for(let i=0;i<46;i++){const a=R()*Math.PI*2,r=12+R()*46,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,BEAR[0]+8,BEAR[1]-6)<14)continue;tree(x,z,.8+R()*.6,0)}
- for(let i=0;i<14;i++){const a=R()*Math.PI*2,r=8+R()*50,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2.2;W.add(SPHM,col([0x8a8f96,0x6f747a,0x9aa0a6][i%3]),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
+ for(let i=0;i<14;i++){const a=R()*Math.PI*2,r=8+R()*50,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2.2;W.add(crag,col([0x8761ac,0x564786,0xa884b9][i%3]),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
  sign(['Bear Island','Alaskan brown bears'],'#7c4a1e',BEAR[0]+52,H(BEAR[0]+52,BEAR[1]+30)+3,BEAR[1]+30,Math.PI*.35,7,3.5);
  // ---- Tiger island: jungle, rocks, a pool ----
  for(let i=0;i<50;i++){const a=R()*Math.PI*2,r=10+R()*48,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,TIGER[0]-14,TIGER[1]+12)<12)continue;tree(x,z,.9+R()*.6,R()<.45?4:1+((R()*3)|0))}
- for(let i=0;i<10;i++){const a=R()*Math.PI*2,r=8+R()*45,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2;W.add(SPHM,col(0xa89b8a),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
+ for(let i=0;i<10;i++){const a=R()*Math.PI*2,r=8+R()*45,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2;W.add(crag,col(0x9169aa),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
  sign(['Tiger Island'],'#c2410c',TIGER[0]+40,H(TIGER[0]+40,TIGER[1]-40)+3,TIGER[1]-40,Math.PI*.75,7,3);
  // ---- Robot HQ crew rooms (open fronts face the globe tower) ----
  const RD=[['garage','Frang’s Garage',0xff8a1f],['friends','Friends Hall',0x8b5cf6],['kitchen','Kitchen',0xffd166],['hospital','Hospital',0xff5d8f],['missions','Mission Room',0x2fb36a],['office','Slipstream’s Office',0x1d4ed8]];
@@ -2554,7 +2571,24 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  // ---- static world: chunks, roads, terrain ----
  function syncSet(set,mat){for(const c of set.cs){if(c.o3&&c.o3.userData.m===c.mesh)continue;if(c.o3){worldG.remove(c.o3);c.o3.geometry.dispose();c.o3=null}
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
- const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
+ // Sand uses the gravel flecks and a winding band of wind ripples.
+ const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
+ groundMat.customProgramCacheKey=()=>'ground38';
+ groundMat.onBeforeCompile=sh=>{
+  compileGround(sh);
+  sh.fragmentShader=sh.fragmentShader.replace('vec4 raw=atl',`
+   float beach=step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
+   tl=mix(tl,vec2(4.,0.),beach>.5?1.:0.);
+   vec4 raw=atl`).replace('float em=vGlow',`
+   if(beach>0.){
+    float wave=sin(vWp.z*4.+vWp.x*.76+1.7*sin(vWp.x*1.18));
+    base*=1.+beach*.18*wave;
+   }
+   float em=vGlow`).replace('totalEmissiveRadiance+=base*em',`
+   totalEmissiveRadiance+=uNight*base*(.22+.42*beach);
+   totalEmissiveRadiance+=base*em`);
+ };
+ const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
  function syncTerrain(){terrains.forEach((t,i)=>{if(t.v3===t.d)return;t.v3=t.d;const o=TERR[i];o.geometry.dispose();o.geometry=geo12(t.d,t.idx)})}
  const floorO=new TH.Mesh(geoOf(floorMesh),MAT);floorO.matrixAutoUpdate=false;worldG.add(floorO);
  // ---- water (the game's own water shader, ported) ----
@@ -2582,10 +2616,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    c=mix(c,mix(vec3(.095,.09,.32),vec3(.09,.43,.51),uDay),pond);
    c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
    // Broken vertical reflections follow viewing azimuth across the ripples.
-   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*.85);
+   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.65+b.a*.39);
    float shine=smoothstep(.78,1.,abs(lane))*(.14+smoothstep(-.07,.24,slope.y)*.86);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
-   c+=night*neon*shine*(.78-.46*shore+.32*pond);
+   c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*(.69-.49*shore+.24*pond);
    c+=glint*uSpecC+vec3(.14,.24,.39)*smoothstep(.13,.39,slope.y);
    float edge=dep+.68*(a.a-.5)+.36*(b.a-.5)+.09*sin(uT*1.6);
    float foam=(1.-smoothstep(.09,.34,abs(edge-.23)))+
@@ -2593,7 +2627,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    foam=clamp(foam,0.,1.)*(1.-pond);
    c=mix(c,vec3(.92,.99,1.),foam);
    vec4 r=vec4(c,min(1.,.98-.39*shore+.39*pond+foam));
-  vec3 o=mix(r.rgb,uFog,fogf(vd));gl_FragColor=vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a);}`});
+  vec3 o=mix(r.rgb,uFog,fogf(vd));gl_FragColor=linearToOutputTexel(vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a));}`});
  const waterO=new TH.Mesh(new TH.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),waterMat);waterO.renderOrder=2;waterO.frustumCulled=false;worldG.add(waterO);
  // ---- sky dome (the game's sky shader: sun, moon, stars) ----
  const SU={uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uSunD:{value:new TH.Vector3()},uMoonD:{value:new TH.Vector3()},uNight:{value:0},uSet:{value:0}};
@@ -2639,18 +2673,18 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
    const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
-  const mkBush=flw=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),sg=new TH.SphereGeometry(1,MOB?7:9,MOB?5:6).toNonIndexed(),sp=sg.attributes.position.array,sn=sg.attributes.normal.array;
-   const lobes=[[0,0,0,.5],[.42,0,.12,.36],[-.36,0,-.16,.38],[.05,0,-.38,.3]];
-   for(const[lx,,lz,r]of lobes){const cy=r*.62;for(let i=0;i<sp.length;i+=3){const x=sp[i],y=Math.max(sp[i+1],-.7),z=sp[i+2],t=clamp(.5+sp[i+1]*.6,0,1);
-     pos.push(lx+x*r,cy+y*r*.88,lz+z*r);nor.push(sn[i],sn[i+1],sn[i+2]);const c=[.29+.17*t,.55+.2*t,.17+.08*t];colr.push(lin(c[0]),lin(c[1]),lin(c[2]))}}
-   if(flw){const FC=[[1,.84,.3],[1,.55,.72],[1,1,.96],[.78,.6,1]];for(let k=0;k<5;k++){const a=k*1.9,rr=.18+(k%2)*.14,fx=Math.cos(a)*rr,fz=Math.sin(a)*rr,fy=.5+(k%3)*.04,c=FC[k%4];
-     for(let i=0;i<sp.length;i+=3){pos.push(fx+sp[i]*.09,fy+sp[i+1]*.07,fz+sp[i+2]*.09);nor.push(sn[i],sn[i+1],sn[i+2]);colr.push(lin(c[0]),lin(c[1]),lin(c[2]))}}}
-   sg.dispose();const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
-  const geo=mkTuft(MOB?5:7,false),geoF=SBART?mkBush(true):mkTuft(7,true);
+  const geo=mkTuft(MOB?5:7,false);
+  const geoF=SBART?prototypes.get(5)?.clone()||mkTuft(5,true):mkTuft(7,true);
+  if(geoF.hasAttribute('aCol')){
+   const rgb=geoF.getAttribute('aCol'),colors=[];
+   for(let i=0;i<rgb.count;i++)colors.push(rgb.getX(i)**2.2,rgb.getY(i)**2.2,rgb.getZ(i)**2.2);
+   geoF.setAttribute('color',new TH.Float32BufferAttribute(colors,3));
+   geoF.scale(.59,.68,.59)
+  }
   const gU={uT:{value:0}},mat=new TH.MeshStandardMaterial({vertexColors:true,side:TH.DoubleSide,roughness:SBART?1:.92,metalness:0,envMapIntensity:.3});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');TOON(sh)};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.18;');TOON(sh)};
   mat.customProgramCacheKey=()=>SBART?'bush20':'grass1';
-  const SP=SBART?(S.gfx==='low'?3.2:MOB?2.1:1.3):MOB?1.9:1.25,RG=MOB?38:56,NC=Math.ceil(RG*2/SP),N=NC*NC,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
+  const SP=SBART?(S.gfx==='low'?3.2:MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,NC=Math.ceil(RG*2/SP),N=NC*NC,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9;
   const hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
@@ -2658,7 +2692,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    const cx=P.x+Math.sin(P.yaw)*RG*.35,cz=P.z+Math.cos(P.yaw)*RG*.35;if(Math.hypot(cx-lx,cz-lz)<3.5)return;lx=cx;lz=cz;
    let n=0,nf=0;const gx0=Math.floor((cx-RG)/SP),gz0=Math.floor((cz-RG)/SP);
    for(let i=0;i<NC;i++)for(let j=0;j<NC;j++){const gx=gx0+i,gz=gz0+j,x=(gx+hs(gx,gz))*SP,z=(gz+hs(gz,gx))*SP,dd=Math.hypot(x-cx,z-cz);if(dd>RG)continue;if(!ok(x,z))continue;
-    const s=(.75+hs(gx*3,gz*7)*.7)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,H(x,z)-.03,z);sc.set(s,s*(.8+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);if(hs(gx*11,gz*13)<(SBART?.09:.07)&&nf<IMF.instanceMatrix.count)IMF.setMatrixAt(nf++,m4t);else IM.setMatrixAt(n++,m4t)}
+    const s=(.58+hs(gx*3,gz*7)*.61)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,H(x,z)-.03,z);sc.set(s,s*(.8+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);if(hs(gx*11,gz*13)<(SBART?.09:.07)&&nf<IMF.instanceMatrix.count)IMF.setMatrixAt(nf++,m4t);else IM.setMatrixAt(n++,m4t)}
    IM.count=n;IM.instanceMatrix.needsUpdate=true;IMF.count=nf;IMF.instanceMatrix.needsUpdate=true}}})();
  // ---- v23 sci-fi / neon set dressing: road light strips, building roof trims, the airship ----
  const NEON=(()=>{if(!SBART)return null;
