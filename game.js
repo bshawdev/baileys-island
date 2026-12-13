@@ -2876,7 +2876,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
  // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground45';
+ groundMat.customProgramCacheKey=()=>'ground46';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   // Keep blended slope vertices out of the road and pavement atlas slots.
@@ -2929,6 +2929,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),vec3(.18,.46,.045),mn),moss);
    }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
+   // Use existing ground grain for pools of cool light on the turf.
+   if(t==7.){
+    float grass=smoothstep(.01,.16,vCol.g-vCol.r)*tx.a;
+    totalEmissiveRadiance+=vec3(.004,.039,.032)*uNight*grass*mn*tx.g;
+   }
    totalEmissiveRadiance+=base*em`);
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
@@ -3119,9 +3124,14 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    // Diffuse, two-sided foliage. Keep the painted upward normals on
    // both sides of each fan so a grazing view cannot flash white.
    sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
-    .replace('#include <emissivemap_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.31,.22,.12)*(1.-uDay);')
+    .replace('#include <emissivemap_fragment>',`
+     // The painted green ramp peaks on the leaf tips. Subtract blue
+     // to leave the white petals on this shared material alone.
+     float tip=smoothstep(.29,.76,diffuseColor.g-diffuseColor.b);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);
+     totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31,.22,.12)+tip*vec3(-.10,.19,.27))*(1.-uDay);`)
   };
-  mat.customProgramCacheKey=()=>'meadow45';
+  mat.customProgramCacheKey=()=>'meadow46';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
