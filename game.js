@@ -4105,7 +4105,7 @@ function catFace(T,L,q){
 }
 // The cats share a crouched hind leg and a broad, rounded paw.
 function catSkin(g,B,q){
- const fur=col(q.c),tiger=q.tiger;
+ const fur=col(q.c),tiger=q.tiger,paw=q.pawScale||1;
  const toe=loftP([[0,0,0,.061,.11],[.022,0,0,.075,.128],[.111,0,0,.075,.125],
      [.167,0,0,.064,.105],[.19,0,0,.049,.085],[.207,0,0,.012,.02]],12);
  for(let i=0;i<4;i++){
@@ -4113,8 +4113,12 @@ function catSkin(g,B,q){
   const z=hind?-.168:.037,shin=q.ll[1];
   const top=[h[0]*.84,h[1]+.211,h[2]],foot=B.pt(knee,[0,-shin-.064,z]);
   g.bones=['body',hip,knee];
-  ztube(g,fur,[top,h,[k[0],k[1]+.055,k[2]-(hind?.075:0)],foot],
-   hind?[[.214,.23],[.235,.255],[.165,.178],[.154,.159]]:[[.166,.19],[.173,.203],[.14,.15],[.15,.15]],{seg:16,sub:4,paint:(rings,seg)=>{
+  const profile=hind?[[.214,.23],[.235,.255],[.165,.178],[.154,.159]]:[[.166,.19],[.173,.203],[.14,.15],[.15,.15]];
+  if(q.legScale)profile.forEach((r,j)=>{
+   const scale=q.legScale[j];
+   r[0]*=scale;r[1]*=scale
+  });
+  ztube(g,fur,[top,h,[k[0],k[1]+.055,k[2]-(hind?.075:0)],foot],profile,{seg:16,sub:4,paint:(rings,seg)=>{
     const a=h[0]>0?0:Math.PI;
     const band=(y,len,w,tilt)=>catBand(g,rings,seg,y,a-len,a+len,w,tilt);
     if(tiger){
@@ -4126,11 +4130,11 @@ function catSkin(g,B,q){
    }});
   g.bones=null;
   g.local(knee,t=>{
-   ze(t,q.toe,[0,-shin-.089,z+.061],[.368,.198,.355],0,0,SPHM);
+   ze(t,q.toe,[0,-shin-.089+.099*(paw-1),z+.061*paw],[.368*paw,.198*paw,.355*paw],0,0,SPHM);
    for(let j=-1;j<=1;j++){
     const side=Math.abs(j);
     t.add(toe,
-     col(q.toe),[j*.119,-shin-q.pw[1],z+.173-.019*side],[1,1,1-.07*side],[-Math.PI/2,.1*j,0])
+     col(q.toe),[j*.119*paw,-shin-q.pw[1],z+(.173-.019*side)*paw],[paw,paw,(1-.07*side)*paw],[-Math.PI/2,.1*j,0])
    }
   });
  }
@@ -4180,7 +4184,7 @@ function lionMane(g,[dark,light]){
  }
 }
 // Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
-ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.453,1.095],
+ZSP.lion={exactSize:true,legScale:[1.12,1.16,1.25,1.24],pawScale:1.22,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFFCF5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.453,1.095],
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.335,.36],ll:[.29,.19,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.342,.14,.054],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.816],xb:catBelly,xskin:catSkin,post:catPost};
