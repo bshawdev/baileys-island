@@ -971,13 +971,32 @@ const COWS=[];
   const x=130+6*i,z=122+1.1*hsh(i,4);
   if(Math.abs(x-168)>5)plant(9,x,H(x,z),z,1.18,i)
  }
- // crop field
- for(let r=0;r<10;r++){const z=56+r*3.4;for(let x=118;x<160;x+=6){const y=H(x+3,z);W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
-   if(SBART)for(let i=1;i<6;i+=2){
-    const k=hsh(x+i,z);
-    W.add(OCT,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
-   }}
-  W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2})}
+ // Keep the original ten beds. Short strips follow the sampled slope
+ // instead of carrying the midpoint height across the whole field.
+ for(let r=0;r<10;r++){
+  const z=56+r*3.4;
+  if(!SBART||!R3){
+   for(let x=118;x<160;x+=6)W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,H(x+3,z)+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
+   W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2});
+   continue
+  }
+  const edge=(x,side)=>{
+   const v=z+1.7+side*(.84+.16*hsh(x,z+side));
+   return [x,H(x,v)+.055,v]
+  };
+  const uv=p=>[p[0]/4,p[2]/4],soil=col(0xad6043,.14);
+  let a=edge(118,-1),b=edge(118,1);
+  for(let x=119;x<=160;x++){
+   const c=edge(x,-1),d=edge(x,1);
+   W.tri(a,b,c,soil,[uv(a),uv(b),uv(c)],T.dirt);
+   W.tri(c,b,d,soil,[uv(c),uv(b),uv(d)],T.dirt);
+   a=c;b=d
+  }
+  for(let x=119;x<160;x+=2){
+   const k=hsh(x,z),v=z+.38*(k-.5);
+   plant(10+r%2,x,H(x,v),v,.87+.28*k,k*6.28)
+  }
+ }
  for(const[x,z]of [[150,110],[154,113],[146,114],[196,106]]){const y=H(x,z);W.add(CYL20,col(0xe0c068),[x,y+.9,z],[1.1,1.6,1.1],[0,0,Math.PI/2],{t:T.leaf,r:1.2})}
  // cows
  const cowM=build(g=>{const Wt=col(0xf4f4f0),Bk=col(0x23262b);g.add(RB(1.3,1.1,2.3,.3),Wt,[0,1.45,0]);for(const[x,y,z,w,h,d]of [[.66,1.6,.3,.02,.6,.7],[-.66,1.4,-.4,.02,.5,.6],[0,2.01,-.2,.6,.02,.8],[.66,1.3,-.7,.02,.4,.5]])g.add(BOX,Bk,[x,y,z],[w,h,d]);
@@ -2844,6 +2863,20 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   if(!prototypes.has(id)){
    const g=new GB();
    if(id<5)realTree(g,0,0,0,1,id,.4);
+   else if(id===10||id===11){
+    // Two shared crop crowns, with broad lower leaves and a folded heart.
+    const gold=id===10,leaf=col(gold?0xb6782c:0x338535),bud=col(gold?0xffbf43:0x9bd74a);
+    const heart=[0,1.04,0],root=[0,-.12,0];
+    for(let j=0;j<4;j++){
+     const a=j*Math.PI/2;
+     const point=(r,h,t)=>[r*Math.sin(t),h,r*Math.cos(t)];
+     const left=point(.64,.32,a-.7854),right=point(.64,.32,a+.7854);
+     const tip=point(.94,.65,a),fold=point(.46,.56,a);
+     g.tri0(root,left,tip,leaf);g.tri0(root,tip,right,leaf);
+     g.tri0(left,fold,tip,leaf);g.tri0(tip,fold,right,leaf);
+     g.tri0(left,heart,fold,bud);g.tri0(fold,heart,right,bud)
+    }
+   }
    else floweringShrub(g,id);
    prototypes.set(id,geo12(new Float32Array(g.a)))}
   const mesh=new TH.InstancedMesh(prototypes.get(id),id===0?pineMat:plantMat,items.length);
@@ -3129,7 +3162,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
      // to leave the white petals on this shared material alone.
      float tip=smoothstep(.29,.76,diffuseColor.g-diffuseColor.b);
      diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);
-     totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31,.22,.12)+tip*vec3(-.10,.19,.27))*(1.-uDay);`)
+     totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31-.25*tip,.22,.12)+tip*vec3(0.,.19,.27))*(1.-uDay);`)
   };
   mat.customProgramCacheKey=()=>'meadow46';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
