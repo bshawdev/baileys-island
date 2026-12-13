@@ -305,7 +305,7 @@ function addRoot(n){ROOTS.push(n);return n}
 function removeRoot(n){const i=ROOTS.indexOf(n);if(i>=0)ROOTS.splice(i,1)}
 function freeTree(n){if(n.mesh&&n.mesh.own){gl.deleteBuffer(n.mesh.buf);if(R3S)R3S.dispose(n.mesh)}if(R3S)R3S.forget(n);n.kids.forEach(freeTree)}
 const IDENT=m4();
-function walk(n,PW,op,tr,mo){if(!n.vis)return;if(n.skin)SKQ.push(n);compose(n.L,n.p[0],n.p[1],n.p[2],n.r[0],n.r[1],n.r[2],n.s[0],n.s[1],n.s[2]);mul(n.W,PW,n.L);
+function walk(n,PW,op,tr,mo){if(!n.vis||n.mesh===barrierMesh&&n.alpha===0)return;if(n.skin)SKQ.push(n);compose(n.L,n.p[0],n.p[1],n.p[2],n.r[0],n.r[1],n.r[2],n.s[0],n.s[1],n.s[2]);mul(n.W,PW,n.L);
  if(n.morph){const m=n.morph;if(m.q){const W=n.W,q=m.q;m.c[0]=W[0]*q[0]+W[4]*q[1]+W[8]*q[2]+W[12];m.c[1]=W[1]*q[0]+W[5]*q[1]+W[9]*q[2]+W[13];m.c[2]=W[2]*q[0]+W[6]*q[1]+W[10]*q[2]+W[14]}mo=Math.abs(m.k)>.001?m:null}n.mo=mo||null;if(n.mesh)(n.alpha<1?tr:op).push(n);for(const k of n.kids)walk(k,n.W,op,tr,mo)}
 
 // ===== one-piece bodies that bend (skinning) =====
@@ -2262,7 +2262,11 @@ function animate(dt){time+=dt;
  for(const c of cores){if(c.got)continue;if(c.balloon){const p=c.balloon.n.p;c.x=p[0];c.y=p[1]-7;c.z=p[2]}c.n.p=[c.x,c.y+Math.sin(time*2+c.id)*.35,c.z];c.n.r[1]=time*1.6+c.id}
  for(const c of coins)if(c.n.vis)c.n.r[1]=time*3+c.x;
  for(const r of rings){if(r.fade>0){r.fade-=dt;const s=Math.max(.01,r.fade/.6);r.n.s=[s*1.4,s*1.4,s*1.4];if(r.fade<=0)r.n.vis=false}else if(!r.got)r.n.r[2]=Math.sin(time+r.id)*.15}
- for(const b of barriers)if(b.n.vis)b.n.alpha=.12+.06*Math.sin(time*2+b.x);
+ // Fade the visible shell by distance from its edge, retaining the level gate.
+ for(const b of barriers)if(b.n.vis){
+  const edge=dist2(P.x,P.z,b.x,b.z)-b.r;
+  b.n.alpha=(.12+.06*Math.sin(time*2+b.x))*(1-sstep(45,135,edge))
+ }
  for(const b of built)if(b.it.t==='fountain')b.n.r[1]+=dt*.5;
  player.p=[P.x,P.y,P.z];player.r=[0,P.yaw,0];
  const t0=P.t0==null?1:P.t0,t=morphForms(F.list,P.mode,P.prev,P.tr,P.x,P.y,P.z,P.mseed||0,S.boatK);P.t0=t;
@@ -2647,7 +2651,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const cloudStrip=document.createElement('canvas');
  cloudStrip.width=512;cloudStrip.height=128;
  const brushSky=cloudStrip.getContext('2d');
- for(const [cx,cy,size] of [[73,81,1],[194,96,.64],[302,68,.9],[439,90,1.12]]){
+ brushSky.filter='blur(1.15px)';
+ for(const [cx,cy,size] of [[76,89,.54],[248,97,.33],[403,81,.49]]){
   for(const [ox,oy,r] of [[-37,1,14],[27,-5,19],[4,-14,23],[-18,-7,19],[44,3,11],[10,2,16],[-6,5,12]]){
    const x=cx+ox*size,y=cy+oy*size,w=r*size;
    const grad=brushSky.createRadialGradient(x+3,y+w*.55,1,x,y,w*1.55);
@@ -2675,9 +2680,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vec3 grid=d*155.;
   float star=hs(floor(grid)),radius=length(fract(grid)-.5);
   c+=vec3(.78,.83,1.)*step(.992,star)*(1.-smoothstep(.12,.53,radius))*smoothstep(.01,.25,y)*uNight;
-  if(uCloud>0.&&y>0.&&y<.51){
-   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/.51));
-   c=mix(c,cloud.rgb,cloud.a*uCloud*smoothstep(0.,.08,y));
+  if(uCloud>0.&&y>0.&&y<.32){
+   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/.32));
+   c=mix(c,mix(cloud.rgb,vec3(.38,.31,.62),.33),cloud.a*.72*uCloud*smoothstep(0.,.07,y));
   }
   float q=length(d-uMoonD);
   c+=vec3(.38,.32,.64)*exp(-q*q*37.)*uNight;
