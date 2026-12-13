@@ -971,13 +971,39 @@ const COWS=[];
   const x=130+6*i,z=122+1.1*hsh(i,4);
   if(Math.abs(x-168)>5)plant(9,x,H(x,z),z,1.18,i)
  }
- // crop field
- for(let r=0;r<10;r++){const z=56+r*3.4;for(let x=118;x<160;x+=6){const y=H(x+3,z);W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
-   if(SBART)for(let i=1;i<6;i+=2){
-    const k=hsh(x+i,z);
-    W.add(OCT,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
-   }}
-  W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2})}
+ // Keep the original ten beds. Short strips follow the sampled slope
+ // instead of carrying the midpoint height across the whole field.
+ for(let r=0;r<10;r++){
+  const z=56+r*3.4;
+  if(!SBART||!R3){
+   for(let x=118;x<160;x+=6){
+    const y=H(x+3,z);
+    W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
+    if(SBART)for(let i=1;i<6;i+=2){
+     const k=hsh(x+i,z);
+     W.add(OCT,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
+    }
+   }
+   W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2});
+   continue
+  }
+  const edge=(x,side)=>{
+   const v=z+1.7+side*(.84+.16*hsh(x,z+side));
+   return [x,H(x,v)+.036,v]
+  };
+  const uv=p=>[p[0]/4,p[2]/4],soil=col(0xad6043,.14);
+  let a=edge(118,-1),b=edge(118,1);
+  for(let x=119;x<=160;x++){
+   const c=edge(x,-1),d=edge(x,1);
+   W.tri(a,b,c,soil,[uv(a),uv(b),uv(c)],T.dirt);
+   W.tri(c,b,d,soil,[uv(c),uv(b),uv(d)],T.dirt);
+   a=c;b=d
+  }
+  for(let x=119;x<160;x+=2){
+   const k=hsh(x,z),v=z+.38*(k-.5);
+   plant(10+r%2,x,H(x,v),v,.87+.28*k,k*6.28)
+  }
+ }
  for(const[x,z]of [[150,110],[154,113],[146,114],[196,106]]){const y=H(x,z);W.add(CYL20,col(0xe0c068),[x,y+.9,z],[1.1,1.6,1.1],[0,0,Math.PI/2],{t:T.leaf,r:1.2})}
  // cows
  const cowM=build(g=>{const Wt=col(0xf4f4f0),Bk=col(0x23262b);g.add(RB(1.3,1.1,2.3,.3),Wt,[0,1.45,0]);for(const[x,y,z,w,h,d]of [[.66,1.6,.3,.02,.6,.7],[-.66,1.4,-.4,.02,.5,.6],[0,2.01,-.2,.6,.02,.8],[.66,1.3,-.7,.02,.4,.5]])g.add(BOX,Bk,[x,y,z],[w,h,d]);
@@ -2844,6 +2870,18 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   if(!prototypes.has(id)){
    const g=new GB();
    if(id<5)realTree(g,0,0,0,1,id,.4);
+   else if(id===10||id===11){
+    // Rounded squash and cabbages nestled in a folded collar of leaves.
+    const gold=id===10,leaf=col(gold?0x699137:0x328343);
+    g.add(shrubLeaf,col(gold?0xfba630:0x98cc4a,.17),[0,.52,0],[.7,.54,.7]);
+    for(let j=0;j<4;j++){
+     const a=j*Math.PI/2,point=(r,h,t)=>[r*Math.sin(t),h,r*Math.cos(t)];
+     const left=point(.64,.33,a-Math.PI/4),right=point(.64,.33,a+Math.PI/4);
+     const tip=point(.92,.47,a),fold=point(.49,.52,a),root=[0,-.18,0];
+     g.tri0(root,left,tip,leaf);g.tri0(root,tip,right,leaf);
+     g.tri0(left,fold,tip,leaf);g.tri0(tip,fold,right,leaf)
+    }
+   }
    else floweringShrub(g,id);
    prototypes.set(id,geo12(new Float32Array(g.a)))}
   const mesh=new TH.InstancedMesh(prototypes.get(id),id===0?pineMat:plantMat,items.length);
@@ -2876,7 +2914,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
  // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground45';
+ groundMat.customProgramCacheKey=()=>'ground46';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   // Keep blended slope vertices out of the road and pavement atlas slots.
@@ -2929,6 +2967,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),vec3(.18,.46,.045),mn),moss);
    }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
+   // Use existing ground grain for pools of cool light on the turf.
+   if(t==7.){
+    float grass=smoothstep(.01,.16,vCol.g-vCol.r)*tx.a;
+    totalEmissiveRadiance+=vec3(.004,.039,.032)*uNight*grass*mn*tx.g;
+   }
    totalEmissiveRadiance+=base*em`);
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
@@ -3119,9 +3162,14 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    // Diffuse, two-sided foliage. Keep the painted upward normals on
    // both sides of each fan so a grazing view cannot flash white.
    sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
-    .replace('#include <emissivemap_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.31,.22,.12)*(1.-uDay);')
+    .replace('#include <emissivemap_fragment>',`
+     // The painted green ramp peaks on the leaf tips. Subtract blue
+     // to leave the white petals on this shared material alone.
+     float tip=smoothstep(.29,.76,diffuseColor.g-diffuseColor.b);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);
+     totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31-.25*tip,.22,.12)+tip*vec3(0.,.19,.27))*(1.-uDay);`)
   };
-  mat.customProgramCacheKey=()=>'meadow45';
+  mat.customProgramCacheKey=()=>'meadow46';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
