@@ -4289,7 +4289,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
      // The swept shoulder twists the tube frame. Follow the visible
      // ridge one segment to either side of the quarter-turn.
      const j=seg/4-s;
-     for(const dir of [-1,1])catRibbon(g,ZCYN,4,(t,edge)=>{
+     for(const dir of [-1,1])catRibbon(g,ZCYN,3,(t,edge)=>{
       const ring=rings[4+3*t],adj=(j+dir+seg)%seg;
       const width=edge<0 ? 0 : (t===0||t===1 ? .19 : .37);
       const n=ring.nm[j],p=ring.pt[j].map((v,k)=>v+(ring.pt[adj][k]-v)*width+.004*n[k]);
