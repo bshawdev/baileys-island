@@ -819,9 +819,21 @@ for(let i=0;i<crag.p.length;i+=9){
 // Broken outcrops below the crater. No collision groups or world RNG.
 if(SBART)for(let i=0;i<46;i++){
  const a=i*2.4,r=24+66*hsh(i,31),s=1.2+2.6*hsh(i,32);
- const x=VOLC[0]+r*Math.cos(a),z=VOLC[1]+r*Math.sin(a),y=H(x,z);
- W.add(crag,col(i%3?0x674787:0x493262),[x,y,z],[s*1.6,s,s],[.14,-a,.22]);
- if(y<18)W.add(crownLeaf,col(0x679638,.35),[x,y+s*.86,z],[s,.31*s,.81*s])
+ const x=VOLC[0]+r*Math.cos(a),z=VOLC[1]+r*Math.sin(a);
+ // Point local +Z downhill and lay the long axis across the slope.
+ const dx=H(x-s,z)-H(x+s,z),dz=H(x,z-s)-H(x,z+s);
+ const rot=[Math.atan2(Math.hypot(dx,dz),2*s),Math.atan2(dx,dz),0],scale=[1.6*s,s,s];
+ compose(TM,0,0,0,...rot,...scale);
+ // Bury the widest ring of the seven-sided crag, including edge midpoints.
+ let y=H(x,z);
+ for(let j=0;j<7;j++){
+  const u=j*2*Math.PI/7,v=(j+1)*2*Math.PI/7;
+  for(const t of [0,.5]){
+   const X=(1-t)*Math.cos(u)+t*Math.cos(v),Z=(1-t)*Math.sin(u)+t*Math.sin(v);
+   y=Math.min(y,H(x+TM[0]*X+TM[8]*Z,z+TM[2]*X+TM[10]*Z)-TM[9]*Z)
+  }
+ }
+ W.add(crag,col(i%3?0x674787:0x493262),[x,y-.12*s,z],scale,rot);
 }
 // Low shrubs on the broadest shelf tops. Keep the world seed intact.
 if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
@@ -2853,7 +2865,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      float heat=(1.-smoothstep(0.,.19,seam))*smoothstep(9.,51.,vWp.y)*smoothstep(.27,.56,mn);
      heat=max(heat,1.-smoothstep(14.,19.,r+mn*2.));
      totalEmissiveRadiance+=vec3(1.,.105,.014)*heat;
-     moss=smoothstep(.75,.88,lip)*(1.-smoothstep(5.,16.,vWp.y))*smoothstep(2.,5.,vWp.y);
+     moss=0.; // Exposed basalt down to the sand.
     }
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),vec3(.18,.46,.045),mn),moss);
    }`).replace('totalEmissiveRadiance+=base*em',`
