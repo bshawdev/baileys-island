@@ -4544,7 +4544,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
   }
  };
  return{T,L}}
-function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.8,.65,.5,.35],H:.46,Lb:.65,mk:1};const C=0x85625A,D=0x67463F,F=0xFFE8BA,HF=0xFFE4B5;
+function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[.48,.41,.35,.29,.24],H:.46,Lb:.65,mk:1};const C=0x85625A,D=0x67463F,F=0xFFE8BA,HF=0xFFE4B5;
  T.body=build(g=>{g.add(zbean(.46,.475,.71,{e:2.2}),col(C),Z3,O3,Z3);ze(g,F,[0,-.1,.05],[.34,.24,.45],0,0,SPH);for(const s of [-1,1]){const[w]=zbeanS(.44,.46,-.2);zq(g,ZHSG,[s*(w+.002),.03,-.06],[.022,.063,.19],.4);zq(g,ZCYN,[s*(w+.011),.03,-.06],[.02,.048,.181],.4,0,1)}});
  T.neck=build(g=>zq(g,C,[0,.06,.08],[.24,.19,.22],.45,[-.6,0,0]));L.neck=[{p:[0,.141,.302],r:[-5*ZD,0,0],m:'neck'}];
  L.head={p:[0,.107,.185],r:[7*ZD,-.32,0]};
@@ -4600,9 +4600,9 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
    });
   }
   g.bones=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
-  // Start on the torso bone, clear of the returning tip, so a tight
+  // Start on the torso bone, clear of the returning tip, so the
   // curl cannot pull the buried end out of the rump during a bound.
-  const pts=[[0,.1,-.213],[0,.071,-.293]];
+  const pts=[[0,-.028,-.198],[0,.044,-.287]];
   for(let i=0;i<=20;i++)pts.push(curl(i/20));
   ztube(g,col(C),pts,pts.map((_,i)=>i===pts.length-1?.078:.067),{seg:12,sub:2,cap:[1,1]});
  };
