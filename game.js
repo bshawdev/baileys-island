@@ -934,7 +934,7 @@ const COWS=[];
  building(gx+6,gz-9,14,7,5,0xf2d06b,gy,T.plaster);
  W.add(CYL7,col(0x6b7078),[gx-12,gy+5,gz+11],[.25,10,.25]);W.add(RB(4,2.6,.5,.2),col(0xffffff),[gx-12,gy+10,gz+11]);W.add(BOX,col(0xd62828,.4),[gx-12,gy+10,gz+11.27],[3.4,1.9,.04]);ungrp();
 })();
-const shrubLeaf=sphP(6,3);
+const shrubLeaf=sphP(6,3),leafCluster=sphP(6,4);
 // A curved petal with a broad end. Six perimeter points, twelve triangles.
 // Build only once per instanced plant prototype.
 const petalShape=(()=>{
@@ -951,20 +951,20 @@ const petalShape=(()=>{
 function floweringShrub(g,id,small=false){
  const bush=id<7,tulip=id===9,white=id===5||id===7;
  const petal=white?0xfff4df:tulip?0xffc634:0xff559b;
- const count=small?4:bush?6:4;
- if(bush)g.add(shrubLeaf,col(0),[0,.78,0],[.79,.66,.81],0,{f:leafShade([.29,.72,.22],1)});
+ const count=bush&&!small?6:4;
+ if(bush)g.add(leafCluster,col(0),[0,.72,0],[.86,.59,.84],0,{f:leafShade([.29,.72,.22],1)});
  for(let i=0;i<count;i++){
-  const a=small?i*Math.PI/2:i*2.4,r=bush?.63:i===0?0:.48,x=r*Math.cos(a),z=r*Math.sin(a);
+  const a=small?i*Math.PI/2:i*2.4,r=bush?.61:i===0?0:.48,x=r*Math.cos(a),z=r*Math.sin(a);
   const y=.44+.13*Math.sin(i);
   if(bush){
-   g.add(shrubLeaf,col(0),[x,y,z],[.61,.53,.62],[0,a,.2],{f:leafShade([.23,.64,.21],i%3)});
-   if(!small)g.add(shrubLeaf,col(0),[x*.85,y+.38,z*.85],[.53,.34,.48],[0,a,.16],{f:leafShade([.37,.78,.23],i%3)})
+   g.add(leafCluster,col(0),[x,y,z],[.68,.46,.65],[0,a,.2],{f:leafShade([.23,.64,.21],i%3)});
+   g.add(leafCluster,col(0),[x*.85,y+.38,z*.85],[.55,.32,.53],[0,a,.16],{f:leafShade([.37,.78,.23],i%3)})
   }else{
    for(const side of [-1,1])g.add(petalShape,col(0x64a435),[x*1.1,.21,z*1.1],[.44,.095,.19],[0,-a+side*.64,.51])
   }
-  const h=bush?y+(small?.5:.69):i===0?1.04:.68+.13*Math.sin(a);
+  const h=bush?y+.665:i===0?1.04:.68+.13*Math.sin(a);
   if(!bush)g.add(CYL7,col(0x529648),[x,h/2,z],[.032,h,.032]);
-  const cx=bush?x*1.35:x,cz=bush?z*1.35:z;
+  const cx=bush?x*1.19:x,cz=bush?z*1.19:z;
   const petals=tulip?4:white&&!small?6:5;
   for(let j=0;j<petals;j++){
    const b=j*Math.PI*2/petals+a,reach=tulip?.095:bush?.116:.158;
