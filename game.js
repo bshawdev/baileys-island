@@ -713,6 +713,9 @@ const pineTier=(()=>{
 const TAPER=cylP(.55,1,6);
 const LEAFT=T.leaf*2,crownLeaf=sphP(7,4);
 function leafShade(base,k){return(x,y,z)=>{const t=clamp(.62+y*.32+.06*Math.sin(x*9+z*7),.3,1.12);return[base[0]*t*(1+k*.04),base[1]*t,base[2]*t*.95,LEAFT]}}
+// Five sections per frond, with a thick central fold and a drooping tip.
+const palmFrond=loftP([[0,0,0,.18,.13],[.76,0,.69,.69,.23],
+ [1.55,.04,.98,.88,.26],[2.41,.12,.76,.68,.19],[3.04,.18,.02,.01,.01]],4,false);
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
  if(kind===0){
   g.add(TAPER,bark,[x,y+1.5*s,z],[.34*s,3.1*s,.34*s],0,bk);
@@ -727,7 +730,15 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
   return}
  if(kind===4){let px=x,py=y,pz=z;const lean=.35+hv*.3,dir=hv*6.283,sx=Math.sin(dir),sz=Math.cos(dir);for(let i=0;i<4;i++){const t=i/4,dx=sx*lean*t*t*1.4*s,dz=sz*lean*t*t*1.4*s;
     g.add(TAPER,col(0x8a6a4a),[x+dx,y+(.8+i*1.55)*s,z+dz],[.35*s*(1-t*.4),1.68*s,.35*s*(1-t*.4)],[sz*lean*t*.6,0,-sx*lean*t*.6],bk);px=x+dx;py=y+(.8+i*1.55)*s;pz=z+dz}
-  const top=[px,py+.7*s,pz];for(let k=0;k<3;k++)g.add(SPHL,col(0xa45622),[top[0]+Math.cos(k*2.1)*.43*s,top[1]-.32*s,top[2]+Math.sin(k*2.1)*.43*s],[.34*s,.37*s,.34*s]);
+  const top=[px,py+.7*s,pz];for(let k=0;k<3;k++)g.add(SPHL,col(0xa45622),[top[0]+Math.cos(k*2.1)*.43*s,top[1]-(SBART?.49:.32)*s,top[2]+Math.sin(k*2.1)*.43*s],[.34*s,.37*s,.34*s]);
+  if(SBART){
+   for(let k=0;k<6;k++){
+    const high=k%2,angle=k*Math.PI/3+hv;
+    g.add(palmFrond,col(0),top,[s,s,s*(high?.88:1)],[high?-.32:.055,angle,0],
+     {f:leafShade(high?[.35,.80,.21]:[.26,.78,.24],k%3)})
+   }
+   return
+  }
   const fr=loftP([0,.35,.7,1].map(t=>[t*3.1,0,1.8*t-3*t*t,.16+.55*Math.sin(t*3.14),.09,2]),4,false);
   for(let k=0;k<6;k++)g.add(fr,col(0),top,[s,s,s],[-.35-(k%2)*.25,k/6*6.283+hv,0],{f:leafShade([.32,.81,.35],k)});return}
  // broadleaf: tapered trunk, two limbs, a lumpy crown of 2-3 shaded clusters
