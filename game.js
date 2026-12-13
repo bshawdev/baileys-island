@@ -5276,7 +5276,7 @@ Object.assign(RSP.kangaroo,{
   // edges that can touch first when the tail swings away from center.
   const contacts=[];
   const shell=(link,w,h,l,z,tb)=>{
-   const mesh=zarm(w,h,l,{m:8,n:12,tb,e:2.8,p:3}),points=new Map();
+   const mesh=zarm(w,h,l,{m:8,n:12,tb,hb:link===3?.48:1,e:2.8,p:3}),points=new Map();
    for(let i=0;i<mesh.p.length;i+=3){
     const [x,y,d]=mesh.p.slice(i,i+3);
     if(y<-.04&&(link===3||d<0))points.set(x+','+d,[x,y,z+d])
@@ -5286,7 +5286,7 @@ Object.assign(RSP.kangaroo,{
   };
   const cuff=shell(2,.328,.35,.694,-.278,.7),tip=shell(3,.245,.252,.712,-.294,.31);
   return Object.assign(RSP.kangaroo.tail,{contacts,segs:[
-   [.551,-81,(g,p)=>rs(g,p.R,[0,0,-.27],[.55,.57,.666],{m:8,n:12,tb:.75,hb:.75})],
+   [.551,-79,(g,p)=>rs(g,p.R,[0,0,-.27],[.55,.57,.666],{m:8,n:12,tb:.75,hb:.75})],
    [.555,6,(g,p)=>{rs(g,p.R,[0,0,-.277],[.434,.469,.682],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
    [.566,21,(g,p)=>{cuff(g,p.B);for(const s of [-1,1])rgl(g,p.C,[s*.158,.031,-.25],[.032,.05,.315])}],
    [.59,11,(g,p)=>tip(g,p.R)]]})
