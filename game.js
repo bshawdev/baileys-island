@@ -595,6 +595,11 @@ function terrainColor(h,x,z,sl){
  const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.31,.555,.155]:[.46,.68,.32],dark=SBART?[.205,.42,.105]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
  if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
+ if(SBART&&h>-3&&dist2(x,z,...VOLC)<122){
+  const a=Math.atan2(z-VOLC[1],x-VOLC[0]);
+  const basalt=mix([.22,.145,.34],[.52,.34,.64],.5+.5*Math.cos(7*a-h*.08));
+  return mix(sand,basalt,sstep(.3,3.6,h))
+ }
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
  if(SBART&&h>27&&dist2(x,z,...MOUNT)<116){
   // The same mineral palette continues across the terrace walls.
@@ -802,6 +807,13 @@ for(let i=0;i<crag.p.length;i+=9){
   return (B[j]-A[j])*(C[l]-A[l])-(B[l]-A[l])*(C[j]-A[j])});
  const sign=face.reduce((v,f,k)=>v+f*A[k],0)<0?-1:1;
  for(let k=0;k<9;k++)crag.n[i+k]=sign*face[k%3]
+}
+// Broken outcrops below the crater. No collision groups or world RNG.
+if(SBART)for(let i=0;i<46;i++){
+ const a=i*2.4,r=24+66*hsh(i,31),s=1.2+2.6*hsh(i,32);
+ const x=VOLC[0]+r*Math.cos(a),z=VOLC[1]+r*Math.sin(a),y=H(x,z);
+ W.add(crag,col(i%3?0x674787:0x493262),[x,y,z],[s*1.6,s,s],[.14,-a,.22]);
+ if(y<18)W.add(crownLeaf,col(0x679638,.35),[x,y+s*.86,z],[s,.31*s,.81*s])
 }
 // Low shrubs on the broadest shelf tops. Keep the world seed intact.
 if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
@@ -2737,7 +2749,9 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   // Keep blended slope vertices out of the road and pavement atlas slots.
   sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
    bool mountain=vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.;
-   float t=mountain?4.:floor(vTile+.5);`).replace('vec4 raw=atl',`
+   vec2 crater=vWp.xz-vec2(-620.,620.);
+   bool volcano=dot(crater,crater)<14884. && vWp.y>-.5;
+   float t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);`).replace('vec4 raw=atl',`
    float beach=step(vCol.g,vCol.r)*step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
    tl=mix(tl,vec2(3.,4.),beach>.5?1.:0.);
    vec4 raw=atl`).replace('float em=vGlow',`
@@ -2752,11 +2766,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(t==7.&&beach<=.5)base*=mix(vec3(.84,.94,1.12),vec3(1.),uNight);
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
-   if(mountain){
+   if(mountain||volcano){
     vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
     normal=facet;
     // Stable triangular cuts on the terrain's five-unit grid.
-    vec2 grid=vWp.xz*.2,cell=floor(grid);
+    vec2 grid=volcano?(crater+128.)/3.2:vWp.xz*.2,cell=floor(grid);
     float cut=step(1.,fract(grid.x)+fract(grid.y));
     float tint=fract(dot(cell,vec2(.371,.673))+cut*.216);
     diffuseColor.rgb*=.72+.43*tint;
@@ -2765,6 +2779,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;
     float lip=mix(faceW.y,up,.52)+.15*(mn-.5);
     float moss=smoothstep(.64,.82,lip)*smoothstep(30.,39.,vWp.y)*(1.-smoothstep(130.,138.,vWp.y));
+    if(volcano){
+     // Broken seams widen toward the hot rim. Reuse the rock grain.
+     float r=length(crater);
+     float seam=abs(sin(atan(crater.y,crater.x+.001)*5.+.044*r+mn*4.+.48*tx.r));
+     float heat=(1.-smoothstep(0.,.19,seam))*smoothstep(9.,51.,vWp.y)*smoothstep(.27,.56,mn);
+     heat=max(heat,1.-smoothstep(14.,19.,r+mn*2.));
+     totalEmissiveRadiance+=vec3(1.,.105,.014)*heat;
+     moss=smoothstep(.75,.88,lip)*(1.-smoothstep(5.,16.,vWp.y))*smoothstep(2.,5.,vWp.y);
+    }
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),vec3(.18,.46,.045),mn),moss);
    }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
