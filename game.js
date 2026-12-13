@@ -4383,7 +4383,7 @@ function animalModel(id,c){const M=c.main,S2=c.second,TR=c.trim,E=c.eyes,root=no
  return o}
 // ---------- Bolt's robot-animal forms v2: ChatGPT's Part 2 construction and animation bible ----------
 // built in meters around the torso center; RS = game units per meter for each form (keeps its size in the world)
-const RS={trex:2.08,cheetah:1.69,bear:1.62,elephant:1.82,kangaroo:1.48,eagle:1.62,shark:1.28};
+const RS={trex:2.08,cheetah:1.69,bear:1.62,elephant:1.82,kangaroo:1.48,eagle:1.83,shark:1.28};
 const RNV=0x19283F,RJT=0x34465D,RWH=0xF2F2F7,RWS=0xB9C3D5,RPI=0x8696AA,REH=0x102237,RMO=0x172231,RIV=0xF5E3C7;
 // Bolt's own paint: the default red/blue/cyan map to ChatGPT's exact shades; custom paint carries over
 function rPal(c){const d=c.main===0xd62828&&c.second===0x1d4ed8;return{R:d?0xF12632:c.main,B:d?0x1655C9:c.second,BS:d?0x15388D:c.second,C:c.eyes===0x67f0ff?0x00DFFF:c.eyes}}
@@ -4629,7 +4629,7 @@ Object.assign(RCL,{
   m3:{T:.34,once:1,ch:{hip:[18,42,30,12,0],knee:[30,60,45,18,0],ank:[10,28,18,8,0],B:[-.015,-.17,-.10,-.035,0],P:[-5,-15,-8,2,0],H:[3,10,5,-2,0],N:[2,5,3,0,0],AS:[15,30,20,8,0],AE:[15,25,18,8,0],TP:[10,25,12,3,0],E:[8,20,10,-5,0],J:[2,8,4,0,0]}},
   sp:{T:.01,once:1,ch:{}}},
  eagle:{walkSp:1.4,runSp:14,
-  idle:{T:3,ch:{hipL:[0,2,0,-2,0],hipR:[0,-2,0,2,0],knee:[0,3,0,3,0],B:[0,.018,.025,.018,0],P:[0,2,0,-2,0],R:[0,2,0,-2,0],H:[0,8,-4,5,0],HY:[0,25,0,-25,0],N:[0,3,0,-3,0],WE:[12,16,12,14,12],WS:[56,53,56,54,56],WB:[41,38,41,39,41],FF:[0,3,0,3,0],TP:[0,4,0,-4,0],T:[0,8,0,-8,0],TSP:[0,3,0,3,0],J:[0,3,0,2,0]}},
+  idle:{T:3,ch:{hipL:[0,2,0,-2,0],hipR:[0,-2,0,2,0],knee:[0,3,0,3,0],B:[0,.018,.025,.018,0],P:[0,2,0,-2,0],R:[0,2,0,-2,0],H:[0,8,-4,5,0],HY:[0,25,0,-25,0],N:[0,3,0,-3,0],WE:[26,29,26,28,26],WS:[62,60,62,61,62],WB:[38,36,38,37,38],FF:[0,3,0,3,0],TP:[0,4,0,-4,0],T:[0,8,0,-8,0],TSP:[0,3,0,3,0],J:[0,3,0,2,0]}},
   walk:{T:.85,g:'bi',sp:1.4,ch:{hip:[24,0,-24,14,24],knee:[4,8,12,35,4],ank:[-4,0,8,-5,-4],B:[0,.025,0,.025,0],P:[-2,2,-2,2,-2],R:[-4,0,4,0,-4],H:[4,-3,4,-3,4],N:[2,-2,2,-2,2],WE:[12,15,12,15,12],WS:75,WB:65,TP:[0,5,0,5,0],T:[0,10,0,-10,0]}},
   flap:{T:.95,od:.06,ch:{WE:[55,5,-48,0,55],WS:[10,3,0,14,10],WB:[28,10,8,32,28],FF:[8,18,25,10,8],OT:[12,0,-15,8,12],hip:[25,28,25,28,25],knee:[55,60,55,60,55],ank:[25,30,25,30,25],B:[.035,0,-.045,0,.035],P:[-15,-18,-14,-16,-15],H:[3,5,2,4,3],N:[0,2,0,2,0],TP:[2,-4,6,0,2],TSP:[4,8,12,6,4]}},
   glide:{T:2.4,ch:{WE:[8,11,8,5,8],WS:[8,10,8,6,8],WB:[7,9,7,5,7],FF:[15,18,15,12,15],OT:[0,3,0,-3,0],hip:28,knee:60,ank:30,B:[0,.025,0,-.025,0],P:[-20,-19,-20,-21,-20],H:[3,4,3,2,3],N:1,TP:[0,3,0,-3,0],T:[0,3,0,-3,0],TSP:[8,10,8,6,8]}},
