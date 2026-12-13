@@ -588,6 +588,8 @@ function H(x,z){for(const pa of PATCHES){const gx=(x-pa.x0)/pa.cell,gz=(z-pa.z0)
   return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz)}
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
+// A perched basin. Only the visual water and its shoreline use this level.
+const bearPool=SBART&&R3?1.28:0;
 function pondDistance(x,z){
  return Math.min(dist2(x,z,-562,-446)-9,dist2(x,z,-154,682)-10,dist2(x,z,...LAKE)-69)
 }
@@ -928,9 +930,18 @@ const COWS=[];
  const rail=(x0,z0,x1,z1)=>{const L=dist2(x0,z0,x1,z1),n=Math.ceil(L/4);for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,ax=lerp(x0,x1,t0),az=lerp(z0,z1,t0),bx2=lerp(x0,x1,t1),bz2=lerp(z0,z1,t1),mx=(ax+bx2)/2,mz=(az+bz2)/2,yy=H(mx,mz);post(ax,az);
   for(const h of [.5,1.05])W.add(BOX,col(0xa0703c),[mx,yy+h,mz],[Math.abs(bx2-ax)+.1,.12,Math.abs(bz2-az)+.1],0,{t:T.wood,r:1})}};
  rail(fx0,fz0,fx1,fz0);rail(fx1,fz0,fx1,fz1);rail(fx1,fz1,fx0,fz1);rail(fx0,fz1,fx0,fz0);
+ // Low leaves share the static field chunks. Keep the original bed footprint.
+ if(SBART&&R3)for(let i=0;i<14;i++){
+  const x=130+6*i,z=122+1.1*hsh(i,4);
+  if(Math.abs(x-168)>5)plant(i%2?6:9,x,H(x,z),z,1.08,i)
+ }
  // crop field
- for(let r=0;r<10;r++){const z=56+r*3.4;for(let x=118;x<160;x+=6){const y=H(x+3,z);W.add(BOX,col(r%2?0x7cb342:0xc9a64a),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5})}
-  W.add(BOX,col(0x8d6e4b),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2})}
+ for(let r=0;r<10;r++){const z=56+r*3.4;for(let x=118;x<160;x+=6){const y=H(x+3,z);W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
+   if(SBART)for(let i=1;i<6;i+=2){
+    const k=hsh(x+i,z);
+    W.add(crownLeaf,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
+   }}
+  W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2})}
  for(const[x,z]of [[150,110],[154,113],[146,114],[196,106]]){const y=H(x,z);W.add(CYL20,col(0xe0c068),[x,y+.9,z],[1.1,1.6,1.1],[0,0,Math.PI/2],{t:T.leaf,r:1.2})}
  // cows
  const cowM=build(g=>{const Wt=col(0xf4f4f0),Bk=col(0x23262b);g.add(RB(1.3,1.1,2.3,.3),Wt,[0,1.45,0]);for(const[x,y,z,w,h,d]of [[.66,1.6,.3,.02,.6,.7],[-.66,1.4,-.4,.02,.5,.6],[0,2.01,-.2,.6,.02,.8],[.66,1.3,-.7,.02,.4,.5]])g.add(BOX,Bk,[x,y,z],[w,h,d]);
@@ -1003,17 +1014,30 @@ let tries=0;while(trees.length<380&&tries<14000){tries++;const x=(R()*2-1)*430,z
 if(dist2(x,z,-175,-225)<8||inZone(x,z,8)||dist2(x,z,ZC[0],ZC[1])<150||Math.abs(x-STAD[0])<54&&Math.abs(z-STAD[1])<78)continue;tree(x,z,.8+R()*.65,R()<.4?1+((R()*3)|0):0)}
 // ===================== V6 WORLD: zoo, bear island, tiger island, base rooms =====================
 const ENCL=[],ROOMS=[];
-(()=>{const P6={t:T.walk,r:2},CON={t:T.concrete,r:3},WD={t:T.wood,r:1};
+(()=>{const P6={t:SBART?T.dirt:T.walk,r:2},CON={t:T.concrete,r:3},WD={t:T.wood,r:1};
  const zy=6;
+ // Keep a clear corridor through the gate and down the bridge.
+ if(SBART&&R3){
+  for(let i=0;i<7;i++)for(const side of [-1,1]){
+   const t=212+i*7,x=t+side*9,z=-t+side*9;
+   plant(i%3?6:1,x,H(x,z),z,i%3?1.52:.86,i);
+   plant(9,x+2,H(x+2,z),z,1.22,i)
+  }
+  for(let i=0;i<48;i++){
+   if(i%6===0)continue;
+   const a=i*Math.PI/24,x=335+32*Math.cos(a),z=-335+32*Math.sin(a);
+   plant(i%3?5:6,x,6.2,z,1.32,a)
+  }
+ }
  // plaza + ring path + spokes
- W.add(CYL20,col(0xe8e2d6),[ZC[0],zy+.1,ZC[1]],[34,.2,34],0,CON);W.add(CYL20,col(0xd6cfc1),[ZC[0],zy+.16,ZC[1]],[26,.2,26],0,P6);
- for(let i=0;i<48;i++){const a=i/48*Math.PI*2,a2=(i+1)/48*Math.PI*2,r=96,x=ZC[0]+Math.cos((a+a2)/2)*r,z=ZC[1]+Math.sin((a+a2)/2)*r;W.add(BOX,col(0xe8e2d6),[x,zy+.1,z],[2*r*Math.sin(Math.PI/48)+.4,.2,7],[0,-(a+a2)/2+Math.PI/2,0],P6)}
+ W.add(CYL20,col(0xaf654a),[ZC[0],zy+.1,ZC[1]],[34,.2,34],0,CON);W.add(CYL20,col(0xd59869),[ZC[0],zy+.16,ZC[1]],[26,.2,26],0,P6);
+ for(let i=0;i<48;i++){const a=i/48*Math.PI*2,a2=(i+1)/48*Math.PI*2,r=96,x=ZC[0]+Math.cos((a+a2)/2)*r,z=ZC[1]+Math.sin((a+a2)/2)*r;W.add(BOX,col(0xaf654a),[x,zy+.1,z],[2*r*Math.sin(Math.PI/48)+.4,.2,7],[0,-(a+a2)/2+Math.PI/2,0],P6)}
  const ENTR=3*Math.PI/4;// toward the town
  const KINDS=['lion','elephant','giraffe','zebra','penguin','monkey','hippo'];const NAMES={lion:'Lions',elephant:'Elephants',giraffe:'Giraffes',zebra:'Zebras',penguin:'Penguins',monkey:'Monkeys',hippo:'Hippos'};
  const SC={lion:0xd9a441,elephant:0x8a8f96,giraffe:0xe0a030,zebra:0x2b2f36,penguin:0x1d4ed8,monkey:0x8a5a33,hippo:0x8b5cf6};
  for(let k=0;k<7;k++){const a=ENTR+(k+1)*Math.PI*2/8,cx=ZC[0]+Math.cos(a)*62,cz=ZC[1]+Math.sin(a)*62,kind=KINDS[k],yaw=Math.atan2(ZC[0]-cx,ZC[1]-cz);
   // spoke path from plaza
-  const sx=ZC[0]+Math.cos(a)*36,sz=ZC[1]+Math.sin(a)*36;W.add(BOX,col(0xe8e2d6),[(sx+ZC[0]+Math.cos(a)*40)/2,zy+.08,(sz+ZC[1]+Math.sin(a)*40)/2],[6,.14,8],[0,-a+Math.PI/2,0],P6);
+  const sx=ZC[0]+Math.cos(a)*36,sz=ZC[1]+Math.sin(a)*36;W.add(BOX,col(0xaf654a),[(sx+ZC[0]+Math.cos(a)*40)/2,zy+.08,(sz+ZC[1]+Math.sin(a)*40)/2],[6,.14,8],[0,-a+Math.PI/2,0],P6);
   // fence (square, 34 wide) around the enclosure
   const hw=17,c=Math.cos(yaw),sn=Math.sin(yaw),L=(lx,lz)=>[cx+lx*c+lz*sn,cz-lx*sn+lz*c];
   const fenceC=kind==='penguin'?0xc8e8ff:0x7a5230;
@@ -1021,14 +1045,14 @@ const ENCL=[],ROOMS=[];
    const[m1,m2]=L((ax+bx)/2,(az+bz)/2),len=Math.hypot(bx-ax,bz-az),ry=yaw+(Math.abs(bx-ax)>1?0:Math.PI/2);for(const hy of [.8,1.8])W.add(BOX,col(fenceC),[m1,zy+hy,m2],[len,.18,.18],[0,ry,0],WD)}
   // habitat props
   const H0=zy;
-  if(kind==='lion'){for(const[lx,lz,s]of [[-6,-6,4],[-3,-9,2.5],[6,4,2]])W.add(SPHM,col(0xb59a74),[...L(lx,lz).slice(0,1),H0+s*.4,L(lx,lz)[1]],[s*1.3,s*.8,s],[0,R()*3,0],CON);
-   W.add(BOX,col(0xb59a74),[L(-7,-7)[0],H0+3.2,L(-7,-7)[1]],[6,.8,4],[0,yaw+.4,.1],CON);W.add(CYL20,col(0xd8c48a),[cx,H0+.1,cz],[15,.2,15],0,{t:T.dirt,r:3})}
-  if(kind==='elephant'){W.add(CYL20,col(0x6b4a2a),[L(5,-5)[0],H0+.1,L(5,-5)[1]],[7,.2,7],0,{t:T.dirt,r:2});W.add(CYL20,col(0x4aa3df,.25),[L(5,-5)[0],H0+.22,L(5,-5)[1]],[5,.06,5])}
+  if(kind==='lion'){for(const[lx,lz,s]of [[-6,-6,4],[-3,-9,2.5],[6,4,2]])W.add(crag,col(0x8969af),[...L(lx,lz).slice(0,1),H0+s*.4,L(lx,lz)[1]],[s*1.3,s*.8,s],[0,R()*3,0],CON);
+   W.add(crag,col(0x654685),[L(-7,-7)[0],H0+3.2,L(-7,-7)[1]],[6,.8,4],[0,yaw+.4,.1],CON);W.add(CYL20,col(0xb96a48),[cx,H0+.1,cz],[15,.2,15],0,{t:T.dirt,r:3})}
+  if(kind==='elephant'){W.add(CYL20,col(0x6b4a2a),[L(5,-5)[0],H0+.1,L(5,-5)[1]],[7,.2,7],0,{t:T.dirt,r:2});W.add(CYL20,col(0x276ead,.49),[L(5,-5)[0],H0+.22,L(5,-5)[1]],[5,.06,5])}
   if(kind==='giraffe'){for(const[lx,lz]of [[-8,-8],[8,-9],[-9,7]]){const[x,z]=L(lx,lz);W.add(CYL7,col(0x8a6a43),[x,H0+3,z],[.35,6,.35],0,WD);W.add(CYL20,col(0x5a9e3a),[x,H0+6.4,z],[3.2,.8,3.2],0,{t:T.leaf,r:2})}}
   if(kind==='zebra'){for(let i=0;i<6;i++){const[x,z]=L((R()-.5)*26,(R()-.5)*26);W.add(SPHL,col(0x8fbf5a),[x,H0+.3,z],[1,.5,1],0,{t:T.leaf,r:1})}}
-  if(kind==='penguin'){W.add(BOX,col(0x4ab3e8,.35),[cx,H0+.14,cz],[22,.2,14],[0,yaw,0]);for(const[lx,lz,s]of [[-10,8,3],[9,8,2.5],[0,11,2]]){const[x,z]=L(lx,lz);W.add(SPHM,col(0xf4f8fb),[x,H0+s*.4,z],[s*1.4,s,s],[0,R()*3,0])}}
+  if(kind==='penguin'){W.add(BOX,col(0x358abb,.45),[cx,H0+.14,cz],[22,.2,14],[0,yaw,0]);for(const[lx,lz,s]of [[-10,8,3],[9,8,2.5],[0,11,2]]){const[x,z]=L(lx,lz);W.add(SPHM,col(0xf4f8fb),[x,H0+s*.4,z],[s*1.4,s,s],[0,R()*3,0])}}
   if(kind==='monkey'){for(const[lx,lz]of [[-7,-6],[7,-7],[0,6]]){const[x,z]=L(lx,lz);treeGeo(W,x,H0,z,1.1,2)}const[x,z]=L(5,5);W.add(BOX,col(0x8a5a33),[x,H0+3,z],[.3,6,.3],0,WD);W.add(BOX,col(0x8a5a33),[x-2,H0+3,z],[.3,6,.3],0,WD);W.add(BOX,col(0x8a5a33),[x-1,H0+5.8,z],[2.6,.3,.3],0,WD);W.add(CYL7,col(0xd9c38e),[x-1,H0+4.6,z],[.06,2.2,.06])}
-  if(kind==='hippo'){W.add(CYL20,col(0x6b4a2a),[cx,H0+.1,cz],[11,.2,11],0,{t:T.dirt,r:2});W.add(CYL20,col(0x6aa0a8,.2),[cx,H0+.22,cz],[9,.06,9])}
+  if(kind==='hippo'){W.add(CYL20,col(0x6b4a2a),[cx,H0+.1,cz],[11,.2,11],0,{t:T.dirt,r:2});W.add(CYL20,col(0x3352a3,.51),[cx,H0+.22,cz],[9,.06,9])}
   ENCL.push({kind,name:NAMES[kind],cx,cz,yaw,r:12.5});
   sign([NAMES[kind]],'#'+SC[kind].toString(16).padStart(6,'0'),...L(0,-hw-1.5).slice(0,1),H0+3.2,L(0,-hw-1.5)[1],yaw+Math.PI,6,3)}
  // entrance gate toward the town
@@ -1041,38 +1065,42 @@ const ENCL=[],ROOMS=[];
  // pedestal for the Animal Core in the middle of the plaza
  W.add(CYL20,col(0xc0c7cf),[ZC[0],zy+.7,ZC[1]],[3.2,1.4,3.2],0,{t:T.metal,r:2});W.add(CYL20,col(0x7dff9a,1),[ZC[0],zy+1.45,ZC[1]],[2.6,.1,2.6]);
  solids.push({x:ZC[0],z:ZC[1],r:3.4,top:zy+1.4,plane:false});
- // Trace actual zero crossings without changing the shoreline or collision grid.
+ // Trace actual shore crossings without changing the shoreline or collision grid.
  for(const [cx,cz] of [[-154,682],[-562,-446],LAKE]){
+  const level=cx===-562?bearPool:0;
   for(let i=0;i<16;i++){
    const a=i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);
    let r=0;
-   while(r<55&&H(cx+dx*r,cz+dz*r)<0)r+=.25;
+   while(r<55&&H(cx+dx*r,cz+dz*r)<level)r+=.25;
    if(r<1||r>=55)continue;
    const x=cx+r*dx,z=cz+r*dz;
    if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
    if(SBART&&R3&&i%2===0){
     const u=x+dx*1.35,v=z+dz*1.35,h=H(u,v);
-    if(h>.05&&h<2.8)plant(i%4===0?5:6,u,h,v,.73,a)
+    if(h>level+.05&&h<level+2.8)plant(i%4===0?5:6,u,h,v,.73,a)
    }
    if(i%4===2){
-    W.add(CYL7,col(0x483050),[x,.65,z],[.08,1.3,.08]);
-    W.add(CYL7,col(0xffac48,.62),[x,1.33,z],[.175,.34,.175]);
-    W.add(CONE7,col(0x462953),[x,1.65,z],[.36,.32,.36])}
+    W.add(CYL7,col(0x483050),[x,level+.65,z],[.08,1.3,.08]);
+    W.add(CYL7,col(0xffac48,.62),[x,level+1.33,z],[.175,.34,.175]);
+    W.add(CONE7,col(0x462953),[x,level+1.65,z],[.36,.32,.36])}
    if(i%3===0)for(const [offset,size] of [[1.12,.55],[1.99,.34]]){
     const u=x-offset*dx,v=z-offset*dz;
-    if(H(u,v)<-.05){
-     W.add(CYL7,col(0x70b849,.42),[u,.038,v],[size,.05,size*.84],[0,a,0]);
+    if(H(u,v)<level-.05){
+     W.add(CYL7,col(0x70b849,.42),[u,level+.038,v],[size,.05,size*.84],[0,a,0]);
      if(size>.5&&i%2===0){
       for(let j=0;j<6;j++){
        const b=j*Math.PI/3;
-       W.add(petalShape,col(0xff89bb,.42),[u+.09*Math.cos(b),.134,v+.09*Math.sin(b)],[.146,.057,.086],[0,-b,.59])}
-      W.add(OCT,col(0xffcb52,.55),[u,.16,v],[.072,.08,.072])}
+       W.add(petalShape,col(0xff89bb,.42),[u+.09*Math.cos(b),level+.134,v+.09*Math.sin(b)],[.146,.057,.086],[0,-b,.59])}
+      W.add(OCT,col(0xffcb52,.55),[u,level+.16,v],[.072,.08,.072])}
     }}
   }
  }
  // ---- Bear island (Alaskan brown bears): pines, rocks, a salmon pond ----
- for(let i=0;i<46;i++){const a=R()*Math.PI*2,r=12+R()*46,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,BEAR[0]+8,BEAR[1]-6)<14)continue;tree(x,z,.8+R()*.6,0)}
- for(let i=0;i<14;i++){const a=R()*Math.PI*2,r=8+R()*50,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2.2;W.add(crag,col([0x8761ac,0x564786,0xa884b9][i%3]),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
+ for(let i=0;i<46;i++){const a=R()*Math.PI*2,r=12+R()*46,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,BEAR[0]+8,BEAR[1]-6)<14)continue;tree(x,z,(.8+R()*.6)*(SBART?1.23:1),0)}
+ for(let i=0;i<14;i++){const a=R()*Math.PI*2,r=8+R()*50,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2.2,yaw=R()*3;
+  if(bearPool&&dist2(x,z,-562,-446)<8)continue;
+  W.add(crag,col([0x8761ac,0x564786,0xa884b9][i%3]),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,yaw,0]);
+  if(i%3)W.add(crownLeaf,col(0x669939,.38),[x,h+s*.95,z],[s*.88,s*.26,s*.69],[0,yaw,0])}
  sign(['Bear Island','Alaskan brown bears'],'#7c4a1e',BEAR[0]+52,H(BEAR[0]+52,BEAR[1]+30)+3,BEAR[1]+30,Math.PI*.35,7,3.5);
  // ---- Tiger island: jungle, rocks, a pool ----
  for(let i=0;i<50;i++){const a=R()*Math.PI*2,r=10+R()*48,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,TIGER[0]-14,TIGER[1]+12)<12)continue;tree(x,z,.9+R()*.6,R()<.45?4:1+((R()*3)|0))}
@@ -2839,6 +2867,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec4 r=vec4(c,min(1.,.98-.39*shore+.39*pond+foam));
   vec3 o=mix(r.rgb,uFog,fogf(vd));gl_FragColor=linearToOutputTexel(vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a));}`});
  const waterO=new TH.Mesh(new TH.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),waterMat);waterO.renderOrder=2;waterO.frustumCulled=false;worldG.add(waterO);
+ if(bearPool){
+  const pool=new TH.Mesh(new TH.PlaneGeometry(22,22).rotateX(-Math.PI/2),waterMat);
+  pool.position.set(BEAR[0]+8,bearPool,BEAR[1]-6);
+  pool.renderOrder=2;worldG.add(pool)
+ }
  // ---- sky dome (the game's sky shader: sun, moon, stars) ----
  // One small, repeating cloud bank. Paint the lit edges once at load time.
  const cloudStrip=document.createElement('canvas');
@@ -2907,7 +2940,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   for(const r of ROADS)for(let i=0;i+1<r.length;i++)mark(r[i][0],r[i][1],r[i+1][0],r[i+1][1],13);mark(RUNWAY[0][0],RUNWAY[0][1],RUNWAY[1][0],RUNWAY[1][1],28);mark(HQRUN[0][0],HQRUN[0][1],HQRUN[1][0],HQRUN[1][1],28);
   for(const b of boxes){for(let x=b.x0-1;x<=b.x1+1;x+=CS)for(let z=b.z0-1;z<=b.z1+1;z+=CS){const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]=1}}
   const ok=(x,z)=>{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;if(inTown(x,z))return false;
-   const h=H(x,z);if(h<1.1||h>34||(hqQ(x,z)<160&&h>3)||Math.abs(x-STAD[0])<52&&Math.abs(z-STAD[1])<72||dist2(x,z,VOLC[0],VOLC[1])<125||nearRoad(x,z,9))return false;
+   const h=H(x,z);if(bearPool&&h<bearPool+.2&&dist2(x,z,-562,-446)<11)return false;
+   if(h<1.1||h>34||(hqQ(x,z)<160&&h>3)||Math.abs(x-STAD[0])<52&&Math.abs(z-STAD[1])<72||dist2(x,z,VOLC[0],VOLC[1])<125||nearRoad(x,z,9))return false;
    {const tc=terrainColor(h,x,z,0);if(!(tc[1]>tc[0]*1.12&&tc[1]>tc[2]*1.18))return false}if(groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.3};
   // A curved fan with broad shoulders and a short, sunlit lip.
   const mkTuft=(nb,flw)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(...c.map(lin));nor.push(0,1,0)};
