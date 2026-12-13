@@ -3924,10 +3924,10 @@ function lionMane(g,[dark,light]){
  ze(g,dark,[0,-.065,-.19],[1.09,1.18,.855],0,0,SPH);
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5,c=Math.cos(a),s=Math.sin(a);
-  ze(g,light,[.373*c,.419*s-.042,-.123+.098*s*s-.071*s],[.464,.502,.595],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,light,[.373*c,.419*s-.042,-.123+.098*s*s-.071*s],[.471,.507,.604],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
   // Centre each darker roll behind the seam between two front rolls.
   const b=a+Math.PI/10,x=Math.cos(b),y=Math.sin(b);
-  ze(g,dark,[.365*x,.423*y-.054,-.355],[.516,.52,.622],[.55*x,0,b-Math.PI/2],0,SPH)
+  ze(g,dark,[.365*x,.423*y-.054,-.362+.046*y],[.516,.528,.627],[.55*x,0,b-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
  for(let v=start;v<g.a.length;v+=FL){
@@ -3976,7 +3976,7 @@ ZSP.elephant={b:[1.52,1.66,2.42],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile
   [T.earL,T.earR]=[1,-1].map(s=>build(g=>{g.add(zplate(rim,.21,.085),col(0x969AC3),[s*.06,-.105,-.405],O3,[0,Math.PI/2,0]);
    g.add(zplate(rim.map(([x,y])=>[x*.81,y*.82]),.045,.018),col(0x838BAB),[s*.167,-.105,-.405],O3,[0,Math.PI/2,0]);
    ztube(g,col(ZCYN,1),[[.19,.504],[.337,.32],[.407,.129],[.34,-.054],[.123,-.288],[-.25,-.507]].map(([x,y])=>[s*.192,1.14*y-.105,-.405-1.09*x]),[.028,.043,.046,.046,.043,.026],{seg:8,sub:3})}));
-  const TS=[[.73,.47],[.56,.47],[.46,.42],[.36,.29]],CR=[-24,-4,14,106];
+  const TS=[[.73,.47],[.56,.47],[.46,.42],[.36,.29]],CR=[-24,-4,18,109];
   L.trunk={p:[0,-.152,.522],segs:TS.map((s,i)=>({len:s[1],r:[(CR[i]-(CR[i-1]||0))*ZD,0,0]}))};
   TS.forEach((s,i)=>T['k'+i]=build(g=>{const nx=TS[i+1];zcap(g,i===3?0x777B9E:0x838BAB,[0,.0,0],[0,-s[1],0],s[0]/2,(nx?nx[0]:s[0]*.75)/2);
    if(i===1||i===2)g.add(zbandP(s[0]/2*1.08,s[0]/2*1.08,2,-Math.PI,Math.PI,.016,0),col(ZCYN,1),[0,-s[1]*.5,0],O3,[Math.PI/2,0,0]);if(i===3)ze(g,0x6c6f94,[0,-s[1]-.02,.01],[.13,.06,.13])}))}};
@@ -4041,7 +4041,7 @@ ZSP.giraffe={
    const scale=hoof ? (zebra ? .94 : 1.17) : (zebra ? 1.16 : 1.14);
    const hock=Math.exp(-(((y-k)/.3)**2));
    // Ease the giraffe's hock back and keep the lower leg nearly vertical.
-   const bend=zebra ? .083*hock : .118*hock+.115*Math.max(0,y)/bottom;
+   const bend=zebra ? .083*hock : .139*hock+.134*Math.max(0,y)/bottom;
    const sweep=hind ? -bend : 0;
    return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
   });
@@ -4349,7 +4349,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
   for(const i of [0,1]){
    const s=i?-1:1,f='flip'+i,h='hip'+i,k='knee'+i;
    g.bones=['body',f];
-   ztube(g,col(NV),[[s*.16,.21,0],B.at(f),B.pt(f,[s*.091,-.18,-.091]),B.pt(f,[s*.085,-.349,-.182])],
+   ztube(g,col(NV),[[s*.16,.21,0],B.at(f),B.pt(f,[s*.091,-.18,-.091]),B.pt(f,[s*.082,-.357,-.19])],
     [[.07,.09],[.11,.142],[.133,.18],[.093,.112]],{seg:12,sub:3,cap:[0,1],paint:(rings,seg)=>{
      // The two halves meet at the outer ridge. Use the flipper's own ring
      // centres for weights so the paint stays flush while the wing swings.
@@ -4420,8 +4420,8 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
     front?[.069,.092,.087,.102]:[.092,.146,.094,.098],{seg:14,sub:5,cap:[1,1]});
    g.local(front?w:k,t=>{
     const y=front?-.046:-.235;
-    zq(t,HF,[0,y,.048],[.256,.164,.273],.48,[front?.395:-.39,0,0]);
-    for(let j=-1;j<=1;j++)ze(t,HF,[j*.075,y+(front?-.043:.019),.14],[.102,.135,.16]);
+    zq(t,HF,[0,y,.048],[.256,.164,.273],.48,[front?.46:-.39,0,0]);
+    for(let j=-1;j<=1;j++)ze(t,HF,[j*.075,y+(front?-.068:.019),.14],[.102,.135,.16]);
    });
   }
   g.bones=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
