@@ -510,7 +510,12 @@ const atlas=(()=>{const cC=document.createElement('canvas'),cM=document.createEl
   P[8]=(c,m,s)=>{for(let r=0;r<5;r++){c.fillStyle=['#a06a3f','#95633b','#a8744a','#9a6540','#a36d44'][r];c.fillRect(0,r*s/5,s,s/5);c.fillStyle='#6e4527';c.fillRect(0,r*s/5,s,3)}stroke(c,30,['#b07c50','#8a5a35'],60,4,.35);m.fillStyle='#000';m.fillRect(0,0,s,s)};
   P[11]=(c,m,s)=>{c.fillStyle='#eef2e6';c.fillRect(0,0,s,s);blob(c,90,['#ffffff','#d5dcc8','#e4ead8'],8,22,.55)};
   P[12]=(c,m,s)=>{c.fillStyle='#eeeeee';c.fillRect(0,0,s,s);blob(c,22,['#f9f9f9','#e0e0e0'],30,75,.35)};
-  P[23]=(c,m,s)=>{c.fillStyle='#bf735a';c.fillRect(0,0,s,s);blob(c,28,['#df9466','#954d53'],20,60,.55);stones(c,m,s,16);m.fillStyle='#000';m.fillRect(0,0,s,s)};
+  P[23]=(c,m,s)=>{
+   c.fillStyle='#b86e55';c.fillRect(0,0,s,s);
+   blob(c,52,['#dc946c','#904758','#e98660'],14,56,.32);
+   blob(c,115,['#d9976e','#8b4652'],3,11,.26);
+   dots(c,350,['#ffd291','#793e50'],.42,2);
+   stones(c,m,s,10);m.fillStyle='#000';m.fillRect(0,0,s,s)};
  }
  for(let i=0;i<AN*AN;i++){if(!P[i])continue;const X=(i%AN)*TS,Y=Math.floor(i/AN)*TS;for(const x of [cx,mx]){x.save();x.beginPath();x.rect(X,Y,TS,TS);x.clip();x.translate(X,Y)}
   mx.fillStyle='#fff';mx.fillRect(0,0,TS,TS);P[i](cx,mx,TS);cx.restore();mx.restore();const im=window.TEXI&&TEXI[i];if(im&&TEXM[i]&&!SBART)try{photoTile(i,im,X,Y)}catch(e){console.warn('photo tile',i,e)}}
@@ -930,18 +935,42 @@ const COWS=[];
  W.add(CYL7,col(0x6b7078),[gx-12,gy+5,gz+11],[.25,10,.25]);W.add(RB(4,2.6,.5,.2),col(0xffffff),[gx-12,gy+10,gz+11]);W.add(BOX,col(0xd62828,.4),[gx-12,gy+10,gz+11.27],[3.4,1.9,.04]);ungrp();
 })();
 const shrubLeaf=sphP(6,3);
-function floweringShrub(g,id){
- const bush=id<7,petal=id===5||id===7?0xfffaf5:id===9?0xffcd38:0xff509c;
+// A curved petal with a broad end. Six perimeter points, twelve triangles.
+// Build only once per instanced plant prototype.
+const petalShape=(()=>{
+ const p=[],n=[],edge=[[1,0],[.57,.94],[-.35,.83],[-1,0],[-.35,-.83],[.57,-.94]];
  for(let i=0;i<6;i++){
-  const a=i*2.4,x=Math.cos(a)*.58,z=Math.sin(a)*.58,y=bush?.72+.22*Math.sin(i):.19;
-  g.add(shrubLeaf,col(0),[x,y*.7,z],bush?[.68,.62,.69]:[.41,.15,.3],[0,a,.2],{f:leafShade([.22,.69,.32],i%3)});
-  const h=bush?y*.7+.56:.63+.14*Math.sin(a);
-  if(!bush)g.add(CYL7,col(0x529648),[x,h/2,z],[.035,h,.035]);
-  for(let j=0;j<5;j++){
-   const b=j*1.257;
-   g.add(OCT,col(petal,id===9?.58:.29),[x+.13*Math.cos(b),h,z+.13*Math.sin(b)],
-    id===9?[.12,.21,.12]:[.16,.085,.12],[0,-b,.32])}
-  g.add(OCT,col(0xffbc39,.52),[x,h+.06,z],[.1,.085,.1])}
+  const [x,z]=edge[i],[u,v]=edge[(i+1)%6];
+  const A=[x,.24*x*x,z],B=[u,.24*u*u,v];
+  const na=nrm([x,.54,z]),nb=nrm([u,.54,v]);
+  pushT(p,n,[[0,1,0],B,A],[[0,1,0],nb,na]);
+  pushT(p,n,[[0,-.55,0],A,B],[[0,-1,0],na,nb])
+ }
+ return {p,n}
+})();
+function floweringShrub(g,id,small=false){
+ const bush=id<7,tulip=id===9,white=id===5||id===7;
+ const petal=white?0xfff4df:tulip?0xffc634:0xff559b;
+ const count=small?4:bush?6:4;
+ if(bush)g.add(shrubLeaf,col(0),[0,.78,0],[.79,.66,.81],0,{f:leafShade([.29,.72,.22],1)});
+ for(let i=0;i<count;i++){
+  const a=small?i*Math.PI/2:i*2.4,r=bush?.63:i===0?0:.48,x=r*Math.cos(a),z=r*Math.sin(a);
+  const y=.44+.13*Math.sin(i);
+  if(bush){
+   g.add(shrubLeaf,col(0),[x,y,z],[.61,.53,.62],[0,a,.2],{f:leafShade([.23,.64,.21],i%3)});
+   if(!small)g.add(shrubLeaf,col(0),[x*.85,y+.38,z*.85],[.53,.34,.48],[0,a,.16],{f:leafShade([.37,.78,.23],i%3)})
+  }else{
+   for(const side of [-1,1])g.add(petalShape,col(0x64a435),[x*1.1,.21,z*1.1],[.44,.095,.19],[0,-a+side*.64,.51])
+  }
+  const h=bush?y+(small?.5:.69):i===0?1.04:.68+.13*Math.sin(a);
+  if(!bush)g.add(CYL7,col(0x529648),[x,h/2,z],[.032,h,.032]);
+  const cx=bush?x*1.35:x,cz=bush?z*1.35:z;
+  const petals=tulip?4:white&&!small?6:5;
+  for(let j=0;j<petals;j++){
+   const b=j*Math.PI*2/petals+a,reach=tulip?.095:bush?.116:.158;
+   g.add(petalShape,col(petal,tulip?.59:.22),[cx+reach*Math.cos(b),h,cz+reach*Math.sin(b)],
+    tulip?[.21,.085,.115]:bush?[.142,.065,.094]:[.181,.072,.127],[0,-b,tulip?1.18:.27])}
+  g.add(petalShape,col(0xffb435,.47),[cx,h+.051,cz],[.104,.066,.1])}
 }
 // --- bushes and flowers along the roads ---
 const FLW=[0xff5d8f,0xffd166,0xffffff,0x8b5cf6,0xff8a1f];
@@ -2682,18 +2711,22 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  // ---- static world: chunks, roads, terrain ----
  function syncSet(set,mat){for(const c of set.cs){if(c.o3&&c.o3.userData.m===c.mesh)continue;if(c.o3){worldG.remove(c.o3);c.o3.geometry.dispose();c.o3=null}
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
- // Sand uses the gravel flecks and a winding band of wind ripples.
+ // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
  groundMat.customProgramCacheKey=()=>'ground38';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   sh.fragmentShader=sh.fragmentShader.replace('vec4 raw=atl',`
    float beach=step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
-   tl=mix(tl,vec2(4.,0.),beach>.5?1.:0.);
+   tl=mix(tl,vec2(3.,4.),beach>.5?1.:0.);
    vec4 raw=atl`).replace('float em=vGlow',`
-   if(beach>0.){
-    float wave=sin(vWp.z*4.+vWp.x*.76+1.7*sin(vWp.x*1.18)+mn*6.);
-    base*=1.+beach*.115*wave;
+   if(beach>.5){
+    float phase=vWp.z*3.6+vWp.x*.7+1.1*sin(vWp.x*1.08)+mn*5.;
+    float wave=sin(phase);
+    float ridge=smoothstep(.47,.99,wave);
+    float pebble=smoothstep(-.035,.065,tx.b-tx.r);
+    vec3 sand=vCol*(.71+.29*tx.r+.076*wave+.105*ridge);
+    base=mix(sand,tx.rgb,pebble*.91);
    }
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
@@ -2828,16 +2861,24 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
    const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
   const geo=mkTuft(MOB?5:7,false);
-  const geoF=SBART?prototypes.get(5)?.clone()||mkTuft(5,true):mkTuft(7,true);
+  // One compact flower cluster for the moving grass grid. Full shrubs
+  // remain in the static roadside batches.
+  const geoF=SBART?(()=>{const g=new GB();floweringShrub(g,5,true);
+   return geo12(new Float32Array(g.a))})():mkTuft(7,true);
   if(geoF.hasAttribute('aCol')){
    const rgb=geoF.getAttribute('aCol'),colors=[];
    for(let i=0;i<rgb.count;i++)colors.push(rgb.getX(i)**2.2,rgb.getY(i)**2.2,rgb.getZ(i)**2.2);
    geoF.setAttribute('color',new TH.Float32BufferAttribute(colors,3));
    geoF.scale(.59,.68,.59)
   }
-  const gU={uT:{value:0}},mat=new TH.MeshStandardMaterial({vertexColors:true,side:TH.DoubleSide,roughness:SBART?1:.92,metalness:0,envMapIntensity:.3});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.33,.23,.12);');TOON(sh)};
-  mat.customProgramCacheKey=()=>SBART?'bush20':'grass1';
+  const gU={uT:{value:0}},mat=new TH.MeshLambertMaterial({vertexColors:true,side:TH.DoubleSide});
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');
+   // Diffuse, two-sided foliage. Keep the painted upward normals on
+   // both sides of each fan so a grazing view cannot flash white.
+   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
+    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.31,.22,.12);')
+  };
+  mat.customProgramCacheKey=()=>'meadow40';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
