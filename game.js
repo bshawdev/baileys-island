@@ -3847,7 +3847,7 @@ function catSkin(g,B,q){
 }
 function catPost(T,L,q){
  catFace(T,L,q);
- if(q.tiger)L.head.r[1]=-.155;
+ L.head.r[1]=q.tiger?-.19:-.21;
  L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.895});
  // Replace the default leg and tail tubes so paint and geometry share rings.
  T.skin=(g,B)=>q.xskin(g,B,q);
@@ -3859,7 +3859,7 @@ function lionMane(g,[dark,light]){
  ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.149+.085*s*s-.054*s],[.398,.435,.503],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.148+.107*s*s-.084*s],[.418,.458,.528],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
   ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.405,.433,.496],[.55*c,0,a-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
@@ -3874,7 +3874,7 @@ ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFF6E
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.816],xb:catBelly,xskin:catSkin,post:catPost};
 ZSP.tiger={exactSize:true,tiger:true,faceScale:.85,b:[.725,.735,1.802],bo:{e:2.2},c:0xFFA00B,toe:0xFFFCF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.473,1.03],
  jaw:[.24,.10,.21,0xFFFCF3],
- ul:[.31,.38,.36],ll:[.29,.255,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.209,.221,.133],earC:0x36222A,earIn:[.136,.153,.081,0xFFF1D9],earP:[.247,.136,-.092],
+ ul:[.31,.388,.36],ll:[.29,.264,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.209,.221,.133],earC:0x36222A,earIn:[.136,.153,.081,0xFFF1D9],earP:[.247,.136,-.092],
  tail:[[.15,.548],[.15,.467],[.15,.379]],tr0:[-54,10,62],tailP:[0,.19,-.825],td:[0,.15,.3],tm:[.32,.45,.48],
  xb:tigerBody,
  xskin:catSkin,post:catPost};
@@ -3889,7 +3889,7 @@ ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile:
    return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2])[0],.05,z]});
   ztube(g,col(ZCYN,1),pts,[.036,.038,.036],{seg:8,sub:2})}},
  xh:g=>{for(const s of [-1,1]){
-  ztube(g,col(0xFFF0D2),[[s*.46,-.217,.328],[s*.473,-.381,.486],[s*.438,-.523,.733],[s*.318,-.521,1.014]],[.157,.125,.088,.034],{seg:12,sub:4})}},
+  ztube(g,col(0xFFF6E7),[[s*.46,-.217,.328],[s*.473,-.381,.486],[s*.438,-.523,.733],[s*.318,-.521,1.014]],[.157,.125,.088,.034],{seg:12,sub:4})}},
  xskin:(g,B,q)=>{
   g.bones=['body','neck0','head'];
   ztube(g,col(q.c),[B.pt('neck0',[0,-.14,-.22]),B.at('neck0'),B.at('head')],[.39,.36,.32],{seg:16,sub:3});
@@ -3902,7 +3902,7 @@ ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile:
     const arc=[-1.26,-.84,-.42,0,.42,.84,1.26].map(a=>[r*Math.sin(a),y,z+r*Math.cos(a)]);
     ztube(t,col(ZCYN,1),arc,[.025,.038,.04,.04,.04,.038,.025],{seg:8,sub:2,side:[0,1,0]})})}},
  post:(T,L,q)=>{T.skinCovers.neck=T.skinCovers.trunk=1; // ears pivot on their front edge and fan out; four-segment curled trunk
-  L.ears=[1,-1].map(s=>({p:[s*.716,.106,-.21],r:[0,0,0]}));
+  L.ears=[1,-1].map(s=>({p:[s*.716,.056,-.21],r:[0,0,0]}));
   const rim=[[-.48,-.74],[-.31,-.78],[.08,-.66],[.4,-.43],[.58,-.15],[.63,.07],[.52,.37],[.34,.63],[.15,.75],[-.08,.74],[-.39,.61],[-.48,.44],[-.44,.13],[-.46,-.2],[-.55,-.55]].flatMap((p,i,a)=>{
    const next=a[(i+1)%a.length];
    return [.25,.75].map(t=>p.map((v,j)=>(v+(next[j]-v)*t)*(j?1.14:1.09)))});
@@ -4166,7 +4166,7 @@ ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToe
   T.head=build(g=>{
    g.add(zbean(.583,.591,.83,{m:12,n:18}),col(0xFFFCFA),[0,.02,.2],O3,Z3);ze(g,0x474A57,[0,-.055,.55],[.455,.419,.446],0,0,SPH);
   for(const s of [-1,1]){
-   ze(g,0x191B2B,[s*.105,.025,.731],[.052,.075,.042],[.25,s*.45,s*.4]);
+   ze(g,0x191B2B,[s*.092,.012,.731],[.052,.075,.042],[.25,s*.45,s*.4]);
    ze(g,0x303746,[s*.246,.201,.248],[.029,.026,.124],[.22,s*.27,0])
   }
   ze(g,0x303746,[0,.271,.042],[.15,.112,.245],[-.32,0,0])});
@@ -4186,7 +4186,7 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
  nails:(g,l)=>{for(let i=-1;i<=1;i++)ze(g,0xFFFCFB,[i*.177,-l[1]-.102,.275-.078*Math.abs(i)],[.211,.177,.17],[0,i*.67,0])},
  ear:[.255,.262,.163],earIn:[.153,.156,.074,0xED708D],earP:[.279,.394,-.04],eye:[.093,.115,.105],eyeX:.423,eyeP:[0,.241,zbeanZ(.869*1.15,.883*1.15,.856*1.15,.423,.241)-.012],jaw:[.72,.27,.54,0xD58EA9],jawP:[0,-.21,.04],tail:[[.13,.384,0x866CB0]],tr0:[-35],tuft:[.15,.16,.17,0x9275A9],
  xh:g=>{
-  g.add(zbean(1.16,.755,.884,{e:2.2,m:15,n:20}),col(0xF4BBD5),[0,-.114,.405],O3,Z3);
+  g.add(zbean(1.16,.755,.884,{e:2.2,m:15,n:20}),col(0xF5C3DE),[0,-.114,.405],O3,Z3);
   for(const s of [-1,1]){
    // Trace the lower muzzle from the cheek to the centre of the smile.
    const smile=[[-.455,.167],[-.15,.49],[.12,.64],[.43,.72],[.69,.81],[.81,.935],[.86,1]].map(([t,f])=>{
@@ -4199,6 +4199,7 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
   g.bones=['body','neck0','head'];
   ztube(g,col(q.c),[B.pt('neck0',[0,-.14,-.22]),B.at('neck0'),B.at('head')],[.33,.31,.29],{seg:16,sub:3});
   g.bones=null},post:(T,L)=>{T.skinCovers.neck=1;
+  L.head.r[1]=-.205;
   L.ears.forEach((ear,i)=>{ear.r[1]=(i?-1:1)*.72});
   T.jaw=build(g=>ze(g,0xE6A0BD,[0,-.118,.322],[.923,.395,.749],0,0,SPH))},
  xb:(g,q)=>{for(const s of [-1,1]){
@@ -4238,7 +4239,7 @@ ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,n
     catBand(g,rings,seg,6.38,side-.402,side+.402,.47,0,false,ZCYN);
    }});
   g.local(k,t=>{
-   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.135,.112-sole,hind?.145:.265],[.164,.194,.191]);
+   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.135,.112-sole,hind?.162:.281],[.182,.204,.215]);
   });
  }};
 // penguin: a biped egg with flippers
@@ -4248,7 +4249,7 @@ ZSP.monkey={mk:1};
 
 function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46547B,BL=0xF5F8FF,GO=0xFFCB22;
  // Paint one pear surface. The two colours meet along shared meridians
- // at sin(22.5 degrees), about 69% of the depth back from the chest.
+ // at sin(11.25 degrees), about 60% of the depth back from the chest.
  T.body=build(g=>{
   const shell=loftP([
    [-.509,0,-.04,0,0,2],[-.489,0,-.043,.158,.172,2],
@@ -4261,7 +4262,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
   for(let i=0;i<shell.p.length;i+=9){
    // Each pair of triangles spans one longitude of the loft.
    const j=Math.floor(i/18)%32;
-   const surface=j>=2&&j<14?back:bib;
+   const surface=j>=1&&j<15?back:bib;
    surface.p.push(...shell.p.slice(i,i+9));
    surface.n.push(...shell.n.slice(i,i+9));
   }
@@ -4281,7 +4282,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
   for(const i of [0,1]){
    const s=i?-1:1,f='flip'+i,h='hip'+i,k='knee'+i;
    g.bones=['body',f];
-   ztube(g,col(NV),[[s*.16,.21,0],B.at(f),B.pt(f,[s*.111,-.19,-.108]),B.pt(f,[s*.102,-.369,-.193])],
+   ztube(g,col(NV),[[s*.16,.21,0],B.at(f),B.pt(f,[s*.111,-.19,-.108]),B.pt(f,[s*.082,-.354,-.173])],
     [[.07,.09],[.11,.142],[.122,.163],[.078,.095]],{seg:12,sub:3,cap:[0,1],paint:(rings,seg)=>{
      // The two halves meet at the outer ridge. Use the flipper's own ring
      // centres for weights so the paint stays flush while the wing swings.
@@ -4353,7 +4354,7 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
    g.local(front?w:k,t=>{
     const y=front?-.046:-.235;
     zq(t,HF,[0,y,.048],[.256,.164,.273],.48,[front?.26:-.36,0,0]);
-    for(let j=-1;j<=1;j++)ze(t,HF,[j*.075,y+(front?-.043:.019),.14],[.095,.118,.15]);
+    for(let j=-1;j<=1;j++)ze(t,HF,[j*.075,y+(front?-.043:.019),.14],[.102,.135,.16]);
    });
   }
   g.bones=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
