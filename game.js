@@ -607,6 +607,12 @@ function terrainColor(h,x,z,sl){
   // The same mineral palette continues across the terrace walls.
   const light=clamp((h-26)/125,0,1);
   return mix([.38,.26,.53],[.61,.43,.73],light)}
+ // Scallop the sand line on the outer islands, including newly risen ones.
+ // Use existing elevations so the effect follows excavation and eruptions.
+ if(SBART&&h<4.1&&(Math.abs(x)>500||Math.abs(z)>500||dist2(x,z,...ISLET)<50)&&pondDistance(x,z)>6){
+  const drift=.56*Math.sin(.17*x+.09*z)+.34*Math.cos(.29*z-.13*x);
+  return mix(mix(wet,sand,sstep(-1,.65,h)),grass,sstep(1.64+drift,3.32+drift,h))
+ }
  // Inland banks are turf down to the waterline, with a darker wet margin.
  if(SBART&&h<3&&pondDistance(x,z)<4)return mix([.16,.35,.145],grass,sstep(-.7,2.8,h));
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
@@ -933,13 +939,13 @@ const COWS=[];
  // Low leaves share the static field chunks. Keep the original bed footprint.
  if(SBART&&R3)for(let i=0;i<14;i++){
   const x=130+6*i,z=122+1.1*hsh(i,4);
-  if(Math.abs(x-168)>5)plant(i%2?6:9,x,H(x,z),z,1.08,i)
+  if(Math.abs(x-168)>5)plant(9,x,H(x,z),z,1.18,i)
  }
  // crop field
  for(let r=0;r<10;r++){const z=56+r*3.4;for(let x=118;x<160;x+=6){const y=H(x+3,z);W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
    if(SBART)for(let i=1;i<6;i+=2){
     const k=hsh(x+i,z);
-    W.add(crownLeaf,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
+    W.add(OCT,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
    }}
   W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2})}
  for(const[x,z]of [[150,110],[154,113],[146,114],[196,106]]){const y=H(x,z);W.add(CYL20,col(0xe0c068),[x,y+.9,z],[1.1,1.6,1.1],[0,0,Math.PI/2],{t:T.leaf,r:1.2})}
@@ -1016,6 +1022,34 @@ if(dist2(x,z,-175,-225)<8||inZone(x,z,8)||dist2(x,z,ZC[0],ZC[1])<150||Math.abs(x
 const ENCL=[],ROOMS=[];
 (()=>{const P6={t:SBART?T.dirt:T.walk,r:2},CON={t:T.concrete,r:3},WD={t:T.wood,r:1};
  const zy=6;
+ // Shore clusters stay outside the build pads and leave the piers open.
+ if(SBART){
+  const coasts=[[...BEAR,71],[...TIGER,71],[...ISLET,43],[...SHOP,126],
+   ...PLOTS.map(p=>[p.x,p.z,61]),[...HQ,195]];
+  for(const [cx,cz,outer] of coasts){
+   for(let i=0;i<10;i++){
+    const a=.27+i*Math.PI/5+.38*hsh(cx,i),dx=Math.cos(a),dz=Math.sin(a);
+    if((cx===HQ[0]&&dx>0&&Math.abs(dz)<.15)||(cx===SHOP[0]&&dz>0&&Math.abs(dx)<.17))continue;
+    let r=outer;
+    while(r>outer*.65&&H(cx+r*dx,cz+r*dz)<1.38)r-=.5;
+    const x=cx+r*dx,z=cz+r*dz,y=H(x,z);
+    if(y<1||y>2.6)continue;
+    const size=.53+1.24*hsh(cz,i);
+    for(let j=0;j<3;j++){
+     const u=x+j*dz*size,v=z-j*dx*size,k=size*(j===0?1:j===1?.49:.28);
+     W.add(crag,col([0x71528e,0x9e76b8,0x504176][j]),[u,H(u,v)+.14*k,v],[1.16*k,.76*k,k],[.1,a,.13])
+    }
+    if(i%2===0)W.add(OCT,col(0x78ab39,.39),[x,y+size*.76,z],[size*.71,size*.22,size*.52],[0,a,0]);
+    if(R3&&cx!==HQ[0]&&i%2===0){
+     const u=x-4*dx,v=z-4*dz;
+     plant(6,u,H(u,v),v,1.22,a);
+     if(cx===ISLET[0]||cx===TIGER[0])plant(4,u,H(u,v),v,1.15,a)
+    }
+   }
+  }
+ }
+ // A warm path on the level peninsula, from the gate to the plaza.
+ if(SBART)W.add(BOX,col(0xb77958,.16),[ZC[0]-46,zy+.035,ZC[1]+46],[8,.06,65],[0,-Math.PI/4,0],{t:T.dirt,r:[2,12]});
  // Keep a clear corridor through the gate and down the bridge.
  if(SBART&&R3){
   for(let i=0;i<7;i++)for(const side of [-1,1]){
@@ -1025,7 +1059,7 @@ const ENCL=[],ROOMS=[];
   }
   for(let i=0;i<48;i++){
    if(i%6===0)continue;
-   const a=i*Math.PI/24,x=335+32*Math.cos(a),z=-335+32*Math.sin(a);
+   const a=i*Math.PI/24,x=ZC[0]+32*Math.cos(a),z=ZC[1]+32*Math.sin(a);
    plant(i%3?5:6,x,6.2,z,1.32,a)
   }
  }
@@ -1067,7 +1101,7 @@ const ENCL=[],ROOMS=[];
  solids.push({x:ZC[0],z:ZC[1],r:3.4,top:zy+1.4,plane:false});
  // Trace actual shore crossings without changing the shoreline or collision grid.
  for(const [cx,cz] of [[-154,682],[-562,-446],LAKE]){
-  const level=cx===-562?bearPool:0;
+  const level=cx===BEAR[0]+8?bearPool:0;
   for(let i=0;i<16;i++){
    const a=i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);
    let r=0;
@@ -2762,7 +2796,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   batch.refresh();mesh.computeBoundingSphere();
   const sphere=mesh.boundingSphere,full=mesh.geometry;
   batch.updateDetail=()=>{
-   const far=S.gfx==='low'&&!(window.SPL&&SPL.on)&&sphere.center.distanceTo(camera.position)>sphere.radius+95;
+   const low=S.gfx==='low'&&!(window.SPL&&SPL.on);
+   const distance=low?sphere.center.distanceTo(camera.position)-sphere.radius:0;
+   // Skip subpixel flower and bush batches on low. Split screen needs both views.
+   mesh.visible=id<5||distance<175;
+   const far=distance>95;
    mesh.geometry=far?distantPlant(id):full
   }
  }
@@ -2785,6 +2823,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec4 raw=atl`).replace('float em=vGlow',`
    if(beach>.5){
     float phase=vWp.z*3.6+vWp.x*.7+1.1*sin(vWp.x*1.08)+mn*5.;
+    if(max(abs(vWp.x),abs(vWp.z))>500.)phase+=3.*sin(vWp.z*.52+vWp.x*.3)+mn*9.;
     float wave=sin(phase);
     float ridge=smoothstep(.47,.99,wave);
     float pebble=smoothstep(-.035,.065,tx.b-tx.r);
@@ -2940,6 +2979,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   for(const r of ROADS)for(let i=0;i+1<r.length;i++)mark(r[i][0],r[i][1],r[i+1][0],r[i+1][1],13);mark(RUNWAY[0][0],RUNWAY[0][1],RUNWAY[1][0],RUNWAY[1][1],28);mark(HQRUN[0][0],HQRUN[0][1],HQRUN[1][0],HQRUN[1][1],28);
   for(const b of boxes){for(let x=b.x0-1;x<=b.x1+1;x+=CS)for(let z=b.z0-1;z<=b.z1+1;z+=CS){const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]=1}}
   const ok=(x,z)=>{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;if(inTown(x,z))return false;
+   if(SBART&&((x>262&&x<315&&Math.abs(x+z)<5.8)||(x>118&&x<160&&z>55&&z<90)))return false;
    const h=H(x,z);if(bearPool&&h<bearPool+.2&&dist2(x,z,-562,-446)<11)return false;
    if(h<1.1||h>34||(hqQ(x,z)<160&&h>3)||Math.abs(x-STAD[0])<52&&Math.abs(z-STAD[1])<72||dist2(x,z,VOLC[0],VOLC[1])<125||nearRoad(x,z,9))return false;
    {const tc=terrainColor(h,x,z,0);if(!(tc[1]>tc[0]*1.12&&tc[1]>tc[2]*1.18))return false}if(groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.3};
