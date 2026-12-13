@@ -4295,11 +4295,11 @@ ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,n
  // Carry the haunch and ankle into a single broad, flat-soled paw.
  skinLeg:(g,B,q,i,u,l,p)=>{
   const hind=i>=2,h='hip'+i,k='knee'+i,sole=l[1]+p[1];
-  const top=B.pt(h,[0,hind?.263:.111,hind?.065:0]);
+  const top=B.pt(h,[0,hind?.254:.111,hind?.012:0]);
   const paw=d=>B.pt(k,[0,d-sole,hind?-.095:.022]);
-  ztube(g,col(q.c),[top,B.at(h),B.at(k),paw(.182),paw(.069),paw(.018),paw(.014)],
-   [hind?[.345,.405]:[.247,.267],hind?[.435,.481]:[.293,.315],
-    hind?[.308,.338]:[.264,.284],[.274,.297],[.259,.288],[.222,.253],[.001,.001]],
+  ztube(g,col(q.c),[top,B.at(h),B.pt(k,[0,0,hind?-.062:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
+   [hind?[.356,.418]:[.26,.284],hind?[.417,.453]:[.288,.308],
+    hind?[.343,.381]:[.264,.284],[.274,.297],[.259,.288],[.222,.253],[.001,.001]],
    {seg:16,sub:3,cap:[1,0],paint:(rings,seg)=>{
     if(!hind)return;
     const side=i===2?0:Math.PI;
