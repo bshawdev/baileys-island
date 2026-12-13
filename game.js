@@ -794,20 +794,31 @@ if(SBART)for(let row=0;row<5;row++){
   if(top<28)continue;
   const w=11+3*Math.cos(i*4.7),depth=5.5+1.7*Math.sin(i*3.7);
   const color=[0x785099,0x654386,0x9464af,0x533873][(i+row)%4];
-  W.add(bluff,col(color,.55),[x,top-9,z],[w,18,depth],[0,a,0],{
+  // Sample the rotated footprint once at load time. Extend the downhill
+  // wall below the lowest terrain sample even on the steepest faces.
+  let bottom=top-5;
+  for(let side=0;side<6;side++){
+   const angle=side*Math.PI/3,next=angle+Math.PI/3;
+   for(let step=0;step<12;step++){
+    const u=w*lerp(Math.cos(angle),Math.cos(next),step/12);
+    const v=depth*lerp(Math.sin(angle),Math.sin(next),step/12);
+    bottom=Math.min(bottom,H(x+dz*u+dx*v,z-dx*u+dz*v)-2)
+   }
+  }
+  W.add(bluff,col(color,.55),[x,(top+bottom)*.5,z],[w,top-bottom,depth],[0,a,0],{
    f:(u,v,t)=>{const k=.86+.23*u+.17*v,c=col(color);return [k*c[0],k*c[1],k*c[2],.55]}});
   if((i+row)%4<2){
-   W.add(bluff,col(0x609a32,.58),[x,top+.18,z],[w*.86,1.62,depth*.88],[0,a,0]);
-   W.add(shrubCap,col(0x4f852c,.57),[x,top+1.24,z],[2.65,1.9,1.92]);
-   W.add(shrubCap,col(0x81ae43,.55),[x+2.65*dz,top+1.17,z-2.65*dx],[1.6,1.28,1.6])}
+   W.add(bluff,col(0x609a32,.58),[x,top+.12,z],[w*.76,1.48,depth*.76],[0,a,0]);
+   W.add(shrubCap,col(0x4f852c,.57),[x,top+.92,z],[2.65,1.9,1.92]);
+   W.add(shrubCap,col(0x81ae43,.55),[x+2.65*dz,top+.86,z-2.65*dx],[1.6,1.28,1.6])}
  }
 }
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
  const s=1+R()*2.5,c=col(R()<.5?0x77469d:0xa868c0),yaw=R()*3;
  W.add(crag,c,[x,y+.2*s,z],[1.8*s,1.48*s,s*1.6],[.15,yaw,.12]);
  if(i%3){
-  W.add(SPHL,col(0x408745),[x,y+1.54*s,z],[s,.34*s,.94*s]);
-  if(i%2)W.add(SPHL,col(0x64ab40),[x,y+1.91*s,z],[s*.57,.55*s,.6*s])}}
+  W.add(SPHL,col(0x408745),[x,y+1.36*s,z],[s,.43*s,.94*s]);
+  if(i%2)W.add(SPHL,col(0x64ab40),[x,y+1.72*s,z],[s*.57,.55*s,.6*s])}}
 function pier(x0,z0,x1,z1,w,top){top=top||3.7;const L=dist2(x0,z0,x1,z1),yaw=Math.atan2(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;
  W.add(BOX,col(0xb07a48),[cx,top-.3,cz],[w,.6,L],[0,yaw,0],{t:T.wood,r:2});for(let t=0;t<=1.001;t+=1/Math.max(1,Math.round(L/8)))for(const s of [-1,1]){const px=x0+(x1-x0)*t+Math.cos(yaw)*s*w*.45,pz=z0+(z1-z0)*t-Math.sin(yaw)*s*w*.45;W.add(CYL7,col(0x6b4a2a),[px,top-5.7,pz],[.35,11,.35],0,{t:T.wood,r:1})}
  return addBox(cx,cz,Math.abs(Math.sin(yaw))*L+Math.abs(Math.cos(yaw))*w,Math.abs(Math.cos(yaw))*L+Math.abs(Math.sin(yaw))*w,top,1.5)}
