@@ -2890,7 +2890,12 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    // Stretch the existing fine noise into short ripples on still water.
    vec4 b=texture2D(uNm,p*mix(vec2(.066),vec2(.104,.32),pond)-vec2(.009,.017)*uT);
    vec2 slope=(a.xy-.5)*1.25+(b.xy-.5)*.78;
-   if(uLow<.5)slope+=(texture2D(uNm,p*.006+uT*.002).xy-.5)*1.4;
+   float swell=a.a;
+   if(uLow<.5){
+    vec4 broad=texture2D(uNm,p*.006+uT*.002);
+    slope+=(broad.xy-.5)*1.4;
+    swell=broad.a;
+   }
    vec3 n=normalize(vec3(-slope.x,1.+pond*1.7,-slope.y));
    vec3 v=normalize(uCam-vW),rv=reflect(-v,n);
    float rim=1.-clamp(dot(n,v),0.,1.);
@@ -2900,9 +2905,13 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec3 c=mix(sea,vec3(.09,.83,.84),shore*.91);
    c=mix(c,mix(vec3(.095,.09,.32),vec3(.06,.36,.44),uDay),pond);
    c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
-   // Broken vertical reflections follow viewing azimuth across the ripples.
-   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.65+b.a*.39+pond*(p.x*.94+b.a));
-   float shine=smoothstep(.81,1.,abs(lane))*(.08+smoothstep(-.01,.24,slope.y)*.92);
+   // Break up reflected lights with the existing wave samples. Steep
+   // views see scattered glints instead of long, parallel light paths.
+   float overhead=smoothstep(.16,.72,v.y)*(1.-pond);
+   float drift=(swell-.5)*(.95+7.*overhead)+(a.a-.5)*pond;
+   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.85+b.a*.39+drift);
+   float shine=smoothstep(.79,1.,abs(lane))*(.08+smoothstep(-.01,.24,slope.y)*.92);
+   shine*=1.-.62*overhead;
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
    c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.57,.82,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*mix(.69-.49*shore,.62,pond);
