@@ -3921,11 +3921,13 @@ function catPost(T,L,q){
 // Two overlapping rings. The front curls around the cheeks and forward under the chin.
 function lionMane(g,[dark,light]){
  const start=g.a.length;
- ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
+ ze(g,dark,[0,-.065,-.19],[1.084,1.146,.792],0,0,SPH);
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?dark:light,[.357*c,.403*s-.054,-.137+.136*s*s-.094*s],[.421,.466,.543],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
-  ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.405,.433,.496],[.55*c,0,a-Math.PI/2],0,SPH)
+  ze(g,light,[.373*c,.419*s-.042,-.122+.117*s*s-.081*s],[.464,.502,.595],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  // Centre each darker roll behind the seam between two front rolls.
+  const b=a+Math.PI/10,x=Math.cos(b),y=Math.sin(b);
+  ze(g,dark,[.354*x,.395*y-.047,-.302],[.463,.486,.552],[.55*x,0,b-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
  for(let v=start;v<g.a.length;v+=FL){
@@ -3937,9 +3939,9 @@ ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFF6E
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.335,.36],ll:[.29,.19,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.342,.14,.054],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.816],xb:catBelly,xskin:catSkin,post:catPost};
-ZSP.tiger={exactSize:true,tiger:true,faceScale:.85,b:[.725,.735,1.802],bo:{e:2.2},c:0xFFA00B,toe:0xFFFCF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.473,1.03],
+ZSP.tiger={exactSize:true,tiger:true,faceScale:.782,b:[.725,.735,1.802],bo:{e:2.2},c:0xFFA00B,toe:0xFFFCF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.473,1.03],
  jaw:[.24,.10,.21,0xFFFCF3],
- ul:[.31,.388,.36],ll:[.29,.264,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.209,.221,.133],earC:0x36222A,earIn:[.136,.153,.081,0xFFF1D9],earP:[.247,.136,-.092],
+ ul:[.31,.388,.36],ll:[.29,.264,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.192,.203,.122],earC:0x36222A,earIn:[.125,.141,.075,0xFFF1D9],earP:[.227,.125,-.085],
  tail:[[.15,.548],[.15,.467],[.15,.379]],tr0:[-54,10,62],tailP:[0,.19,-.825],td:[0,.15,.3],tm:[.32,.45,.48],
  xb:tigerBody,
  xskin:catSkin,post:catPost};
