@@ -2414,7 +2414,7 @@ function envUpdate(dt){const m=S.tmode||'cycle';
  const fade=sstep(0,.12,Math.abs(sd[1]));ENV.sunC=(sd[1]>0?mixv([.86,.47,.24],[.80,.74,.62],sstep(.05,.45,sd[1])):SBART?[.42,.34,.78]:[.3,.37,.55]).map(v=>v*fade);
  ENV.ambS=mixv(SBART?SF.nAmb:[.2,.26,.44],[.49,.56,.66],day).map((v,i)=>v+[.09,.03,0][i]*set);ENV.ambG=mixv(SBART?[.16,.10,.26]:[.1,.11,.18],[.385,.36,.344],day);
  ENV.top=mixv(SBART?SF.nTop:[.025,.05,.13],SBART?[.08,.30,.92]:[.30,.58,.90],day);ENV.hor=mixv(mixv(SBART?SF.nHor:[.09,.12,.24],SBART?[.60,.80,.98]:[.76,.86,.94],day),[.98,.6,.42],set*.75);ENV.fog=ENV.hor;
- if(SBART&&R3)clouds.vis=night<.55;ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
+ if(SBART&&R3)clouds.vis=false;ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
  ENV.spec=sd[1]>0?mixv([1,.6,.3],[1,1,1],sstep(.05,.4,sd[1])):[.45,.5,.65];postEnv()}
 // --- height map for the water (shallows + shore foam) ---
 const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=H(-1000+(i+.5)/N*2000,-1000+(j+.5)/N*2000),v=clamp(Math.round((h+12)/32*255),0,255),o=(j*N+i)*4;d[o]=v;
@@ -2728,6 +2728,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     vec3 sand=vCol*(.71+.29*tx.r+.076*wave+.105*ridge);
     base=mix(sand,tx.rgb,pebble*.91);
    }
+   if(t==7.&&beach<=.5)base*=mix(vec3(.84,.94,1.12),vec3(1.),uNight);
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
    if(mountain){
@@ -2769,7 +2770,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float rim=1.-clamp(dot(n,v),0.,1.);
    float glint=pow(max(dot(rv,uSun),0.),128.);
    float shore=1.-smoothstep(.2,6.,dep);
-   vec3 sea=mix(vec3(.085,.10,.39),uDeep,uDay);
+   vec3 sea=mix(vec3(.085,.10,.39),uDeep*vec3(.78,.84,1.),uDay);
    vec3 c=mix(sea,vec3(.09,.83,.84),shore*.91);
    c=mix(c,mix(vec3(.095,.09,.32),vec3(.09,.43,.51),uDay),pond);
    c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
@@ -2779,7 +2780,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
    c+=pond*vec3(.18,.13,.32)*smoothstep(.53,.79,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*(.69-.49*shore+.24*pond);
-   c+=glint*uSpecC+vec3(.14,.24,.39)*smoothstep(.13,.39,slope.y);
+   float crest=smoothstep(.13,.39,slope.y);
+   c+=glint*uSpecC*(1.-.45*pond)+vec3(.14,.24,.39)*crest;
+   c+=uDay*(1.-pond)*vec3(.08,.27,.25)*smoothstep(.035,.28,slope.y);
+   c=mix(c,c*vec3(.84,.94,1.),uDay*pond*.65);
    float edge=dep+.68*(a.a-.5)+.36*(b.a-.5)+.09*sin(uT*1.6);
    float foam=(1.-smoothstep(.13,.41,abs(edge-.27)))+
      .55*(1.-smoothstep(.03,.17,abs(edge-.81)))*smoothstep(.38,.65,b.a);
@@ -2818,13 +2822,19 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uHor,uTop,smoothstep(0.,.55,y));c=mix(c,uHor*.85,smoothstep(0.,-.25,y));
   float s=max(dot(d,uSunD),0.);c+=vec3(1.,.5,.22)*pow(s,5.)*.5*uSet;c+=vec3(1.,.95,.85)*(pow(s,300.)*1.1+smoothstep(.9992,.9995,s)*3.)*(1.-uNight*.95);
   vec3 dusk=mix(vec3(.39,.14,.71),vec3(.045,.039,.205),smoothstep(-.06,.48,y));
-  c=mix(c,dusk,uCloud);
+  c=mix(c,dusk,uCloud*uNight);
   vec3 grid=d*155.;
   float star=hs(floor(grid)),radius=length(fract(grid)-.5);
   c+=vec3(.78,.83,1.)*step(.992,star)*(1.-smoothstep(.12,.53,radius))*smoothstep(.01,.25,y)*uNight;
-  if(uCloud>0.&&y>0.&&y<.42){
-   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/.42));
-   c=mix(c,mix(cloud.rgb,vec3(.38,.31,.62),.13),cloud.a*.93*uCloud*smoothstep(0.,.07,y));
+  // One painted bank in all lighting states. Keep the same silhouettes
+  // through dawn and dusk, including when flying above the island.
+  float bankHeight=mix(.62,.42,uNight);
+  if(uCloud>0.&&y>0.&&y<bankHeight){
+   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/bankHeight));
+   vec3 lilac=mix(cloud.rgb,vec3(.38,.31,.62),.13);
+   vec3 pearl=mix(vec3(.68,.75,.98),vec3(1.,.985,.96),smoothstep(.22,.78,cloud.r));
+   pearl=mix(pearl,vec3(1.,.64,.58),.55*uSet);
+   c=mix(c,mix(pearl,lilac,uNight),cloud.a*.93*uCloud*smoothstep(0.,.07,y));
   }
   float q=length(d-uMoonD);
   c+=vec3(.38,.32,.64)*exp(-q*q*37.)*uNight;
@@ -2876,11 +2886,11 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    geoF.scale(.59,.68,.59)
   }
   const gU={uT:{value:0}},mat=new TH.MeshLambertMaterial({vertexColors:true,side:TH.DoubleSide});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.uniforms.uDay= WU.uDay;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');
    // Diffuse, two-sided foliage. Keep the painted upward normals on
    // both sides of each fan so a grazing view cannot flash white.
-   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
-    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.31,.22,.12);')
+   sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
+    .replace('#include <emissivemap_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.31,.22,.12)*(1.-uDay);')
   };
   mat.customProgramCacheKey=()=>'meadow40';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
@@ -3038,7 +3048,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   // sky
   skyO.visible=!UW;skyO.position.copy(camera.position);skyO.scale.setScalar(camera.far*.9);SU.uTop.value.fromArray(ENV.top);SU.uHor.value.fromArray(ENV.hor);SU.uSunD.value.fromArray(ENV.sunD);SU.uMoonD.value.fromArray(ENV.moonD);
   heroL.position.set(PLIGHT[0],PLIGHT[1],PLIGHT[2]);heroL.intensity=PLIGHT[3]*(SBART?22:38);heroL.visible=PLIGHT[3]>.01;
-  SU.uCloud.value=SPACE.on?0:ENV.night;
+  SU.uCloud.value=SPACE.on?0:SBART?1:ENV.night;
   SU.uDrift.value=time*.0015;
   SU.uNight.value=SPACE.on?1:ENV.night;SU.uSet.value=ENV.set;WU.uTop.value.fromArray(ENV.top);WU.uHor.value.fromArray(ENV.hor);updEnv(1/60);if(GRS)GRS.update();if(NEON)NEON.update();if(SET)SET.update();TFXR.update();
   // world
