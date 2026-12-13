@@ -5284,7 +5284,7 @@ Object.assign(RSP.trex,{
  }},
  arms:Object.assign(RSP.trex.arms,{p:[.518,.067,.495],rs:18,re:-36,up:(g,p)=>{rlimb(g,p.R,[0,.03,0],.27,.17,.2)},fo:(g,p)=>{rlimb(g,p.B,[0,.02,0],.27,.144,.16);rs(g,RJT,[0,-.273,-.017],[.172,.149,.182],{tf:.8});
   for(const s of [-1,0,1])rs(g,RNV,[s*.055,-.322,-.098],[.047,.069,.138],{tb:.58,hb:.55,m:6,n:10},[-.29,0,0])}}),
- hind:Object.assign(RSP.trex.hind,{width:.521,depth:.763,r:16,kr:70,ul:.539,ll:.48,up:(g,p,s)=>{
+ hind:Object.assign(RSP.trex.hind,{width:.521,depth:.763,r:13,kr:65,ul:.539,ll:.48,up:(g,p,s)=>{
    rlimb(g,p.R,[0,.034,0],.617,.49,.569,.79);
    rs(g,p.R,[s*.012,.067,-.034],[.522,.941,1.018],{e:2.05,p:2.14,tb:.89,m:10,n:16});
    rs(g,p.B,[s*.064,-.025,0],[.476,.776,.805],{e:2.08,p:2.15})
@@ -5318,7 +5318,7 @@ Object.assign(RSP.cheetah,{
   rs(g,RNV,[0,.029,0],[.099,.135,.174],{e:2.2,m:7,n:12});
   rdk(g,p.R,[s*.046,.038,0],.081,.021)
  }},
- front:Object.assign(RSP.cheetah.front,{width:.205,depth:.298,p:[.22,-.06,.68],r:-19,kr:-59,ul:.494,ll:.491,up:(g,p,s)=>{
+ front:Object.assign(RSP.cheetah.front,{width:.205,depth:.298,p:[.22,-.06,.68],r:-16,kr:-54,ul:.494,ll:.491,up:(g,p,s)=>{
    rlimb(g,RNV,[0,.027,0],.537,.22,.258,.78);
    rs(g,RWH,[s*.058,-.049,0],[.267,.47,.416],{e:2.14,p:2.3});
    rdk(g,RWS,[s*.192,0,0],.16,.028);rdk(g,RWH,[s*.207,0,0],.129,.017)
@@ -5327,7 +5327,7 @@ Object.assign(RSP.cheetah,{
    rdk(g,RJT,Z3,.13,.151);
    boltPaw(g,p,RSP.cheetah.front,true)
   },sole:.127}),
- hind:Object.assign(RSP.cheetah.hind,{width:.191,depth:.286,p:[.20,-.07,-.69],sole:.127,r:9,kr:48,ul:.487,ll:.514,ft:(g,p)=>{rdk(g,RJT,Z3,.112,.125);boltPaw(g,p,RSP.cheetah.hind,true)},up:(g,p,s)=>{
+ hind:Object.assign(RSP.cheetah.hind,{width:.191,depth:.286,p:[.20,-.07,-.69],sole:.127,r:11,kr:47,ul:.487,ll:.514,ft:(g,p)=>{rdk(g,RJT,Z3,.112,.125);boltPaw(g,p,RSP.cheetah.hind,true)},up:(g,p,s)=>{
    rlimb(g,RNV,[0,.038,0],.546,.211,.268);
    rlimb(g,RWH,[s*.073,.073,0],.548,.23,.321,.685);
    boltHub(g,p,s*.184,-.014,0,s,.283)
