@@ -5042,7 +5042,12 @@ function boltStance(g,o){
  root.p[1]=special&&g.id==='trex'?Math.max(root.p[1],ground):ground
 }
 Object.assign(RSP.trex,{
- apply:boltStance,
+ apply:(g,o)=>{
+  boltStance(g,o);
+  // Limit the tail's downward slope in world space during the roar.
+  const base=g.tail[0];
+  base.r[0]=Math.max(base.r[0],-12*ZD-g.root.r[0])
+ },
  vr:-27,
  // The hinged jaw, teeth and visor inherit the skull scale.
  extra:g=>{g.head.s=[1.2,1.2,1.2]},
