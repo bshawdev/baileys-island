@@ -4132,7 +4132,7 @@ function catSkin(g,B,q){
   g.local(knee,t=>{
    // The lion's tapered leg cap ends inside the wider white pad.
    if(tiger)ze(t,q.toe,[0,-shin-.089,z+.061],[.368,.198,.355],0,0,SPHM);
-   else ze(t,q.toe,[0,-shin-.066,z+.032],[.456,.256,.478],0,0,SPH);
+   else ze(t,q.toe,[0,-shin-.065,z+.06],[.438,.246,.438],0,0,SPH);
    for(let j=-1;j<=1;j++){
     const side=Math.abs(j);
     t.add(toe,
@@ -4186,7 +4186,7 @@ function lionMane(g,[dark,light]){
  }
 }
 // Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
-ZSP.lion={exactSize:true,legScale:[1.12,1.16,1.28,.84],pawScale:1.2,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFFCF5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.453,1.095],
+ZSP.lion={exactSize:true,legScale:[1.12,1.16,1.26,.93],pawScale:1.2,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFFCF5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.453,1.095],
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.335,.36],ll:[.29,.19,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.342,.14,.054],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.816],xb:catBelly,xskin:catSkin,post:catPost};
@@ -4554,12 +4554,12 @@ ZSP.bear={b:[1.47,1.625,1.95],bo:{e:2.13,tf:1.05,dy:.07},c:0x966F63,earC:0x79564
  // Carry the haunch and ankle into a single broad, flat-soled paw.
  skinLeg:(g,B,q,i,u,l,p)=>{
   const hind=i>=2,h='hip'+i,k='knee'+i,sole=l[1]+p[1];
-  const top=B.pt(h,[0,hind?.288:.152,hind?.029:0]);
+  const top=B.pt(h,[0,hind?.288:.152,hind?.136:0]);
   // Sweep the shin back and keep the nails on the same paw centre.
   const heel=hind?-.19:.022;
-  const paw=d=>B.pt(k,[0,d-sole,heel]);
-  ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.031:0]),B.pt(k,[0,0,hind?-.083:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
-   [hind?[.376,.413]:[.299,.325],hind?[.421,.461]:[.321,.345],
+  const paw=d=>B.pt(k,[0,d-sole,heel+(hind?.37*d:0)]);
+  ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.026:0]),B.pt(k,[0,0,hind?-.072:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
+   [hind?[.376,.413]:[.299,.325],hind?[.423,.45]:[.321,.345],
     hind?[.333,.353]:[.302,.324],[.31,.336],[.294,.32],[.254,.28],[.001,.001]],
    {seg:16,sub:3,cap:[1,0],paint:(rings,seg)=>{
     if(!hind)return;
@@ -4567,7 +4567,7 @@ ZSP.bear={b:[1.47,1.625,1.95],bo:{e:2.13,tf:1.05,dy:.07},c:0x966F63,earC:0x79564
     catBand(g,rings,seg,6.38,side-.402,side+.402,.47,0,false,ZCYN);
    }});
   g.local(k,t=>{
-   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.15,.112-sole,heel+.292],[.182,.204,.215]);
+   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.15,.112-sole,heel+(hind?.327:.292)],[.182,.204,.215]);
   });
  }};
 // penguin: a biped egg with flippers
