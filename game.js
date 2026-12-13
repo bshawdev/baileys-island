@@ -4744,7 +4744,7 @@ function animalModel(id,c){const M=c.main,S2=c.second,TR=c.trim,E=c.eyes,root=no
  return o}
 // ---------- Bolt's robot-animal forms v2: ChatGPT's Part 2 construction and animation bible ----------
 // built in meters around the torso center; RS = game units per meter for each form (keeps its size in the world)
-const RS={trex:2.08,cheetah:1.69,bear:1.62,elephant:1.82,kangaroo:1.48,eagle:1.86,shark:1.28};
+const RS={trex:2.08,cheetah:1.69,bear:1.62,elephant:1.82,kangaroo:1.68,eagle:1.86,shark:1.28};
 const RNV=0x19283F,RJT=0x34465D,RWH=0xF2F2F7,RWS=0xB9C3D5,RPI=0x8696AA,REH=0x102237,RMO=0x172231,RIV=0xF5E3C7;
 // Bolt's own paint: the default red/blue/cyan map to ChatGPT's exact shades; custom paint carries over
 function rPal(c){const d=c.main===0xd62828&&c.second===0x1d4ed8;return{R:d?0xF12632:c.main,B:d?0x1655C9:c.second,BS:d?0x15388D:c.second,C:c.eyes===0x67f0ff?0x00DFFF:c.eyes}}
@@ -5310,11 +5310,11 @@ Object.assign(RSP.kangaroo,{
  },
  torso:(g,p)=>{
   rs(g,RNV,Z3,[.446,.788,.473],{m:8,n:14});
-  rlimb(g,p.R,[0,.504,.046],.664,.527,.487,.75,{m:8,n:14});
-  rs(g,RWH,[0,.067,.187],[.374,.394,.174],{m:7,n:12});
+  rlimb(g,p.R,[0,.504,.046],.664,.607,.602,.81,{m:8,n:14});
+  rs(g,RWH,[0,.067,.223],[.406,.404,.193],{m:7,n:12});
   rs(g,p.B,[0,-.226,.045],[.519,.401,.501],{m:8,n:14});
   rs(g,p.R,[0,-.151,-.093],[.682,.386,.667],{e:2.7,m:9,n:16})},
- arms:Object.assign(RSP.kangaroo.arms,{p:[.26,.309,.066],rs:16,re:-61,ul:.235,
+ arms:Object.assign(RSP.kangaroo.arms,{p:[.297,.309,.086],rs:16,re:-61,ul:.235,
   up:(g,p)=>{rlimb(g,RWH,[0,.087,0],.344,.18,.22,.63,{m:7,n:10});rdk(g,RWH,Z3,.223,.165);rdk(g,RWS,Z3,.132,.179)},
   fo:(g,p)=>{rdk(g,RJT,Z3,.133,.147);rlimb(g,p.R,[0,-.01,0],.211,.135,.161,.87,{m:6,n:10});rdk(g,RPI,[0,-.219,0],.122,.138);
    for(const x of [-.049,.049])rs(g,RNV,[x,-.286,-.024],[.09,.183,.127],{m:7,n:10},[.47,0,0])}}),
@@ -5333,9 +5333,9 @@ Object.assign(RSP.kangaroo,{
   g.add(zplate(leaf.map(([x,y])=>[x*.52,y*.61+.081]),.019,.006),col(p.C,1),[s*.076,0,0],O3,[0,Math.PI/2,0])}},
  hind:Object.assign(RSP.kangaroo.hind,{r:42,kr:44,ul:.53,ll:.534,sole:.206,
   up:(g,p,s)=>{
-   rlimb(g,p.B,[0,.175,0],.80,.432,.539,.78,{m:9,n:14});
-   rs(g,RWH,[s*.177,-.165,0],[.206,.468,.472],{m:8,n:14,e:3,p:3.5});
-   boltHub(g,p,s*.197,.087,0,s,.22)},
+   rlimb(g,p.B,[0,.175,0],.80,.495,.63,.78,{m:9,n:14});
+   rs(g,RWH,[s*.212,-.202,0],[.236,.49,.537],{m:8,n:14,e:3,p:3.5});
+   boltHub(g,p,s*.239,.087,0,s,.22)},
   lo:(g,p)=>{
    rdk(g,RNV,Z3,.246,.261);
    rlimb(g,p.R,[0,.037,0],.572,.204,.236,.7,{m:7,n:12});
@@ -5350,7 +5350,7 @@ Object.assign(RSP.kangaroo,{
   // edges that can touch first when the tail swings away from center.
   const contacts=[];
   const shell=(link,w,h,l,z,tb)=>{
-   const mesh=zarm(w,h,l,{m:8,n:12,tb,e:2.8,p:3}),points=new Map();
+   const mesh=zarm(w,h,l,{m:8,n:12,tb,hb:link===3?.48:1,e:2.8,p:3}),points=new Map();
    for(let i=0;i<mesh.p.length;i+=3){
     const [x,y,d]=mesh.p.slice(i,i+3);
     if(y<-.04&&(link===3||d<0))points.set(x+','+d,[x,y,z+d])
@@ -5358,12 +5358,12 @@ Object.assign(RSP.kangaroo,{
    contacts.push([link,[...points.values()]]);
    return (g,color)=>g.add(mesh,col(color),[0,0,z],O3,Z3,PANEL)
   };
-  const cuff=shell(2,.28,.296,.646,-.252,.7),tip=shell(3,.2,.209,.566,-.219,.45);
+  const cuff=shell(2,.328,.35,.694,-.278,.7),tip=shell(3,.245,.252,.712,-.294,.31);
   return Object.assign(RSP.kangaroo.tail,{contacts,segs:[
-   [.53,-81,(g,p)=>rs(g,p.R,[0,0,-.256],[.49,.516,.635],{m:8,n:12,tb:.75,hb:.75})],
-   [.53,6,(g,p)=>{rs(g,p.R,[0,0,-.261],[.396,.414,.65],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
-   [.52,21,(g,p)=>{cuff(g,p.B);for(const s of [-1,1])rgl(g,p.C,[s*.135,.031,-.22],[.032,.05,.315])}],
-   [.452,22,(g,p)=>tip(g,p.R)]]})
+   [.551,-79,(g,p)=>rs(g,p.R,[0,0,-.27],[.55,.57,.666],{m:8,n:12,tb:.75,hb:.75})],
+   [.555,6,(g,p)=>{rs(g,p.R,[0,0,-.277],[.434,.469,.682],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
+   [.566,21,(g,p)=>{cuff(g,p.B);for(const s of [-1,1])rgl(g,p.C,[s*.158,.031,-.25],[.032,.05,.315])}],
+   [.59,11,(g,p)=>tip(g,p.R)]]})
  })()});
 Object.assign(RSP.eagle,{
  torso:(g,p)=>{rs(g,RNV,Z3,[.4,.46,.83],{e:2.5});rs(g,p.R,[0,.15,-.02],[.5,.3,.82],{tb:.8,e:2.5});rs(g,p.R,[0,.062,.23],[.57,.577,.487],{e:2.2,p:2.4});rs(g,RWH,[0,-.17,-.02],[.36,.24,.66],{tf:.85,tb:.75});rs(g,p.B,[0,.0,-.36],[.32,.3,.38],{tb:.7});
