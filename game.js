@@ -4050,7 +4050,8 @@ ZSP.giraffe={
  eye:[.128,.15,.148],eyeX:.325,eyeP:[0,.078,.20],jaw:[.24,.075,.19,0xFFE7B2],jawP:[0,-.212,.28],
  tail:[[.117,.61],[.10,.57]],tr0:[-33,-38],tuft:[.31,.28,.47,0x49271F],
  xb:(g,q)=>{
-  const [W,H,L]=q.b,section=z=>zbeanS(W,H,2*z/L);
+  // Match the painted spots to the barrel's superellipse.
+  const [W,H,L]=q.b,section=z=>[...zbeanS(W,H,2*z/L),0,0,2/q.bo.e];
   for(const s of [-1,1]){
    for(let row=0;row<=1;row++)for(let i=0;i<3;i++){
     const z=(i-(row?1:.74))*.37+.018*Math.sin(i+row);
@@ -4078,10 +4079,12 @@ ZSP.giraffe={
   const seg=24,stride=seg*18;
   const profile=rows.map(([y,r])=>{
    const hoof=y>=ankle;
-   const scale=hoof ? (zebra ? .94 : 1.17) : (zebra ? 1.16 : 1.14);
+   const thigh=zebra&&hind ? .17*Math.exp(-(((y-.055)/.20)**2)) : 0;
+   const scale=hoof ? (zebra ? .94 : 1.17) : (zebra ? 1.16+thigh : 1.14);
    const hock=Math.exp(-(((y-k)/.3)**2));
-   // Ease the giraffe's hock back and keep the lower leg nearly vertical.
-   const bend=zebra ? .083*hock : .139*hock+.134*Math.max(0,y)/bottom;
+   // Keep the hock behind the hoof, with a shorter bend on the zebra.
+   const reach=Math.max(0,y)/bottom;
+   const bend=zebra ? .143*hock+.083*reach : .139*hock+.134*reach;
    const sweep=hind ? -bend : 0;
    return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
   });
