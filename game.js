@@ -4160,11 +4160,11 @@ function lionMane(g,[dark,light]){
  ze(g,dark,[0,-.065,-.19],[1.09,1.18,.855],0,0,SPH);
  const rolls=9,step=2*Math.PI/rolls;
  for(let i=0;i<rolls;i++){
-  const a=i*step+Math.PI/2-.13,c=Math.cos(a),s=Math.sin(a);
-  ze(g,light,[.403*c,.438*s-.045,-.112+.121*s*s-.077*s],[.471,.505,.557],[.82*c,-.21*s,a-Math.PI/2],0,SPH);
+  const a=i*step+Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+  ze(g,light,[.405*c,.436*s-.045,-.104+.117*s*s-.065*s],[.466,.503,.548],[.82*c,-.21*s,a-Math.PI/2],0,SPH);
   // Centre each darker roll behind the seam between two front rolls.
   const b=a+step/2,x=Math.cos(b),y=Math.sin(b);
-  ze(g,dark,[.36*x,.407*y-.046,-.356+.027*y],[.465,.487,.543],[.61*x,0,b-Math.PI/2],0,SPH)
+  ze(g,dark,[.375*x,.411*y-.046,-.363+.044*y],[.483,.494,.552],[.61*x,0,b-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
  const scale=.8075;
@@ -4542,13 +4542,13 @@ ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,n
  // Carry the haunch and ankle into a single broad, flat-soled paw.
  skinLeg:(g,B,q,i,u,l,p)=>{
   const hind=i>=2,h='hip'+i,k='knee'+i,sole=l[1]+p[1];
-  const top=B.pt(h,[0,hind?.254:.111,hind?.072:0]);
+  const top=B.pt(h,[0,hind?.254:.111,hind?.095:0]);
   // Sweep the shin back and keep the nails on the same paw centre.
   const heel=hind?-.19:.022;
   const paw=d=>B.pt(k,[0,d-sole,heel]);
-  ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.064:0]),B.pt(k,[0,0,hind?-.116:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
+  ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.088:0]),B.pt(k,[0,0,hind?-.097:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
    [hind?[.356,.418]:[.26,.284],hind?[.417,.453]:[.288,.308],
-    hind?[.307,.336]:[.264,.284],[.274,.297],[.259,.288],[.222,.253],[.001,.001]],
+    hind?[.301,.324]:[.264,.284],[.274,.297],[.259,.288],[.222,.253],[.001,.001]],
    {seg:16,sub:3,cap:[1,0],paint:(rings,seg)=>{
     if(!hind)return;
     const side=i===2?0:Math.PI;
@@ -4613,10 +4613,10 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
      });
     }});
    g.bones=['body',h,k];
-   ztube(g,col(NV),[[s*.12,-.29,0],B.at(h),B.at(k),B.pt(k,[0,-.055,.032])],[.115,.107,.099,.077],{seg:10,sub:2,cap:[0,0]});
+   ztube(g,col(NV),[[s*.12,-.29,0],B.at(h),B.at(k),B.pt(k,[0,-.055,.032])],[.115,.107,.099,.085],{seg:10,sub:2,cap:[0,0]});
    // Taper the heel under the ankle and keep a broad, low toe.
    g.local(k,t=>t.add(zarm(.298,.114,.428,{tb:.73,tf:1.04,hf:.92,e:2.12,p:2,m:10,n:16}),
-    col(0xFFA51B),[0,-.086,.107],O3,Z3));
+    col(0xFFA51B),[0,-.086,.095],O3,Z3));
   }
  };
  return{T,L}}
