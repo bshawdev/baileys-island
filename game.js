@@ -4556,8 +4556,9 @@ ZSP.bear={b:[1.47,1.625,1.95],bo:{e:2.13,tf:1.05,dy:.07},c:0x966F63,earC:0x79564
   const hind=i>=2,h='hip'+i,k='knee'+i,sole=l[1]+p[1];
   const top=B.pt(h,[0,hind?.288:.152,hind?.136:0]);
   // Sweep the shin back and keep the nails on the same paw centre.
-  const heel=hind?-.19:.022;
-  const paw=d=>B.pt(k,[0,d-sole,heel+(hind?.37*d:0)]);
+  const heel=hind?-.167:.022;
+  // Stop the sweep above the last three rings so the sole stays flat.
+  const paw=d=>B.pt(k,[0,d-sole,heel+(hind?.43*Math.max(0,d-.069):0)]);
   ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.026:0]),B.pt(k,[0,0,hind?-.072:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
    [hind?[.376,.413]:[.299,.325],hind?[.423,.45]:[.321,.345],
     hind?[.333,.353]:[.302,.324],[.31,.336],[.294,.32],[.254,.28],[.001,.001]],
@@ -4567,7 +4568,7 @@ ZSP.bear={b:[1.47,1.625,1.95],bo:{e:2.13,tf:1.05,dy:.07},c:0x966F63,earC:0x79564
     catBand(g,rings,seg,6.38,side-.402,side+.402,.47,0,false,ZCYN);
    }});
   g.local(k,t=>{
-   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.15,.112-sole,heel+(hind?.327:.292)],[.182,.204,.215]);
+   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.15,.112-sole,heel+(hind?.306:.292)],[.182,.204,.215]);
   });
  }};
 // penguin: a biped egg with flippers
