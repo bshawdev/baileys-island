@@ -1128,12 +1128,15 @@ const ENCL=[],ROOMS=[];
    if(r<1||r>=55)continue;
    const x=cx+r*dx,z=cz+r*dz;
    if(jungle){
-    if(i%3!==1)jungleRock(x,H(x,z),z,.63+.31*hsh(i,45),a,i);
+    if(i%3!==1){
+     const u=x+.36*dx,v=z+.36*dz;
+     jungleRock(u,H(u,v),v,.53+.41*hsh(i,45),a,i)
+    }
     const u=x+dx*1.18,v=z+dz*1.18;
     plant(7+i%3,u,H(u,v),v,.65+.34*hsh(i,46),a)
    }else if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
    if(SBART&&R3&&i%2===0){
-    const rBush=jungle?2.3:1.35,u=x+dx*rBush,v=z+dz*rBush,h=H(u,v);
+    const rBush=jungle?2.6+hsh(i,52):1.35,u=x+dx*rBush,v=z+dz*rBush,h=H(u,v);
     if(h>level+.05&&h<level+2.8)plant(i%4===0?5:6,u,h,v,.73,a)
    }
    if(i%4===2){
@@ -1141,7 +1144,7 @@ const ENCL=[],ROOMS=[];
     W.add(CYL7,col(0xffac48,.62),[x,level+1.33,z],[.175,.34,.175]);
     W.add(CONE7,col(0x462953),[x,level+1.65,z],[.36,.32,.36])}
    if(i%3===0||jungle&&i%4===1)for(const [offset,size] of [[1.12,.55],[1.99,.34]]){
-    const u=x-offset*dx,v=z-offset*dz;
+    const inset=jungle?offset+.34:offset,u=x-inset*dx,v=z-inset*dz;
     if(H(u,v)<level-.05){
      W.add(CYL7,col(0x70b849,.42),[u,level+.038,v],[size,.05,size*.84],[0,a,0]);
      if(size>.5&&i%2===0){
@@ -1160,7 +1163,8 @@ const ENCL=[],ROOMS=[];
   if(i%3)W.add(crownLeaf,col(0x669939,.38),[x,h+s*.95,z],[s*.88,s*.26,s*.69],[0,yaw,0])}
  sign(['Bear Island','Alaskan brown bears'],'#7c4a1e',BEAR[0]+52,H(BEAR[0]+52,BEAR[1]+30)+3,BEAR[1]+30,Math.PI*.35,7,3.5);
  // ---- Tiger island: jungle, rocks, a pool ----
- for(let i=0;i<50;i++){const a=R()*Math.PI*2,r=10+R()*48,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,TIGER[0]-14,TIGER[1]+12)<12)continue;const size=.9+R()*.6,kind=R()<.45?4:1+((R()*3)|0);
+ for(let i=0;i<50;i++){const a=R()*Math.PI*2,r=10+R()*48,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,TIGER[0]-14,TIGER[1]+12)<12)continue;
+  const size=.9+R()*.6,kind=R()<.45?4:1+((R()*3)|0);
   tree(x,z,size,kind);
   if(SBART&&R3&&i%2===0){
    // Understory follows existing trees without consuming world RNG.
@@ -1182,7 +1186,7 @@ const ENCL=[],ROOMS=[];
   const a=3.05+i*.41,r=10+3*hsh(i,44),x=-154+r*Math.cos(a),z=682+r*Math.sin(a);
   plant(i%3===1?4:1,x,H(x,z),z,1.16+.48*hsh(i,47),a);
   const u=x-3*Math.cos(a),v=z-3*Math.sin(a);
-  plant(5+i%2,u,H(u,v),v,1.26,a)
+  if(i%3!==1)plant(5+i%2,u,H(u,v),v,.79+.47*hsh(i,53),a)
  }
  sign(['Tiger Island'],'#c2410c',TIGER[0]+40,H(TIGER[0]+40,TIGER[1]-40)+3,TIGER[1]-40,Math.PI*.75,7,3);
  // ---- Robot HQ crew rooms (open fronts face the globe tower) ----
@@ -3003,9 +3007,26 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   float s=max(dot(d,uSunD),0.);c+=vec3(1.,.5,.22)*pow(s,5.)*.5*uSet;c+=vec3(1.,.95,.85)*(pow(s,300.)*1.1+smoothstep(.9992,.9995,s)*3.)*(1.-uNight*.95);
   vec3 dusk=mix(vec3(.39,.14,.71),vec3(.045,.039,.205),smoothstep(-.06,.48,y));
   c=mix(c,dusk,uCloud*uNight);
-  vec3 grid=d*155.;
-  float star=hs(floor(grid)),radius=length(fract(grid)-.5);
-  c+=vec3(.78,.83,1.)*step(.992,star)*(1.-smoothstep(.12,.53,radius))*smoothstep(.01,.25,y)*uNight;
+  // A single stereographic grid covers the hemisphere without a seam.
+  // Reuse one hash for placement and brightness. Only rare cells pulse.
+  if(y>.01&&uNight>0.){
+   vec2 grid=d.xz*(60./(1.+y));
+   float star=hs(vec3(floor(grid),17.));
+   if(star>.71){
+    vec2 p=fract(grid)-.5;
+    float light;
+    if(star>.994){
+     vec2 arm=abs(p);
+     float pulse=.84+.28*sin(uDrift*1450.+dot(floor(grid),vec2(1.7,4.1)));
+     float ray=max(arm.x,arm.y)+min(arm.x,arm.y)*4.;
+     light=pulse*(1.65*(1.-smoothstep(.10,.51,ray))+.42*(1.-smoothstep(0.,.46,length(p))));
+    }else{
+     p+=.55*(fract(star*vec2(51.,173.))-.5);
+     light=(.55+.46*fract(star*29.))*(1.-smoothstep(.015,.19/(1.+y),length(p)));
+    }
+    c+=vec3(.8,.87,1.)*light*smoothstep(.01,.23,y)*uNight;
+   }
+  }
   // One painted bank in all lighting states. Keep the same silhouettes
   // through dawn and dusk, including when flying above the island.
   float bankHeight=mix(.62,.42,uNight);
@@ -3017,7 +3038,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    c=mix(c,mix(pearl,lilac,uNight),cloud.a*.93*uCloud*smoothstep(0.,.07,y));
   }
   float q=length(d-uMoonD);
-  c+=vec3(.38,.32,.64)*exp(-q*q*37.)*uNight;
+  float halo=exp(-q*q*16.);
+  c+=(vec3(.18,.14,.46)*halo+vec3(.44,.48,.64)*halo*halo*halo*halo)*uNight;
   vec3 lunar=(d-uMoonD)*88.;
   float maria=.5+.24*sin(lunar.x+cos(lunar.z*2.))+.22*cos(lunar.z+sin(lunar.y*2.))+.1*sin(lunar.x*4.+lunar.z*3.);
   vec3 moon=mix(vec3(.71,.68,1.),vec3(1.,.98,1.),smoothstep(.08,.6,maria)+.23*smoothstep(.06,.08,q));
