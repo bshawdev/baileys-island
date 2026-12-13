@@ -3859,7 +3859,7 @@ function lionMane(g,[dark,light]){
  ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.148+.107*s*s-.084*s],[.418,.458,.528],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,i%2?dark:light,[.357*c,.403*s-.054,-.137+.136*s*s-.094*s],[.421,.466,.543],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
   ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.405,.433,.496],[.55*c,0,a-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
@@ -3902,7 +3902,7 @@ ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile:
     const arc=[-1.26,-.84,-.42,0,.42,.84,1.26].map(a=>[r*Math.sin(a),y,z+r*Math.cos(a)]);
     ztube(t,col(ZCYN,1),arc,[.025,.038,.04,.04,.04,.038,.025],{seg:8,sub:2,side:[0,1,0]})})}},
  post:(T,L,q)=>{T.skinCovers.neck=T.skinCovers.trunk=1; // ears pivot on their front edge and fan out; four-segment curled trunk
-  L.ears=[1,-1].map(s=>({p:[s*.716,.056,-.21],r:[0,0,0]}));
+  L.ears=[1,-1].map(s=>({p:[s*.716,.057,-.16],r:[0,0,0]}));
   const rim=[[-.48,-.74],[-.31,-.78],[.08,-.66],[.4,-.43],[.58,-.15],[.63,.07],[.52,.37],[.34,.63],[.15,.75],[-.08,.74],[-.39,.61],[-.48,.44],[-.44,.13],[-.46,-.2],[-.55,-.55]].flatMap((p,i,a)=>{
    const next=a[(i+1)%a.length];
    return [.25,.75].map(t=>p.map((v,j)=>(v+(next[j]-v)*t)*(j?1.14:1.09)))});
@@ -4166,7 +4166,7 @@ ZSP.zebra={b:[.79,.84,1.56],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToe
   T.head=build(g=>{
    g.add(zbean(.583,.591,.83,{m:12,n:18}),col(0xFFFCFA),[0,.02,.2],O3,Z3);ze(g,0x474A57,[0,-.055,.55],[.455,.419,.446],0,0,SPH);
   for(const s of [-1,1]){
-   ze(g,0x191B2B,[s*.092,.012,.731],[.052,.075,.042],[.25,s*.45,s*.4]);
+   ze(g,0x191B2B,[s*.087,.021,.716],[.052,.075,.042],[.25,s*.45,s*.4]);
    ze(g,0x303746,[s*.246,.201,.248],[.029,.026,.124],[.22,s*.27,0])
   }
   ze(g,0x303746,[0,.271,.042],[.15,.112,.245],[-.32,0,0])});
@@ -4186,7 +4186,7 @@ ZSP.hippo={b:[1.34,1.36,2.03],c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,
  nails:(g,l)=>{for(let i=-1;i<=1;i++)ze(g,0xFFFCFB,[i*.177,-l[1]-.102,.275-.078*Math.abs(i)],[.211,.177,.17],[0,i*.67,0])},
  ear:[.255,.262,.163],earIn:[.153,.156,.074,0xED708D],earP:[.279,.394,-.04],eye:[.093,.115,.105],eyeX:.423,eyeP:[0,.241,zbeanZ(.869*1.15,.883*1.15,.856*1.15,.423,.241)-.012],jaw:[.72,.27,.54,0xD58EA9],jawP:[0,-.21,.04],tail:[[.13,.384,0x866CB0]],tr0:[-35],tuft:[.15,.16,.17,0x9275A9],
  xh:g=>{
-  g.add(zbean(1.16,.755,.884,{e:2.2,m:15,n:20}),col(0xF5C3DE),[0,-.114,.405],O3,Z3);
+  g.add(zbean(1.16,.755,.884,{e:2.2,m:15,n:20}),col(0xF4BEDB),[0,-.114,.405],O3,Z3);
   for(const s of [-1,1]){
    // Trace the lower muzzle from the cheek to the centre of the smile.
    const smile=[[-.455,.167],[-.15,.49],[.12,.64],[.43,.72],[.69,.81],[.81,.935],[.86,1]].map(([t,f])=>{
@@ -4290,7 +4290,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
      // ridge one segment to either side of the quarter-turn.
      const j=seg/4-s;
      for(const dir of [-1,1])catRibbon(g,ZCYN,4,(t,edge)=>{
-      const ring=rings[4+4*t],adj=(j+dir+seg)%seg;
+      const ring=rings[4+3*t],adj=(j+dir+seg)%seg;
       const width=edge<0 ? 0 : (t===0||t===1 ? .19 : .37);
       const n=ring.nm[j],p=ring.pt[j].map((v,k)=>v+(ring.pt[adj][k]-v)*width+.004*n[k]);
       return[p,n,ring.c];
@@ -4302,7 +4302,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
   }
  };
  return{T,L}}
-function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.8,.65,.5,.35],H:.46,Lb:.65,mk:1};const C=0x85625A,D=0x67463F,F=0xFFE8BA,HF=0xFFE7BB;
+function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.8,.65,.5,.35],H:.46,Lb:.65,mk:1};const C=0x85625A,D=0x67463F,F=0xFFE8BA,HF=0xFFE4B5;
  T.body=build(g=>{g.add(zbean(.46,.475,.71,{e:2.2}),col(C),Z3,O3,Z3);ze(g,F,[0,-.1,.05],[.34,.24,.45],0,0,SPH);for(const s of [-1,1]){const[w]=zbeanS(.44,.46,-.2);zq(g,ZHSG,[s*(w+.002),.03,-.06],[.022,.063,.19],.4);zq(g,ZCYN,[s*(w+.011),.03,-.06],[.02,.048,.181],.4,0,1)}});
  T.neck=build(g=>zq(g,C,[0,.06,.08],[.24,.19,.22],.45,[-.6,0,0]));L.neck=[{p:[0,.141,.302],r:[-5*ZD,0,0],m:'neck'}];
  L.head={p:[0,.131,.167],r:[7*ZD,-.32,0]};
@@ -4332,7 +4332,7 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.
  }
  L.hips=[[1,1],[-1,1],[1,-1],[-1,-1]].map(([s,f])=>f>0?
   {p:[s*.199,-.026,.229],r:[-10*ZD,0,0],u:'uF',l:'lF',kl:.218,kr:[-4*ZD,0,0],w:'wF',wl:.223}:
-  {p:[s*.182,-.078,-.248],r:[4*ZD,0,0],u:'uH',l:'lH',kl:.203,kr:[15*ZD,0,0]});
+  {p:[s*.182,-.078,-.248],r:[ZD,0,0],u:'uH',l:'lH',kl:.203,kr:[22*ZD,0,0]});
  // Sample the same spiral for the five rest bones and the continuous tube.
  const curl=t=>{
   const a=6.72*t-.35,k=t*t*t;
