@@ -5582,12 +5582,12 @@ Object.assign(RSP.kangaroo,{
   }
  },
  torso:(g,p)=>{
-  rs(g,RNV,Z3,[.55,.85,.598],{m:8,n:14});
-  rlimb(g,p.R,[0,.504,.046],.748,.739,.756,.88,{m:8,n:14});
+  rs(g,RNV,Z3,[.557,.85,.61],{m:8,n:14});
+  rlimb(g,p.R,[0,.504,.046],.765,.752,.79,.91,{m:8,n:14});
   rs(g,RWH,[0,.067,.223],[.426,.424,.203],{m:7,n:12});
   rs(g,p.B,[0,-.226,.045],[.545,.421,.526],{m:8,n:14});
   rs(g,p.R,[0,-.151,-.093],[.78,.46,.774],{e:2.7,m:9,n:16})},
- arms:Object.assign(RSP.kangaroo.arms,{p:[.367,.327,.154],rs:26,re:-70,ul:.25,
+ arms:Object.assign(RSP.kangaroo.arms,{p:[.376,.327,.162],rs:26,re:-70,ul:.25,
   up:(g,p)=>{rlimb(g,RWH,[0,.087,0],.382,.215,.248,.70,{m:7,n:10});rdk(g,RWH,Z3,.257,.189);rdk(g,RWS,Z3,.153,.20)},
   fo:(g,p)=>{rdk(g,RJT,Z3,.165,.185);rdk(g,RWS,Z3,.092,.198);
    rlimb(g,p.R,[0,-.012,0],.286,.191,.207,.91,{m:6,n:10});rs(g,RWH,[0,-.292,0],[.198,.107,.167],{m:6,n:10});
@@ -5611,7 +5611,7 @@ Object.assign(RSP.kangaroo,{
  hind:Object.assign(RSP.kangaroo.hind,{r:42,kr:44,ul:.53,ll:.534,sole:.206,
   up:(g,p,s)=>{
    rlimb(g,p.B,[0,.175,0],.82,.522,.682,.78,{m:9,n:14});
-   rs(g,RWH,[s*.235,-.182,0],[.282,.592,.654],{m:9,n:16,e:2.35,p:2.45});
+   rs(g,RWH,[s*.235,-.182,0],[.307,.594,.661],{m:12,n:16,e:2.15,p:2.16});
    boltHub(g,p,s*.263,.131,0,s,.235)},
   lo:(g,p)=>{
    rdk(g,RNV,Z3,.246,.261);
@@ -5786,12 +5786,15 @@ Object.assign(RSP.shark,{
   g.fins=[];
   for(const s of [1,-1]){
    // The two halves meet across the moving outer-fin pivot.
-   const blade=(gg,rows)=>gg.add(loftP(rows.map(([x,y,z,r])=>[x,-s*z,y,r*1.28,.045+r*.25,2.4]),16),
-    col(p.B),Z3,O3,[0,s*Math.PI/2,0],PANEL);
+   // Bank the cross sections around the span without moving the hinge line.
+   const bank=s*31*ZD,c=Math.cos(bank),b=Math.sin(bank);
+   const blade=(gg,rows)=>gg.add(loftP(rows.map(([x,y,z,r])=>
+    [x,-s*z*c+y*b,s*z*b+y*c,r*1.32,.037+r*.19,2.4]),16),
+    col(p.B),Z3,O3,[0,s*Math.PI/2,bank],PANEL);
    const f=R0(kid(root,M(gg=>{
     rdk(gg,RNV,Z3,.26,.15);
     rs(gg,RJT,[s*.034,-.014,-.02],[.201,.164,.372],{e:2.5});
-    rgl(gg,p.C,[s*.251,-.022,-.089],[.248,.032,.051],[0,s*.37,-s*.36]);
+    rgl(gg,p.C,[s*.251,-.058,.003],[.259,.038,.046],[.5,s*.37,-s*.36]);
     blade(gg,[[-.045,0,0,.18],[.04,-.015,0,.237],[.22,-.087,-.08,.227],[.415,-.157,-.164,.19],[.475,-.173,-.19,.148]])
    }),[s*.386,-.236,.314],[0,s*28*ZD,-s*12*ZD]));
    const ou=R0(kid(f,M(gg=>blade(gg,[[-.035,.014,.012,.182],[.095,-.023,-.07,.166],[.21,-.044,-.108,.139],[.307,-.055,-.182,.072],[.35,-.054,-.235,.015]])),
