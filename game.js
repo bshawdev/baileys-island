@@ -349,7 +349,14 @@ function skinBuild(fn,bones,o){o=o||{};const g=new GB(),R=[],nb={};bones.forEach
   const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,nx=f[o0+3]+f[o1+3]+f[o2+3],ny=f[o0+4]+f[o1+4]+f[o2+4],nz=f[o0+5]+f[o1+5]+f[o2+5];if(cx*nx+cy*ny+cz*nz<0)sw(v+1,v+2)}
  const bi=new Uint8Array(nv*3),bw=new Float32Array(nv*3),eps=o.blend||.08,all=bones.map((b,i)=>i);
  for(let v=0;v<nv;v++){const r=R[ri[v]];if(r&&r[2]!=null&&nb[r[2]]!=null){bi[v*3]=nb[r[2]];bw[v*3]=1;continue}
-  const C=r&&r[3]?r[3].map(n=>nb[n]).filter(i=>i!=null):all,q=[anc[v*3],anc[v*3+1],anc[v*3+2]],best=[];
+  const q=[anc[v*3],anc[v*3+1],anc[v*3+2]];
+  // Folded tubes can supply two adjacent bones and a blend at each ring.
+  if(typeof r?.[3]==='function'){
+   const [a,b,t]=r[3](q);
+   bi[v*3]=nb[a];bi[v*3+1]=nb[b];bw[v*3]=1-t;bw[v*3+1]=t;
+   continue
+  }
+  const C=r&&r[3]?r[3].map(n=>nb[n]).filter(i=>i!=null):all,best=[];
   for(const i of C){const d=skSeg(q,bones[i].a,bones[i].b);best.push([d,i])}best.sort((x,y)=>x[0]-y[0]);let s=0;
   for(let k=0;k<3&&k<best.length;k++){const w=1/((best[k][0]+eps)*(best[k][0]+eps));bi[v*3+k]=best[k][1];bw[v*3+k]=w;s+=w}
   for(let k=0;k<3;k++){bw[v*3+k]/=s||1;if(bw[v*3+k]<.01)bw[v*3+k]=0}}
@@ -4599,11 +4606,23 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[.48
     for(let j=-1;j<=1;j++)ze(t,HF,[j*.075,y+(front?-.068:.019),.14],[.102,.135,.16]);
    });
   }
-  g.bones=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
-  // Start on the torso bone, clear of the returning tip, so the
-  // curl cannot pull the buried end out of the rump during a bound.
+  // Blend along the spiral, never across the gap between its tip and root.
   const pts=[[0,-.028,-.198],[0,.044,-.287]];
   for(let i=0;i<=20;i++)pts.push(curl(i/20));
+  const chain=['body',...L.tail.segs.map((_,i)=>'tail'+i)];
+  // Project the ring centre onto the rest curve. Each bone spans four
+  // intervals, with a smooth handoff centred on the joint.
+  g.bones=([,y,z])=>{
+   let best=Infinity,u=0;
+   for(let i=0;i<pts.length-1;i++){
+    const a=pts[i],b=pts[i+1],dy=b[1]-a[1],dz=b[2]-a[2];
+    const f=Math.max(0,Math.min(1,((y-a[1])*dy+(z-a[2])*dz)/(dy*dy+dz*dz)));
+    const d=(y-a[1]-f*dy)**2+(z-a[2]-f*dz)**2;
+    if(d<best){best=d;u=(i+f)/4}
+   }
+   const j=Math.min(chain.length-2,Math.floor(u)),t=Math.min(1,u-j);
+   return [chain[j],chain[j+1],t*t*(3-2*t)]
+  };
   ztube(g,col(C),pts,pts.map((_,i)=>i===pts.length-1?.078:.067),{seg:12,sub:2,cap:[1,1]});
  };
  return{T,L}}
