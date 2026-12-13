@@ -2876,7 +2876,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
  // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground41';
+ groundMat.customProgramCacheKey=()=>'ground45';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   // Keep blended slope vertices out of the road and pavement atlas slots.
@@ -2885,19 +2885,23 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec2 crater=vWp.xz-vec2(-620.,620.);
    bool volcano=dot(crater,crater)<14884. && vWp.y>-.5;
    float t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);`).replace('vec4 raw=atl',`
-   float beach=step(vCol.g,vCol.r)*step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
-   tl=mix(tl,vec2(3.,4.),beach>.5?1.:0.);
-   vec4 raw=atl`).replace('float em=vGlow',`
-   if(beach>.5){
+   // Fade out the second grass layer before reusing its atlas read
+   // for sand. The warm vertex tint distinguishes coasts from ponds.
+   float coast=t==7.?smoothstep(.09,.16,vCol.r)*(1.-smoothstep(2.6,3.6,vWp.y)):0.;
+   float beach=0.;
+   vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;').replace('float em=vGlow',`
+   if(t==7.)base*=mix(vec3(.84,.94,1.12),vec3(1.),uNight);
+   if(coast>=1.){
     float phase=vWp.z*3.6+vWp.x*.7+1.1*sin(vWp.x*1.08)+mn*5.;
     if(max(abs(vWp.x),abs(vWp.z))>500.)phase+=3.*sin(vWp.z*.52+vWp.x*.3)+mn*9.;
     float wave=sin(phase);
     float ridge=smoothstep(.47,.99,wave);
-    float pebble=smoothstep(-.035,.065,tx.b-tx.r);
-    vec3 sand=vCol*(.71+.29*tx.r+.076*wave+.105*ridge);
-    base=mix(sand,tx.rgb,pebble*.91);
+    float pebble=smoothstep(-.035,.065,r2.b-r2.r);
+    vec3 sand=vec3(1.,.48,.245)*(.71+.29*r2.r+.076*wave+.105*ridge);
+    float drift=(r2.r-.46)*.26+(raw.g-.6)*.19;
+    beach=smoothstep(.16,.54,vCol.r+drift)*(1.-smoothstep(1.6,2.6,vWp.y));
+    base=mix(base,mix(sand,r2.rgb,pebble*.91),beach);
    }
-   if(t==7.&&beach<=.5)base*=mix(vec3(.84,.94,1.12),vec3(1.),uNight);
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
    if(mountain||volcano){
