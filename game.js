@@ -572,9 +572,9 @@ function terrainColor(h,x,z,sl){
  if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
  if(SBART&&h>27&&dist2(x,z,...MOUNT)<116){
-  const band=Math.sin(h*.23+x*.078+Math.sin(z*.16)*.78);
+  const band=Math.sin(h*.28+x*.128+Math.sin(z*.24)*1.25+Math.cos(x*.27)*.84);
   const face=.5+.5*Math.sin(x*.25+z*.22+h*.11);
-  return mix(mix([.31,.19,.48],[.68,.42,.82],face),[.24,.63,.29],sstep(.68,.99,band))}
+  return mix(mix([.31,.19,.48],[.68,.42,.82],face),[.24,.63,.29],sstep(.47,.9,band))}
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
  const v=.95+.05*Math.sin(x*.07+z*.05)*Math.cos(z*.06-x*.03);return[c[0]*v,c[1]*v,c[2]*v]}
 function terrainVerts(pa){const nv=pa.nv,G=pa.g,d=new Float32Array(nv*nv*FL);
@@ -870,11 +870,12 @@ const COWS=[];
  building(gx+6,gz-9,14,7,5,0xf2d06b,gy,T.plaster);
  W.add(CYL7,col(0x6b7078),[gx-12,gy+5,gz+11],[.25,10,.25]);W.add(RB(4,2.6,.5,.2),col(0xffffff),[gx-12,gy+10,gz+11]);W.add(BOX,col(0xd62828,.4),[gx-12,gy+10,gz+11.27],[3.4,1.9,.04]);ungrp();
 })();
+const shrubLeaf=sphP(6,3);
 function floweringShrub(g,id){
  const bush=id<7,petal=id===5||id===7?0xfffaf5:id===9?0xffcd38:0xff509c;
  for(let i=0;i<6;i++){
   const a=i*2.4,x=Math.cos(a)*.58,z=Math.sin(a)*.58,y=bush?.72+.22*Math.sin(i):.19;
-  g.add(SPHL,col(0),[x,y*.7,z],bush?[.68,.62,.69]:[.41,.15,.3],[0,a,.2],{f:leafShade([.22,.69,.32],i%3)});
+  g.add(shrubLeaf,col(0),[x,y*.7,z],bush?[.68,.62,.69]:[.41,.15,.3],[0,a,.2],{f:leafShade([.22,.69,.32],i%3)});
   const h=bush?y*.7+.56:.63+.14*Math.sin(a);
   if(!bush)g.add(CYL7,col(0x529648),[x,h/2,z],[.035,h,.035]);
   for(let j=0;j<5;j++){
@@ -2581,10 +2582,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    tl=mix(tl,vec2(4.,0.),beach>.5?1.:0.);
    vec4 raw=atl`).replace('float em=vGlow',`
    if(beach>0.){
-    float wave=sin(vWp.z*4.+vWp.x*.76+1.7*sin(vWp.x*1.18));
-    base*=1.+beach*.18*wave;
+    float wave=sin(vWp.z*4.+vWp.x*.76+1.7*sin(vWp.x*1.18)+mn*6.);
+    base*=1.+beach*.115*wave;
    }
-   float em=vGlow`).replace('totalEmissiveRadiance+=base*em',`
+   float em=vGlow`).replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   if(vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.){
+    vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+    normal=normalize(mix(normal,facet,.82));
+   }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*base*(.22+.42*beach);
    totalEmissiveRadiance+=base*em`);
  };
@@ -2616,13 +2622,14 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    c=mix(c,mix(vec3(.095,.09,.32),vec3(.09,.43,.51),uDay),pond);
    c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
    // Broken vertical reflections follow viewing azimuth across the ripples.
-   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.65+b.a*.39);
-   float shine=smoothstep(.78,1.,abs(lane))*(.14+smoothstep(-.07,.24,slope.y)*.86);
+   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.65+b.a*.39+pond*(p.x*.94+b.a));
+   float shine=smoothstep(.81,1.,abs(lane))*(.08+smoothstep(-.01,.24,slope.y)*.92);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
+   c+=pond*vec3(.18,.13,.32)*smoothstep(.53,.79,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*(.69-.49*shore+.24*pond);
    c+=glint*uSpecC+vec3(.14,.24,.39)*smoothstep(.13,.39,slope.y);
    float edge=dep+.68*(a.a-.5)+.36*(b.a-.5)+.09*sin(uT*1.6);
-   float foam=(1.-smoothstep(.09,.34,abs(edge-.23)))+
+   float foam=(1.-smoothstep(.13,.41,abs(edge-.27)))+
      .55*(1.-smoothstep(.03,.17,abs(edge-.81)))*smoothstep(.38,.65,b.a);
    foam=clamp(foam,0.,1.)*(1.-pond);
    c=mix(c,vec3(.92,.99,1.),foam);
@@ -2630,19 +2637,50 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   vec3 o=mix(r.rgb,uFog,fogf(vd));gl_FragColor=linearToOutputTexel(vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a));}`});
  const waterO=new TH.Mesh(new TH.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),waterMat);waterO.renderOrder=2;waterO.frustumCulled=false;worldG.add(waterO);
  // ---- sky dome (the game's sky shader: sun, moon, stars) ----
- const SU={uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uSunD:{value:new TH.Vector3()},uMoonD:{value:new TH.Vector3()},uNight:{value:0},uSet:{value:0}};
+ // One small, repeating cloud bank. Paint the lit edges once at load time.
+ const cloudStrip=document.createElement('canvas');
+ cloudStrip.width=512;cloudStrip.height=128;
+ const brushSky=cloudStrip.getContext('2d');
+ for(const [cx,cy,size] of [[73,81,1],[194,96,.64],[302,68,.9],[439,90,1.12]]){
+  for(const [ox,oy,r] of [[-37,1,14],[27,-5,19],[4,-14,23],[-18,-7,19],[44,3,11],[10,2,16],[-6,5,12]]){
+   const x=cx+ox*size,y=cy+oy*size,w=r*size;
+   const grad=brushSky.createRadialGradient(x+3,y+w*.55,1,x,y,w*1.55);
+   grad.addColorStop(0,'#402184');grad.addColorStop(.56,'#7132c6');
+   grad.addColorStop(.83,'#b55de6');grad.addColorStop(1,'#f5a4ff');
+   brushSky.fillStyle=grad;brushSky.beginPath();brushSky.ellipse(x,y,w*1.4,w*.84,0,0,7);brushSky.fill()
+  }
+  const base=brushSky.createLinearGradient(0,cy-7*size,0,cy+13*size);
+  base.addColorStop(0,'#6531ad00');base.addColorStop(1,'#482092');
+  brushSky.fillStyle=base;brushSky.beginPath();brushSky.ellipse(cx,cy+4*size,59*size,10*size,0,0,7);brushSky.fill()
+ }
+ const bank=new TH.CanvasTexture(cloudStrip);bank.wrapS=TH.RepeatWrapping;
+ bank.generateMipmaps=false;bank.minFilter=TH.LinearFilter;
+ const SU={uBank:{value:bank},uCloud:{value:0},uDrift:{value:0},uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uSunD:{value:new TH.Vector3()},uMoonD:{value:new TH.Vector3()},uNight:{value:0},uSet:{value:0}};
  const skyMat=new TH.ShaderMaterial({uniforms:SU,side:TH.BackSide,depthWrite:false,fog:false,
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`varying vec3 vD;uniform vec3 uTop,uHor,uSunD,uMoonD;uniform float uNight,uSet;
+  fragmentShader:`varying vec3 vD;uniform vec3 uTop,uHor,uSunD,uMoonD;uniform float uNight,uSet,uCloud,uDrift;uniform sampler2D uBank;
   float hs(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0048,.0016,q)+exp(-q*q/.00016)*.32);}
 
   void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uHor,uTop,smoothstep(0.,.55,y));c=mix(c,uHor*.85,smoothstep(0.,-.25,y));
   float s=max(dot(d,uSunD),0.);c+=vec3(1.,.5,.22)*pow(s,5.)*.5*uSet;c+=vec3(1.,.95,.85)*(pow(s,300.)*1.1+smoothstep(.9992,.9995,s)*3.)*(1.-uNight*.95);
-  float m=max(dot(d,uMoonD),0.);c+=vec3(.92,.94,1.)*(smoothstep(.9989,.9992,m)*1.3+pow(m,60.)*.1)*uNight;
-  float st=step(.9963,hs(floor(d*240.)))*smoothstep(.02,.25,y)*uNight;c+=vec3(st)*(.3+.3*hs(floor(d*240.)+1.));
+  vec3 dusk=mix(vec3(.39,.14,.71),vec3(.045,.039,.205),smoothstep(-.06,.48,y));
+  c=mix(c,dusk,uCloud);
+  vec3 grid=d*155.;
+  float star=hs(floor(grid)),radius=length(fract(grid)-.5);
+  c+=vec3(.78,.83,1.)*step(.992,star)*(1.-smoothstep(.12,.53,radius))*smoothstep(.01,.25,y)*uNight;
+  if(uCloud>0.&&y>0.&&y<.51){
+   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/.51));
+   c=mix(c,cloud.rgb,cloud.a*uCloud*smoothstep(0.,.08,y));
+  }
+  float q=length(d-uMoonD);
+  c+=vec3(.38,.32,.64)*exp(-q*q*37.)*uNight;
+  vec3 lunar=(d-uMoonD)*88.;
+  float maria=.5+.24*sin(lunar.x+cos(lunar.z*2.))+.22*cos(lunar.z+sin(lunar.y*2.))+.1*sin(lunar.x*4.+lunar.z*3.);
+  vec3 moon=mix(vec3(.71,.68,1.),vec3(1.,.98,1.),smoothstep(.08,.6,maria)+.23*smoothstep(.06,.08,q));
+  c=mix(c,moon,(1.-smoothstep(.078,.081,q))*uNight);
   c+=(ors(d,vec3(0.51358,0.49332,-0.70205),vec3(1.0,0.62,0.38)*0.832)+ors(d,vec3(0.70988,0.24182,-0.66151),vec3(0.74,0.84,1.0)*0.880)+ors(d,vec3(0.61708,0.47824,-0.62489),vec3(0.82,0.88,1.0)*0.650)+ors(d,vec3(0.60952,0.21764,-0.76231),vec3(0.82,0.88,1.0)*0.587)+ors(d,vec3(0.60678,0.34713,-0.71506),vec3(0.82,0.88,1.0)*0.631)+ors(d,vec3(0.61876,0.35928,-0.69860),vec3(0.84,0.9,1.0)*0.643)+ors(d,vec3(0.62856,0.37383,-0.68203),vec3(0.84,0.9,1.0)*0.561))*uNight*smoothstep(.0,.12,y);
-  gl_FragColor=vec4(pow(c,vec3(2.2)),1.);}`});
+  gl_FragColor=linearToOutputTexel(vec4(pow(max(c,vec3(0.)),vec3(2.2)),1.));}`});
  const skyO=new TH.Mesh(new TH.SphereGeometry(1,32,16),skyMat);skyO.frustumCulled=false;skyO.renderOrder=-1;scene.add(skyO);
  const envScene=new TH.Scene(),envSky=new TH.Mesh(new TH.SphereGeometry(1,32,16),skyMat),envGnd=new TH.Mesh(new TH.CircleGeometry(6,32).rotateX(-Math.PI/2),new TH.MeshBasicMaterial({color:0x2c5a4c}));
  envSky.frustumCulled=false;envGnd.position.y=-.3;const envVeil=new TH.Mesh(new TH.SphereGeometry(.8,24,12),new TH.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38,side:TH.BackSide,depthWrite:false}));envVeil.renderOrder=1;envScene.add(envSky,envGnd,envVeil);const PMG=new TH.PMREMGenerator(renderer),roomEnv=scene.environment;let envRT=null,envKey='',envCD=0;
@@ -2666,9 +2704,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    for(let i=0;i<nb;i++){
     const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.38+.19*Math.sin(i*4)**2:.71;
     const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
-    const root=[.035,.22,.14],mid=[.21,.66,.26],tip=[.85,1,.39],r=i?.44:.09;
+    const root=[.035,.22,.14],mid=[.21,.66,.26],tip=[.85,1,.39],r=i?.38:.09;
     const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.42,.81,.23]);
-    const E=point(r,-.035,1,tip),F=point(r,.035,1,tip);
+    const E=point(r,-.042,1,tip),F=point(r,.042,1,tip);
     for(const v of [A,B,C,B,D,C,C,D,E,D,F,E])P3(...v)}
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
@@ -2684,12 +2722,14 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const gU={uT:{value:0}},mat=new TH.MeshStandardMaterial({vertexColors:true,side:TH.DoubleSide,roughness:SBART?1:.92,metalness:0,envMapIntensity:.3});
   mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.18;');TOON(sh)};
   mat.customProgramCacheKey=()=>SBART?'bush20':'grass1';
-  const SP=SBART?(S.gfx==='low'?3.2:MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,NC=Math.ceil(RG*2/SP),N=NC*NC,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
+  const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
-  const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9;
+  const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
   const hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
   return{update(){gU.uT.value=time;const far=SPACE.on||state==='title'||eye[1]>H(eye[0],eye[2])+70;IM.visible=IMF.visible=!far;if(far)return;
-   const cx=P.x+Math.sin(P.yaw)*RG*.35,cz=P.z+Math.cos(P.yaw)*RG*.35;if(Math.hypot(cx-lx,cz-lz)<3.5)return;lx=cx;lz=cz;
+   const cx=P.x+Math.sin(P.yaw)*RG*.35,cz=P.z+Math.cos(P.yaw)*RG*.35;const SP=S.gfx==='low'?3.2:spacing,NC=Math.ceil(RG*2/SP);
+   if(SP===lastSpacing&&Math.hypot(cx-lx,cz-lz)<3.5)return;
+   lx=cx;lz=cz;lastSpacing=SP;
    let n=0,nf=0;const gx0=Math.floor((cx-RG)/SP),gz0=Math.floor((cz-RG)/SP);
    for(let i=0;i<NC;i++)for(let j=0;j<NC;j++){const gx=gx0+i,gz=gz0+j,x=(gx+hs(gx,gz))*SP,z=(gz+hs(gz,gx))*SP,dd=Math.hypot(x-cx,z-cz);if(dd>RG)continue;if(!ok(x,z))continue;
     const s=(.58+hs(gx*3,gz*7)*.61)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,H(x,z)-.03,z);sc.set(s,s*(.8+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);if(hs(gx*11,gz*13)<(SBART?.09:.07)&&nf<IMF.instanceMatrix.count)IMF.setMatrixAt(nf++,m4t);else IM.setMatrixAt(n++,m4t)}
@@ -2837,6 +2877,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   // sky
   skyO.visible=!UW;skyO.position.copy(camera.position);skyO.scale.setScalar(camera.far*.9);SU.uTop.value.fromArray(ENV.top);SU.uHor.value.fromArray(ENV.hor);SU.uSunD.value.fromArray(ENV.sunD);SU.uMoonD.value.fromArray(ENV.moonD);
   heroL.position.set(PLIGHT[0],PLIGHT[1],PLIGHT[2]);heroL.intensity=PLIGHT[3]*(SBART?22:38);heroL.visible=PLIGHT[3]>.01;
+  SU.uCloud.value=SPACE.on?0:ENV.night;
+  SU.uDrift.value=time*.0015;
   SU.uNight.value=SPACE.on?1:ENV.night;SU.uSet.value=ENV.set;WU.uTop.value.fromArray(ENV.top);WU.uHor.value.fromArray(ENV.hor);updEnv(1/60);if(GRS)GRS.update();if(NEON)NEON.update();if(SET)SET.update();TFXR.update();
   // world
   worldG.visible=!SPACE.on;if(!SPACE.on){
