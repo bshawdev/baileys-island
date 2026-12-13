@@ -538,15 +538,17 @@ const LEVELS=[0,700,1000,1300,1600,1900,2200,2500,2800,3100,3500,4000];
 const SEA=-12,WORLD=980,GROUND=5,WALK=5.3,ROADY=5.08;
 // Shallow benches in the height field itself. Intermittent arcs keep
 // the strata from forming closed rings. Physics and drawing share H().
+const shelfLevel=(angle,row)=>43+27*row+2.8*Math.sin(angle*3+row*1.8);
 function mountainShelf(x,z,h){
  if(!SBART||h<28||h>139)return h;
  const dx=x-MOUNT[0],dz=z-MOUNT[1],r=Math.hypot(dx,dz);
  if(r<25||r>102)return h;
  const angle=Math.atan2(dz,dx),row=Math.round((h-43)/27);
- const ledge=43+27*row+2.8*Math.sin(angle*3+row*1.8);
+ const ledge=shelfLevel(angle,row);
  const delta=h-ledge;
  const arc=sstep(-.66,.22,Math.cos(angle*5+row*2.4));
- const strength=arc*(1-sstep(5.5,12,Math.abs(delta)));
+ const stadiumClearance=Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66);
+ const strength=sstep(5,18,stadiumClearance)*arc*(1-sstep(5.5,12,Math.abs(delta)));
  return h-delta*strength*.79
 }
 function mainH(x,z){
@@ -558,7 +560,9 @@ function mainH(x,z){
  const town=(1-sstep(100,125,Math.abs(x)))*(1-sstep(100,125,Math.abs(z)));h+=(GROUND-h)*town;
  const rw=(1-sstep(108,126,Math.abs(x)))*(1-sstep(14,26,Math.abs(z-170)));h+=(GROUND-h)*rw;
  h+=6*Math.exp(-((x-172)**2)/(2*9*9))*Math.exp(-(z*z)/(2*15*15));
- h=h*land+SEA*(1-land);h+=150*gauss(x,z,MOUNT[0],MOUNT[1],52)*(1-town);h=mountainShelf(x,z,h);{const q=Math.pow(((x-STAD[0])/44)**4+((z-STAD[1])/66)**4,.25),f=1-sstep(1,1.28,q);if(f>0)h+=(GROUND-h)*f}
+ h=h*land+SEA*(1-land);h+=150*gauss(x,z,MOUNT[0],MOUNT[1],52)*(1-town);
+ h=mountainShelf(x,z,h);
+ {const q=Math.pow(((x-STAD[0])/44)**4+((z-STAD[1])/66)**4,.25),f=1-sstep(1,1.28,q);if(f>0)h+=(GROUND-h)*f}
  // zoo peninsula + land bridge to it
  const zr=Math.hypot(x-ZC[0],z-ZC[1]),zf=1-sstep(112,146,zr);
  const t=clamp(((x-150)*.7071-(z+150)*.7071)/260,0,1),bx=150+t*183.8,bz=-150-t*183.8,bd=Math.hypot(x-bx,z-bz),bf=(1-sstep(16,30,bd))*sstep(0,.05,t);
@@ -585,7 +589,7 @@ function H(x,z){for(const pa of PATCHES){const gx=(x-pa.x0)/pa.cell,gz=(z-pa.z0)
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
 function pondDistance(x,z){
- return Math.min(dist2(x,z,-562,-446)-9,dist2(x,z,-154,682)-10,dist2(x,z,...LAKE)-52)
+ return Math.min(dist2(x,z,-562,-446)-9,dist2(x,z,-154,682)-10,dist2(x,z,...LAKE)-69)
 }
 function terrainColor(h,x,z,sl){
  const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.31,.555,.155]:[.46,.68,.32],dark=SBART?[.205,.42,.105]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
@@ -802,7 +806,7 @@ for(let i=0;i<crag.p.length;i+=9){
 // Low shrubs on the broadest shelf tops. Keep the world seed intact.
 if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
  const a=(i*2*Math.PI-row*2.4)/5,dx=Math.cos(a),dz=Math.sin(a);
- const level=43+27*row+2.8*Math.sin(a*3+row*1.8);
+ const level=shelfLevel(a,row);
  let lo=25,hi=102;
  for(let k=0;k<8;k++){
   const r=(lo+hi)*.5;
@@ -2430,7 +2434,8 @@ function envUpdate(dt){const m=S.tmode||'cycle';
  const fade=sstep(0,.12,Math.abs(sd[1]));ENV.sunC=(sd[1]>0?mixv([.86,.47,.24],[.80,.74,.62],sstep(.05,.45,sd[1])):SBART?[.42,.34,.78]:[.3,.37,.55]).map(v=>v*fade);
  ENV.ambS=mixv(SBART?SF.nAmb:[.2,.26,.44],[.49,.56,.66],day).map((v,i)=>v+[.09,.03,0][i]*set);ENV.ambG=mixv(SBART?[.16,.10,.26]:[.1,.11,.18],[.385,.36,.344],day);
  ENV.top=mixv(SBART?SF.nTop:[.025,.05,.13],SBART?[.08,.30,.92]:[.30,.58,.90],day);ENV.hor=mixv(mixv(SBART?SF.nHor:[.09,.12,.24],SBART?[.60,.80,.98]:[.76,.86,.94],day),[.98,.6,.42],set*.75);ENV.fog=ENV.hor;
- if(SBART&&R3)clouds.vis=false;ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
+ if(SBART&&R3)clouds.vis=false; // Painted on the sky dome in both lighting states.
+ ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
  ENV.spec=sd[1]>0?mixv([1,.6,.3],[1,1,1],sstep(.05,.4,sd[1])):[.45,.5,.65];postEnv()}
 // --- height map for the water (shallows + shore foam) ---
 const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=H(-1000+(i+.5)/N*2000,-1000+(j+.5)/N*2000),v=clamp(Math.round((h+12)/32*255),0,255),o=(j*N+i)*4;d[o]=v;
@@ -2726,7 +2731,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
  // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground38';
+ groundMat.customProgramCacheKey=()=>'ground41';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   // Keep blended slope vertices out of the road and pavement atlas slots.
@@ -2781,7 +2786,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    // Two scrolling normals, with their alpha noise reused for breakers.
    vec4 a=texture2D(uNm,p*.024+vec2(.011,.007)*uT);
    // Stretch the existing fine noise into short ripples on still water.
-   vec4 b=texture2D(uNm,p*mix(vec2(.066),vec2(.11,.46),pond)-vec2(.009,.017)*uT);
+   vec4 b=texture2D(uNm,p*mix(vec2(.066),vec2(.104,.32),pond)-vec2(.009,.017)*uT);
    vec2 slope=(a.xy-.5)*1.25+(b.xy-.5)*.78;
    if(uLow<.5)slope+=(texture2D(uNm,p*.006+uT*.002).xy-.5)*1.4;
    vec3 n=normalize(vec3(-slope.x,1.+pond*1.7,-slope.y));
@@ -2797,7 +2802,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.65+b.a*.39+pond*(p.x*.94+b.a));
    float shine=smoothstep(.81,1.,abs(lane))*(.08+smoothstep(-.01,.24,slope.y)*.92);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
-   c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.54,.81,b.a);
+   c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.57,.82,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*mix(.69-.49*shore,.62,pond);
    float crest=smoothstep(.13,.39,slope.y);
    c+=glint*uSpecC*(1.-.45*pond)+vec3(.14,.24,.39)*crest*(1.-.83*pond);
