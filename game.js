@@ -3970,7 +3970,7 @@ function lionMane(g,[dark,light]){
  // Scale just the mane around its centre, behind the rigid golden face.
  const scale=.85*.95;
  for(let v=start;v<g.a.length;v+=FL){
-  g.a[v]*=scale;g.a[v+1]*=scale;g.a[v+2]=g.a[v+2]*scale-.093;
+  g.a[v]*=scale;g.a[v+1]=g.a[v+1]*scale+.022;g.a[v+2]=g.a[v+2]*scale-.093;
  }
 }
 // Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
@@ -4008,8 +4008,8 @@ ZSP.elephant={b:[1.52,1.66,2.42],c:0x838BAB,hs:1.308,ho:{e:2.16,m:18,n:24},noSmi
     const arc=[-1.26,-.84,-.42,0,.42,.84,1.26].map(a=>[r*Math.sin(a),y,z+r*Math.cos(a)]);
     ztube(t,col(ZCYN,1),arc,[.025,.038,.04,.04,.04,.038,.025],{seg:8,sub:2,side:[0,1,0]})})}},
  post:(T,L,q)=>{T.skinCovers.neck=T.skinCovers.trunk=1; // ears pivot on their front edge and fan out; four-segment curled trunk
-  L.ears=[1,-1].map(s=>({p:[s*.78,.062,-.174],r:[0,0,0]}));
-  const earW=1.09*1.09,earH=1.14*1.09;
+  L.ears=[1,-1].map(s=>({p:[s*.78,.118,-.156],r:[0,0,0]}));
+  const earW=1.09*1.10,earH=1.14*1.08;
   const rim=[[-.48,-.74],[-.31,-.78],[.08,-.66],[.4,-.43],[.58,-.15],[.63,.07],[.52,.37],[.34,.63],[.15,.75],[-.08,.74],[-.39,.61],[-.48,.44],[-.44,.13],[-.46,-.2],[-.55,-.55]].flatMap((p,i,a)=>{
    const next=a[(i+1)%a.length];
    return [.25,.75].map(t=>p.map((v,j)=>(v+(next[j]-v)*t)*(j?earH:earW)))});
@@ -4044,18 +4044,18 @@ function giraffeSpot(g,section,angle,z,r,seed,rot=Z3){
  g.add({p,n},col(0xB8692B),Z3,O3,rot)
 }
 ZSP.giraffe={
- noToes:1,noSmile:true,exactSize:true,b:[1.105,1.135,1.79],bo:{e:2.25},c:0xFFCF52,hd:[.737,.70,.85],mz:[.522,.394,.72,0xFFE7B2],
+ noToes:1,noSmile:true,exactSize:true,b:[1.115,1.155,1.84],bo:{e:2.25,tb:1.075},c:0xFFCF52,hd:[.737,.70,.85],mz:[.522,.394,.72,0xFFE7B2],
  ul:[.345,.70,.36],ll:[.285,.60,.30],pw:[.37,.21,.39,0x49271F],
  ear:[.242,.43,.17],earIn:[.177,.317,.133,0xC76634],earP:[.244,.163,-.164],earOut:70,
  eye:[.128,.15,.148],eyeX:.325,eyeP:[0,.078,.20],jaw:[.24,.075,.19,0xFFE7B2],jawP:[0,-.212,.28],
  tail:[[.117,.61],[.10,.57]],tr0:[-33,-38],tuft:[.31,.28,.47,0x49271F],
  xb:(g,q)=>{
   // Match the painted spots to the barrel's superellipse.
-  const [W,H,L]=q.b,section=z=>[...zbeanS(W,H,2*z/L),0,0,2/q.bo.e];
+  const [W,H,L]=q.b,section=z=>[...zbeanS(W,H,2*z/L,q.bo),0,0,2/q.bo.e];
   for(const s of [-1,1]){
    for(let row=0;row<=1;row++)for(let i=0;i<3;i++){
     const z=(i-(row?1:.74))*.37+.018*Math.sin(i+row);
-    giraffeSpot(g,section,(s<0?Math.PI:0)+s*row*.84+.075*Math.cos(i*4+row),z,.156+.012*Math.sin(i+row),i+row*5)
+    giraffeSpot(g,section,(s<0?Math.PI:0)+s*row*.84+.075*Math.cos(i*4+row),z,.172+.012*Math.sin(i+row),i+row*5)
    }
    zq(g,ZCYN,[s*(section(-.34)[0]-.002),.115,-.34],[.063,.14,.38],.4,0,1)
   }
@@ -4084,7 +4084,7 @@ ZSP.giraffe={
    const hock=Math.exp(-(((y-k)/.3)**2));
    // Keep the hock behind the hoof, with a shorter bend on the zebra.
    const reach=Math.max(0,y)/bottom;
-   const bend=zebra ? .143*hock+.083*reach : .139*hock+.134*reach;
+   const bend=zebra ? .155*hock+.072*reach : .139*hock+.134*reach;
    const sweep=hind ? -bend : 0;
    return [y,-hp[0]*Math.max(0,-y)*.92,sweep+(hoof ? .021 : 0),r*scale,r*scale*1.09,hoof?2.45:2]
   });
