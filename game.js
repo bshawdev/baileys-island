@@ -657,17 +657,23 @@ const TAPER=cylP(.55,1,6);
 const LEAFT=T.leaf*2;
 function leafShade(base,k){return(x,y,z)=>{const t=clamp(.62+y*.32+.06*Math.sin(x*9+z*7),.3,1.12);return[base[0]*t*(1+k*.04),base[1]*t,base[2]*t*.95,LEAFT]}}
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
- if(kind===0){g.add(TAPER,bark,[x,y+1.4*s,z],[.22*s,2.8*s,.22*s],0,bk);const n=3;for(let i=0;i<n;i++){const t=i/n,r=(1.95-t*1.5)*s,h=(2.1-t*.6)*s,yy=y+(1.7+t*4.8)*s;
-   g.add(SKIRT[(i+((hv*3)|0))%3],col(0),[x,yy,z],[r,h,r],[0,hv*6+i,0],{f:leafShade(G.map(v=>v*.85),i)})}g.add(CONE7,col(0),[x,y+6.6*s,z],[.3*s,1*s,.3*s],0,{f:leafShade(G,0)});return}
+ if(kind===0){g.add(TAPER,bark,[x,y+1.4*s,z],[.22*s,2.8*s,.22*s],0,bk);const n=4;for(let i=0;i<n;i++){const t=i/n,r=(2.12-t*1.72)*s,h=(2.65-t*.55)*s,yy=y+(2.14+t*5)*s;
+   g.add(SKIRT[(i+((hv*3)|0))%3],col(0),[x,yy,z],[r,h,r],[0,hv*6+i,0],{f:leafShade([.26+t*.23,.68+t*.24,.39],i)})}g.add(CONE7,col(0),[x,y+6.6*s,z],[.3*s,1*s,.3*s],0,{f:leafShade(G,0)});return}
  if(kind===4){let px=x,py=y,pz=z;const lean=.35+hv*.3,dir=hv*6.283,sx=Math.sin(dir),sz=Math.cos(dir);for(let i=0;i<4;i++){const t=i/4,dx=sx*lean*t*t*1.4*s,dz=sz*lean*t*t*1.4*s;
-    g.add(TAPER,col(0x8a6a4a),[x+dx,y+(.8+i*1.55)*s,z+dz],[.19*s*(1-t*.3),1.62*s,.19*s*(1-t*.3)],[sz*lean*t*.6,0,-sx*lean*t*.6],bk);px=x+dx;py=y+(.8+i*1.55)*s;pz=z+dz}
-  const top=[px,py+.7*s,pz];for(let k=0;k<2;k++)g.add(OCT,col(0x5a4020),[top[0]+Math.cos(k*2.1)*.22*s,top[1]-.25*s,top[2]+Math.sin(k*2.1)*.22*s],[.16*s,.16*s,.16*s]);
-  const fr=loftP([0,.35,.7,1].map(t=>[t*3.1,0,-t*t*1.3,.34*(1-t*.75)+.02,.02,2]),4,false);
-  for(let k=0;k<6;k++)g.add(fr,col(0),top,[s,s,s],[-.35-(k%2)*.25,k/6*6.283+hv,0],{f:leafShade([.3,.55,.22],k)});return}
+    g.add(TAPER,col(0x8a6a4a),[x+dx,y+(.8+i*1.55)*s,z+dz],[.35*s*(1-t*.4),1.68*s,.35*s*(1-t*.4)],[sz*lean*t*.6,0,-sx*lean*t*.6],bk);px=x+dx;py=y+(.8+i*1.55)*s;pz=z+dz}
+  const top=[px,py+.7*s,pz];for(let k=0;k<3;k++)g.add(SPHL,col(0xa45622),[top[0]+Math.cos(k*2.1)*.43*s,top[1]-.32*s,top[2]+Math.sin(k*2.1)*.43*s],[.34*s,.37*s,.34*s]);
+  const fr=loftP([0,.35,.7,1].map(t=>[t*3.1,0,1.8*t-3*t*t,.16+.55*Math.sin(t*3.14),.09,2]),4,false);
+  for(let k=0;k<6;k++)g.add(fr,col(0),top,[s,s,s],[-.35-(k%2)*.25,k/6*6.283+hv,0],{f:leafShade([.32,.81,.35],k)});return}
  // broadleaf: tapered trunk, two limbs, a lumpy crown of 2-3 shaded clusters
  const h=(kind===3?3.6:3.0)*s;g.add(TAPER,bark,[x,y+h/2,z],[.3*s,h,.3*s],0,bk);
  for(const a of [hv*6]){g.add(CYL7,bark,[x+Math.sin(a)*.5*s,y+h*.85,z+Math.cos(a)*.5*s],[.1*s,1.3*s,.1*s],[Math.cos(a)*.7,0,-Math.sin(a)*.7],bk)}
- if(SBART){const cy=y+h+1.5*s,PF=[[0,.25,0,1.4],[1.05,-.2,.35,1.05],[-1,-.15,-.4,1.1],[.2,-.25,-1.05,1],[-.3,.85,.3,1]];PF.forEach((f,k)=>g.add(SPHL,col(0),[x+f[0]*s,cy+f[1]*s,z+f[2]*s],[f[3]*s,f[3]*s*.9,f[3]*s],[0,hv*6+k,0],{f:leafShade(k===4?G.map(v=>v*1.1):G,k)}));return}
+ if(SBART){
+  g.add(CYL7,col(0x42faff,1),[x,y+1.43*s,z],[.29*s,.105*s,.29*s]);
+  for(let i=0;i<10;i++){
+   const a=i*2.4,r=i<6?1.27:i<9?.75:0,dy=i<6?.64:i<9?1.76:2.42;
+   g.add(SPHL,col(0),[x+r*Math.cos(a)*s,y+h+(dy+.18*Math.sin(i))*s,z+r*Math.sin(a)*s],
+    [1.12*s,.98*s,1.09*s],[0,a,.21],{f:leafShade([.22+dy*.1,.66+dy*.09,.24],i%3)})}
+  return}
  const C=CROWN[(hv*4)|0],cy=y+h+1.5*s;g.add(C,col(0),[x,cy,z],[2.1*s,1.75*s,2.1*s],[0,hv*6,0],{f:leafShade(G,0)});
  if(hv>.5)g.add(CROWN[((hv*4)|0+1)%4],col(0),[x+Math.sin(hv*9)*1.1*s,cy-.5*s,z+Math.cos(hv*9)*1.1*s],[1.3*s,1.1*s,1.3*s],[0,hv*3,0],{f:leafShade(G.map(v=>v*.95),1)})}
 const TPINE=['t-pineTallA','t-cone','t-pineSmallA','t-pineTallA'],TROUND=['t-default','t-fat','t-simple','t-oak','t-tall'],TPALM=['t-palmTall','t-palmShort','t-palmBend'];
@@ -680,7 +686,18 @@ function treeGeo0(g,x,y,z,s,kind){const L={t:T.leaf,r:2.5},Wd={t:T.wood,r:1};
   g.add(SPHL,c,[x,y+4.1*s,z],[2.2*s,2.0*s,2.2*s],[0,R()*3,0],L);g.add(SPHL,c,[x+.9*s,y+5.0*s,z-.5*s],[1.5*s,1.4*s,1.5*s],[0,R()*3,0],L);g.add(SPHL,c,[x-.8*s,y+4.8*s,z+.6*s],[1.4*s,1.3*s,1.4*s],0,L)}
  else{g.add(CYL7,col(0x8a5a33),[x,y+1.1*s,z],[.33*s,2.2*s,.33*s],0,Wd);const c=col(R()<.5?0x3b8f46:0x47a04b);
   g.add(CONE7,c,[x,y+3.4*s,z],[2.4*s,3.0*s,2.4*s],0,L);g.add(CONE7,c,[x,y+5.0*s,z],[1.9*s,2.6*s,1.9*s],0,L);g.add(CONE7,c,[x,y+6.4*s,z],[1.3*s,2.2*s,1.3*s],0,L)}}
-function tree(x,z,s,kind){grp(x,z,1.2*s,'tree');const y=H(x,z);treeGeo(W,x,y,z,s,kind);const t={x,z,r:.7*s,top:y+7*s};trees.push(t);W.cur.tr.push(t);ungrp()}
+// Keep one destructible piece per plant. Its geometry lives in a shared batch.
+const groves=new Map();
+function plant(id,x,y,z,s,angle){
+ W.rec(W.a.length,x,z,2.6*s);
+ const key=[id,Math.floor(x/180),Math.floor(z/180)].join('/');
+ if(!groves.has(key))groves.set(key,{id,items:[]});
+ groves.get(key).items.push({piece:W.pieces[W.pieces.length-1],x,y,z,s,angle});
+}
+function tree(x,z,s,kind){grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/kenneytrees|nort/.test(location.hash)){
+ treeGeo0(NULLGB,x,y,z,s,kind);
+ plant(kind===0?0:kind===4?4:1,x,y,z,s,hsh(x,z)*6.28)
+ }else treeGeo(W,x,y,z,s,kind);const t={x,z,r:.7*s,top:y+7*s};trees.push(t);W.cur.tr.push(t);ungrp()}
 // --- town: sidewalks, buildings, park ---
 let towerTop=0;
 const BLOCKS=[];for(const bx of [-75,-25,25,75])for(const bz of [-75,-25,25,75])BLOCKS.push([bx,bz]);
@@ -836,12 +853,26 @@ const COWS=[];
  building(gx+6,gz-9,14,7,5,0xf2d06b,gy,T.plaster);
  W.add(CYL7,col(0x6b7078),[gx-12,gy+5,gz+11],[.25,10,.25]);W.add(RB(4,2.6,.5,.2),col(0xffffff),[gx-12,gy+10,gz+11]);W.add(BOX,col(0xd62828,.4),[gx-12,gy+10,gz+11.27],[3.4,1.9,.04]);ungrp();
 })();
+function floweringShrub(g,id){
+ const bush=id<7,petal=id===5||id===7?0xfffaf5:id===9?0xffcd38:0xff509c;
+ for(let i=0;i<6;i++){
+  const a=i*2.4,x=Math.cos(a)*.58,z=Math.sin(a)*.58,y=bush?.72+.22*Math.sin(i):.19;
+  g.add(SPHL,col(0),[x,y*.7,z],bush?[.68,.62,.69]:[.41,.15,.3],[0,a,.2],{f:leafShade([.22,.69,.32],i%3)});
+  const h=bush?y*.7+.56:.63+.14*Math.sin(a);
+  if(!bush)g.add(CYL7,col(0x529648),[x,h/2,z],[.035,h,.035]);
+  for(let j=0;j<5;j++){
+   const b=j*1.257;
+   g.add(OCT,col(petal,id===9?.86:.35),[x+.13*Math.cos(b),h,z+.13*Math.sin(b)],
+    id===9?[.12,.21,.12]:[.16,.085,.12],[0,-b,.32])}
+  g.add(OCT,col(0xffbc39,.7),[x,h+.06,z],[.1,.085,.1])}
+}
 // --- bushes and flowers along the roads ---
 const FLW=[0xff5d8f,0xffd166,0xffffff,0x8b5cf6,0xff8a1f];
 for(let i=0;i<340;i++){const r=ROADS[(R()*ROADS.length)|0],t=R(),x0=lerp(r[0][0],r[1][0],t),z0=lerp(r[0][1],r[1][1],t),dx=r[1][0]-r[0][0],dz=r[1][1]-r[0][1],L=Math.hypot(dx,dz)||1,side=R()<.5?-1:1,off=7+R()*12;
  const x=x0-dz/L*off*side,z=z0+dx/L*off*side,h=H(x,z);if(dist2(x,z,ZC[0],ZC[1])<140||h<2.4||h>40||inTown(x,z)||inZone(x,z,2)||Math.abs(z-170)<20&&Math.abs(x)<125)continue;
- if(R()<.55){const s=.7+R()*.7,c=col(R()<.5?0x3f8f3c:0x4f9e46);W.add(SPHL,c,[x,h+.6*s,z],[1.3*s,1*s,1.2*s],[0,R()*3,0],{t:T.leaf,r:1.5});W.add(SPHL,c,[x+.8*s,h+.5*s,z+.3],[.9*s,.8*s,.9*s],[0,R()*3,0],{t:T.leaf,r:1.5})}
- else{const fc=FLW[(R()*FLW.length)|0];W.add(CYL7,col(0x4f9e46),[x,h+.05,z],[1.2,.1,1.2],0,{t:T.leaf,r:1});for(let k=0;k<6;k++){const a=k*1.1,rr=.3+k*.12;W.add(SPHL,col(fc),[x+Math.cos(a)*rr,h+.3,z+Math.sin(a)*rr],[.22,.18,.22])}}}
+ if(R()<.55){const s=.7+R()*.7,c=col(R()<.5?0x3f8f3c:0x4f9e46);if(R3&&SBART){const a=R()*3;R();plant(5+i%2,x,h,z,s,a);continue}
+ W.add(SPHL,c,[x,h+.6*s,z],[1.3*s,1*s,1.2*s],[0,R()*3,0],{t:T.leaf,r:1.5});W.add(SPHL,c,[x+.8*s,h+.5*s,z+.3],[.9*s,.8*s,.9*s],[0,R()*3,0],{t:T.leaf,r:1.5})}
+ else{const fc=FLW[(R()*FLW.length)|0];if(R3&&SBART){plant(7+i%3,x,h,z,1,i);continue}W.add(CYL7,col(0x4f9e46),[x,h+.05,z],[1.2,.1,1.2],0,{t:T.leaf,r:1});for(let k=0;k<6;k++){const a=k*1.1,rr=.3+k*.12;W.add(SPHL,col(fc),[x+Math.cos(a)*rr,h+.3,z+Math.sin(a)*rr],[.22,.18,.22])}}}
 for(const[bx,bz]of [[25,-25]])for(let k=0;k<10;k++){const a=k/10*Math.PI*2,x=bx+Math.cos(a)*15.5,z=bz+Math.sin(a)*15.5;if(Math.abs(Math.cos(a))<.15||Math.abs(Math.sin(a))<.15)continue;W.add(SPHL,col(0x3f8f3c),[x,WALK+.7,z],[1.2,.9,1.2],0,{t:T.leaf,r:1.5})}
 
 const BEACONS={t1:[0,44],t2:[75,100],t3:[0,145],t4:[-70,185],t5:[0,360],f1:[50,25],k1:[-100,-62],m1:[75,-50],m2:[70,185],m3:[-700,120],m4:[-345,0],m5:[-205,8],m6:[100,40],m7:[25,2],m8:[-832,160],m9:[150,350],m10:[30,150],m11:[-20,185],m12:[-100,-30],m13:[0,262],m14:[-50,0],m15:[160,0],m16:[245,-245],m17:[290,250],m18:[330,215],m19:[100,185],m20:[-215,12]};
@@ -2490,6 +2521,36 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const TEXM=new Map();function texMat(t){let m=TEXM.get(t);if(m)return m;const c=TEXCANVAS.get(t);const ct=new TH.CanvasTexture(c);ct.colorSpace=TH.SRGBColorSpace;ct.anisotropy=4;c.__ct=ct;
   m=new TH.MeshStandardMaterial({map:ct,alphaTest:.5,roughness:SBART?1:.7,side:TH.DoubleSide});if(SBART){m.onBeforeCompile=TOON;m.customProgramCacheKey=()=>'tx20'}TEXM.set(t,m);return m}
  R3S={dispose(mesh){const g=GEO.get(mesh);if(g){g.dispose();GEO.delete(mesh)}},touch(mesh){const g=GEO.get(mesh);if(!g)return;g.attributes.position.data.needsUpdate=true;if(!g.__sk){g.computeBoundingSphere();g.boundingSphere.radius*=1.6;g.__sk=1}},refreshTex(){for(const[t,m]of TEXM)if(m.map)m.map.needsUpdate=true}};
+ // Spatial batches share prototypes. Repack only after a plant changes state.
+ const prototypes=new Map(),plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
+ plantMat.onBeforeCompile=sh=>{
+  compilePlant(sh);
+  sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
+ };
+ plantMat.customProgramCacheKey=()=>'grove38';
+ for(const batch of groves.values()){
+  const {id,items}=batch;
+  if(!prototypes.has(id)){
+   const g=new GB();
+   if(id<5)realTree(g,0,0,0,1,id,.4);
+   else floweringShrub(g,id);
+   prototypes.set(id,geo12(new Float32Array(g.a)))}
+  const mesh=new TH.InstancedMesh(prototypes.get(id),plantMat,items.length);
+  mesh.castShadow=mesh.receiveShadow=true;
+  worldG.add(mesh);
+  batch.refresh=()=>{
+   let n=0;
+   for(const item of items)if(item.piece.alive)mesh.setMatrixAt(n++,item.matrix);
+   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;
+  };
+  for(const item of items){
+   item.matrix=new TH.Matrix4().makeRotationY(item.angle).scale(new TH.Vector3(item.s,item.s,item.s)).setPosition(item.x,item.y,item.z);
+   let alive=true;
+   Object.defineProperty(item.piece,'alive',{get:()=>alive,set:value=>{
+    if(value!==alive){alive=value;batch.dirty=true}
+   }})}
+  batch.refresh();mesh.computeBoundingSphere()
+ }
  // ---- static world: chunks, roads, terrain ----
  function syncSet(set,mat){for(const c of set.cs){if(c.o3&&c.o3.userData.m===c.mesh)continue;if(c.o3){worldG.remove(c.o3);c.o3.geometry.dispose();c.o3=null}
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
@@ -2744,7 +2805,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   heroL.position.set(PLIGHT[0],PLIGHT[1],PLIGHT[2]);heroL.intensity=PLIGHT[3]*(SBART?22:38);heroL.visible=PLIGHT[3]>.01;
   SU.uNight.value=SPACE.on?1:ENV.night;SU.uSet.value=ENV.set;WU.uTop.value.fromArray(ENV.top);WU.uHor.value.fromArray(ENV.hor);updEnv(1/60);if(GRS)GRS.update();if(NEON)NEON.update();if(SET)SET.update();TFXR.update();
   // world
-  worldG.visible=!SPACE.on;if(!SPACE.on){syncSet(worldSet,MAT);syncSet(roadSet,MATR);syncTerrain();
+  worldG.visible=!SPACE.on;if(!SPACE.on){
+   for(const batch of groves.values())if(batch.dirty){batch.refresh();batch.dirty=false}
+   syncSet(worldSet,MAT);syncSet(roadSet,MATR);syncTerrain();
    WU.uCam.value.set(eye[0],eye[1],eye[2]);WU.uSun.value.fromArray(ENV.L);WU.uFog.value.fromArray(FOGC);WU.uFogR.value.set(FOGR[0],FOGR[1]);WU.uT.value=time;WU.uDay.value=ENV.day;WU.uLow.value=S.gfx==='low'?1:0;
    WU.uDeep.value.fromArray(ENV.deep);WU.uSkyC.value.fromArray(ENV.skyC);WU.uSpecC.value.fromArray(ENV.spec);poolO.visible=ENV.night>.05;poolMat.uniforms.uI.value=ENV.night*1.3}
   // nodes
