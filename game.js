@@ -2876,7 +2876,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
  // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground41';
+ groundMat.customProgramCacheKey=()=>'ground45';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   // Keep blended slope vertices out of the road and pavement atlas slots.
@@ -2885,19 +2885,23 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec2 crater=vWp.xz-vec2(-620.,620.);
    bool volcano=dot(crater,crater)<14884. && vWp.y>-.5;
    float t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);`).replace('vec4 raw=atl',`
-   float beach=step(vCol.g,vCol.r)*step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
-   tl=mix(tl,vec2(3.,4.),beach>.5?1.:0.);
-   vec4 raw=atl`).replace('float em=vGlow',`
-   if(beach>.5){
+   // Fade out the second grass layer before reusing its atlas read
+   // for sand. The warm vertex tint distinguishes coasts from ponds.
+   float coast=t==7.?smoothstep(.09,.16,vCol.r)*(1.-smoothstep(2.6,3.6,vWp.y)):0.;
+   float beach=0.;
+   vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;').replace('float em=vGlow',`
+   if(t==7.)base*=mix(vec3(.68,.92,1.22),vec3(.59,.89,1.26),uNight);
+   if(coast>=1.){
     float phase=vWp.z*3.6+vWp.x*.7+1.1*sin(vWp.x*1.08)+mn*5.;
     if(max(abs(vWp.x),abs(vWp.z))>500.)phase+=3.*sin(vWp.z*.52+vWp.x*.3)+mn*9.;
     float wave=sin(phase);
     float ridge=smoothstep(.47,.99,wave);
-    float pebble=smoothstep(-.035,.065,tx.b-tx.r);
-    vec3 sand=vCol*(.71+.29*tx.r+.076*wave+.105*ridge);
-    base=mix(sand,tx.rgb,pebble*.91);
+    float pebble=smoothstep(-.035,.065,r2.b-r2.r);
+    vec3 sand=vec3(1.,.48,.245)*(.71+.29*r2.r+.076*wave+.105*ridge);
+    float drift=(r2.r-.46)*.26+(raw.g-.6)*.19;
+    beach=smoothstep(.16,.54,vCol.r+drift)*(1.-smoothstep(1.6,2.6,vWp.y));
+    base=mix(base,mix(sand,r2.rgb,pebble*.91),beach);
    }
-   if(t==7.&&beach<=.5)base*=mix(vec3(.84,.94,1.12),vec3(1.),uNight);
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
    if(mountain||volcano){
@@ -3084,19 +3088,22 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    const h=H(x,z);if(bearPool&&h<bearPool+.2&&dist2(x,z,-562,-446)<11)return false;
    if(h<1.1||h>34||(hqQ(x,z)<160&&h>3)||Math.abs(x-STAD[0])<52&&Math.abs(z-STAD[1])<72||dist2(x,z,VOLC[0],VOLC[1])<125||nearRoad(x,z,9))return false;
    {const tc=terrainColor(h,x,z,0);if(!(tc[1]>tc[0]*1.12&&tc[1]>tc[2]*1.18))return false}if(groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.3};
-  // A curved fan with broad shoulders and a short, sunlit lip.
+  // Broad leaves with a shaded base, curved shoulders and a short
+  // warm highlight. Five triangles per leaf, four leaves on mobile.
   const mkTuft=(nb,flw)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(...c.map(lin));nor.push(0,1,0)};
    for(let i=0;i<nb;i++){
-    const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.38+.19*Math.sin(i*4)**2:.71;
+    const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.32+.18*Math.sin(i*4)**2:.59;
     const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
-    const root=[.13,.26,.04],mid=[.35,.72,.115],tip=[.91,1,.32],r=i?.38:.09;
-    const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.52,.84,.135]);
-    const E=point(r,-.042,1,tip),F=point(r,.042,1,tip);
-    for(const v of [A,B,C,B,D,C,C,D,E,D,F,E])P3(...v)}
+    const root=[.065,.22,.095],mid=[.14,.54,.19],rim=[.32,.72,.21],r=i?.45:.1;
+    const A=point(0,-.085,0,root),B=point(0,.085,0,root);
+    const C=point(r*.39,-.164,.62,mid),D=point(r*.39,.164,.62,rim);
+    const E=point(r*.8,-.105,.91,rim),F=point(r*.8,.105,.91,[.48,.8,.23]);
+    const G=point(r,0,1,[.79,.92,.36]);
+    for(const v of [A,B,C,B,D,C,C,D,E,D,F,E,E,F,G])P3(...v)}
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
    const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
-  const geo=mkTuft(MOB?5:7,false);
+  const geo=mkTuft(MOB?4:5,false);
   // One compact flower cluster for the moving grass grid. Full shrubs
   // remain in the static roadside batches.
   const geoF=SBART?(()=>{const g=new GB();floweringShrub(g,5,true);
@@ -3114,7 +3121,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
     .replace('#include <emissivemap_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.31,.22,.12)*(1.-uDay);')
   };
-  mat.customProgramCacheKey=()=>'meadow40';
+  mat.customProgramCacheKey=()=>'meadow45';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
