@@ -584,6 +584,9 @@ function H(x,z){for(const pa of PATCHES){const gx=(x-pa.x0)/pa.cell,gz=(z-pa.z0)
   return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz)}
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
+function pondDistance(x,z){
+ return Math.min(dist2(x,z,-562,-446)-9,dist2(x,z,-154,682)-10,dist2(x,z,...LAKE)-52)
+}
 function terrainColor(h,x,z,sl){
  const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.31,.555,.155]:[.46,.68,.32],dark=SBART?[.205,.42,.105]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
@@ -593,6 +596,8 @@ function terrainColor(h,x,z,sl){
   // The same mineral palette continues across the terrace walls.
   const light=clamp((h-26)/125,0,1);
   return mix([.38,.26,.53],[.61,.43,.73],light)}
+ // Inland banks are turf down to the waterline, with a darker wet margin.
+ if(SBART&&h<3&&pondDistance(x,z)<4)return mix([.16,.35,.145],grass,sstep(-.7,2.8,h));
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
  const v=.95+.05*Math.sin(x*.07+z*.05)*Math.cos(z*.06-x*.03);return[c[0]*v,c[1]*v,c[2]*v]}
 function terrainVerts(pa){const nv=pa.nv,G=pa.g,d=new Float32Array(nv*nv*FL);
@@ -806,8 +811,8 @@ if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
  const x=MOUNT[0]+lo*dx,z=MOUNT[1]+lo*dz,y=H(x,z);
  if(Math.abs(y-level)>1.5)continue;
  for(const j of [-1,0,1]){
-  const u=x+2.1*j*dz,v=z-2.1*j*dx,r=j?1.65:2.25;
-  W.add(crownLeaf,col(j?0x548130:0x74a833,.35),[u,H(u,v)+.35,v],[r,r*.66,r],[0,a,0])
+  const u=x+2.5*j*dz,v=z-2.5*j*dx,r=j?2.06:2.94;
+  W.add(crownLeaf,col(j?0x477a38:0x75a83b,.51),[u,H(u,v)+.35,v],[r,r*.66,r],[0,a,0])
  }
 }
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
@@ -1029,13 +1034,24 @@ const ENCL=[],ROOMS=[];
    if(r<1||r>=55)continue;
    const x=cx+r*dx,z=cz+r*dz;
    if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
+   if(SBART&&R3&&i%2===0){
+    const u=x+dx*1.35,v=z+dz*1.35,h=H(u,v);
+    if(h>.05&&h<2.8)plant(i%4===0?5:6,u,h,v,.73,a)
+   }
    if(i%4===2){
     W.add(CYL7,col(0x483050),[x,.65,z],[.08,1.3,.08]);
     W.add(CYL7,col(0xffac48,.62),[x,1.33,z],[.175,.34,.175]);
     W.add(CONE7,col(0x462953),[x,1.65,z],[.36,.32,.36])}
-   if(i%3===0)for(const [offset,size] of [[1,.42],[1.72,.26]]){
+   if(i%3===0)for(const [offset,size] of [[1.12,.55],[1.99,.34]]){
     const u=x-offset*dx,v=z-offset*dz;
-    if(H(u,v)<-.05)W.add(CYL7,col(0x76bc45,.32),[u,.038,v],[size,.05,size*.84],[0,a,0])}
+    if(H(u,v)<-.05){
+     W.add(CYL7,col(0x70b849,.42),[u,.038,v],[size,.05,size*.84],[0,a,0]);
+     if(size>.5&&i%2===0){
+      for(let j=0;j<6;j++){
+       const b=j*Math.PI/3;
+       W.add(petalShape,col(0xff89bb,.42),[u+.09*Math.cos(b),.134,v+.09*Math.sin(b)],[.146,.057,.086],[0,-b,.59])}
+      W.add(OCT,col(0xffcb52,.55),[u,.16,v],[.072,.08,.072])}
+    }}
   }
  }
  // ---- Bear island (Alaskan brown bears): pines, rocks, a salmon pond ----
@@ -2420,7 +2436,7 @@ function envUpdate(dt){const m=S.tmode||'cycle';
 const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=H(-1000+(i+.5)/N*2000,-1000+(j+.5)/N*2000),v=clamp(Math.round((h+12)/32*255),0,255),o=(j*N+i)*4;d[o]=v;
  // Pack pond coverage into the unused green channel of the existing height map.
  const x=(i+.5)*2000/N-1000,z=(j+.5)*2000/N-1000;
- d[o+1]=255*(1-sstep(0,9,Math.min(dist2(x,z,-562,-446)-9,dist2(x,z,-154,682)-10,dist2(x,z,...LAKE)-52)));d[o+3]=255}
+ d[o+1]=255*(1-sstep(0,9,pondDistance(x,z)));d[o+3]=255}
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);t.d=d;return t})();
 // --- light pools under street lamps + car headlights ---
@@ -2664,17 +2680,17 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  }
  const prototypes=new Map();
  function foliageMaterial(pine){
- const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
- plantMat.onBeforeCompile=sh=>{
-  compilePlant(sh);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
-   float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-   outgoingLight+=uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
-   #include <opaque_fragment>`);
-  sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
- };
- plantMat.customProgramCacheKey=()=>pine?'pine41':'grove38';
- return plantMat
+  const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
+  plantMat.onBeforeCompile=sh=>{
+   compilePlant(sh);
+   sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+    float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    outgoingLight+=uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
+    #include <opaque_fragment>`);
+   sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
+  };
+  plantMat.customProgramCacheKey=()=>pine?'pine41':'grove38';
+  return plantMat
  }
  const plantMat=foliageMaterial(false),pineMat=foliageMaterial(true);
  for(const batch of groves.values()){
@@ -2717,7 +2733,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
    bool mountain=vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.;
    float t=mountain?4.:floor(vTile+.5);`).replace('vec4 raw=atl',`
-   float beach=step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
+   float beach=step(vCol.g,vCol.r)*step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
    tl=mix(tl,vec2(3.,4.),beach>.5?1.:0.);
    vec4 raw=atl`).replace('float em=vGlow',`
    if(beach>.5){
@@ -2741,8 +2757,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     diffuseColor.rgb*=.72+.43*tint;
     // Slope comes from the triangle in world space, independent of view.
     vec3 faceW=normalize(cross(dFdx(vWp),dFdy(vWp)));
-    float moss=smoothstep(.67,.88,faceW.y)*smoothstep(30.,39.,vWp.y)*(1.-smoothstep(130.,138.,vWp.y));
-    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.066,.21,.02),vec3(.22,.52,.038),mn),moss);
+    float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;
+    float lip=mix(faceW.y,up,.52)+.15*(mn-.5);
+    float moss=smoothstep(.64,.82,lip)*smoothstep(30.,39.,vWp.y)*(1.-smoothstep(130.,138.,vWp.y));
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),vec3(.18,.46,.045),mn),moss);
    }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
    totalEmissiveRadiance+=base*em`);
@@ -2762,7 +2780,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float dep=max(12.-32.*hm.r,0.),pond=hm.g,night=1.-uDay;
    // Two scrolling normals, with their alpha noise reused for breakers.
    vec4 a=texture2D(uNm,p*.024+vec2(.011,.007)*uT);
-   vec4 b=texture2D(uNm,p*.066-vec2(.009,.017)*uT);
+   // Stretch the existing fine noise into short ripples on still water.
+   vec4 b=texture2D(uNm,p*mix(vec2(.066),vec2(.11,.46),pond)-vec2(.009,.017)*uT);
    vec2 slope=(a.xy-.5)*1.25+(b.xy-.5)*.78;
    if(uLow<.5)slope+=(texture2D(uNm,p*.006+uT*.002).xy-.5)*1.4;
    vec3 n=normalize(vec3(-slope.x,1.+pond*1.7,-slope.y));
@@ -2772,16 +2791,16 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float shore=1.-smoothstep(.2,6.,dep);
    vec3 sea=mix(vec3(.085,.10,.39),uDeep*vec3(.78,.84,1.),uDay);
    vec3 c=mix(sea,vec3(.09,.83,.84),shore*.91);
-   c=mix(c,mix(vec3(.095,.09,.32),vec3(.09,.43,.51),uDay),pond);
+   c=mix(c,mix(vec3(.095,.09,.32),vec3(.06,.36,.44),uDay),pond);
    c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
    // Broken vertical reflections follow viewing azimuth across the ripples.
    float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.65+b.a*.39+pond*(p.x*.94+b.a));
    float shine=smoothstep(.81,1.,abs(lane))*(.08+smoothstep(-.01,.24,slope.y)*.92);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
-   c+=pond*vec3(.18,.13,.32)*smoothstep(.53,.79,b.a);
-   c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*(.69-.49*shore+.24*pond);
+   c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.54,.81,b.a);
+   c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*mix(.69-.49*shore,.62,pond);
    float crest=smoothstep(.13,.39,slope.y);
-   c+=glint*uSpecC*(1.-.45*pond)+vec3(.14,.24,.39)*crest;
+   c+=glint*uSpecC*(1.-.45*pond)+vec3(.14,.24,.39)*crest*(1.-.83*pond);
    c+=uDay*(1.-pond)*vec3(.08,.27,.25)*smoothstep(.035,.28,slope.y);
    c=mix(c,c*vec3(.84,.94,1.),uDay*pond*.65);
    float edge=dep+.68*(a.a-.5)+.36*(b.a-.5)+.09*sin(uT*1.6);
@@ -2886,7 +2905,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    geoF.scale(.59,.68,.59)
   }
   const gU={uT:{value:0}},mat=new TH.MeshLambertMaterial({vertexColors:true,side:TH.DoubleSide});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.uniforms.uDay= WU.uDay;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.uniforms.uDay=WU.uDay;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');
    // Diffuse, two-sided foliage. Keep the painted upward normals on
    // both sides of each fan so a grazing view cannot flash white.
    sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))
