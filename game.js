@@ -889,6 +889,24 @@ const ENCL=[],ROOMS=[];
  // pedestal for the Animal Core in the middle of the plaza
  W.add(CYL20,col(0xc0c7cf),[ZC[0],zy+.7,ZC[1]],[3.2,1.4,3.2],0,{t:T.metal,r:2});W.add(CYL20,col(0x7dff9a,1),[ZC[0],zy+1.45,ZC[1]],[2.6,.1,2.6]);
  solids.push({x:ZC[0],z:ZC[1],r:3.4,top:zy+1.4,plane:false});
+ // Trace actual zero crossings without changing the shoreline or collision grid.
+ for(const [cx,cz] of [[-154,682],[-562,-446],LAKE]){
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);
+   let r=0;
+   while(r<55&&H(cx+dx*r,cz+dz*r)<0)r+=.25;
+   if(r<1||r>=55)continue;
+   const x=cx+r*dx,z=cz+r*dz;
+   if(i%3!==1)W.add(SPHL,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
+   if(i%4===2){
+    W.add(CYL7,col(0x483050),[x,.65,z],[.08,1.3,.08]);
+    W.add(CYL7,col(0xffcf65,1),[x,1.33,z],[.21,.41,.21]);
+    W.add(CONE7,col(0x462953),[x,1.65,z],[.36,.32,.36])}
+   if(i%3===0)for(const [offset,size] of [[1,.42],[1.72,.26]]){
+    const u=x-offset*dx,v=z-offset*dz;
+    if(H(u,v)<-.05)W.add(CYL7,col(0x76bc45,.32),[u,.038,v],[size,.05,size*.84],[0,a,0])}
+  }
+ }
  // ---- Bear island (Alaskan brown bears): pines, rocks, a salmon pond ----
  for(let i=0;i<46;i++){const a=R()*Math.PI*2,r=12+R()*46,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,BEAR[0]+8,BEAR[1]-6)<14)continue;tree(x,z,.8+R()*.6,0)}
  for(let i=0;i<14;i++){const a=R()*Math.PI*2,r=8+R()*50,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2.2;W.add(SPHM,col([0x8a8f96,0x6f747a,0x9aa0a6][i%3]),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
@@ -2264,7 +2282,10 @@ function envUpdate(dt){const m=S.tmode||'cycle';
  ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
  ENV.spec=sd[1]>0?mixv([1,.6,.3],[1,1,1],sstep(.05,.4,sd[1])):[.45,.5,.65];postEnv()}
 // --- height map for the water (shallows + shore foam) ---
-const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=H(-1000+(i+.5)/N*2000,-1000+(j+.5)/N*2000),v=clamp(Math.round((h+12)/32*255),0,255),o=(j*N+i)*4;d[o]=d[o+1]=d[o+2]=v;d[o+3]=255}
+const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=H(-1000+(i+.5)/N*2000,-1000+(j+.5)/N*2000),v=clamp(Math.round((h+12)/32*255),0,255),o=(j*N+i)*4;d[o]=v;
+ // Pack pond coverage into the unused green channel of the existing height map.
+ const x=(i+.5)*2000/N-1000,z=(j+.5)*2000/N-1000;
+ d[o+1]=255*(1-sstep(0,9,Math.min(dist2(x,z,-562,-446)-9,dist2(x,z,-154,682)-10,dist2(x,z,...LAKE)-52)));d[o+3]=255}
  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,d);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);t.d=d;return t})();
 // --- light pools under street lamps + car headlights ---
@@ -2480,20 +2501,37 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const waterMat=new TH.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,vertexShader:`varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
   fragmentShader:`varying vec3 vW;uniform vec3 uCam,uSun,uFog,uDeep,uSkyC,uSpecC,uTop,uHor;uniform vec2 uFogR;uniform float uT,uDay,uLow;uniform sampler2D uHm,uNm;
   float fogf(float d){float f=clamp((d-uFogR.x)/(uFogR.y-uFogR.x),0.,1.);return f*f*(3.-2.*f);}
-vec3 wnrm(vec2 p,float t,float fine){vec3 a=texture2D(uNm,p*.021+vec2(t*.011,t*.007)).xyz*2.-1.,b=texture2D(uNm,p*.057+vec2(-t*.019,t*.014)).xyz*2.-1.,c=texture2D(uNm,p*.0042+vec2(t*.0021,-t*.0016)).xyz*2.-1.,d=texture2D(uNm,p*.15+vec2(t*.031,t*.026)).xyz*2.-1.;
- vec2 g=a.xy*.55+b.xy*.38*mix(.35,1.,fine)+c.xy*.8+d.xy*.22*fine;return normalize(vec3(-g.x,1.25,-g.y));}
-vec4 wshade(vec2 p,vec3 n,vec3 v,float dep,float vd,float fine){float fr=.02+.98*pow(1.-max(dot(n,v),0.),5.);vec3 rv=reflect(-v,n);vec3 skyR=mix(uHor,uTop,smoothstep(0.,.5,rv.y));
- float sp=pow(max(dot(rv,uSun),0.),380.)*3.2+pow(max(dot(rv,uSun),0.),34.)*.16;
- vec3 deep=uDeep*.85,shal=mix(uDeep*1.5,vec3(.07,.58,.6),uDay),mid=mix(uDeep*1.2,vec3(.03,.36,.48),uDay);vec3 wc=mix(shal,mid,smoothstep(.2,3.5,dep));wc=mix(wc,deep,smoothstep(3.,14.,dep));
- float crest=clamp(1.-n.y,0.,1.);wc+=vec3(.02,.2,.17)*pow(crest*6.,1.6)*uDay*.35;
- vec3 c=mix(wc,mix(uSkyC,skyR,.8),clamp(fr*1.05,0.,.92))+sp*uSpecC;
- float fn=texture2D(uNm,p*.034+vec2(uT*.006,-uT*.004)).a,fn2=texture2D(uNm,p*.11-vec2(uT*.01,uT*.012)).a;
- float band=.5+.5*sin(dep*4.2-uT*1.7+fn*5.);float foam=smoothstep(1.7,.05,dep+(fn-.5)*1.1)*mix(.55,1.,band)*smoothstep(.35,.62,fn2*.6+fn*.5);
- foam+=smoothstep(.83,.96,fn*.6+fn2*.55)*.25*fine*smoothstep(4.,12.,dep);c=mix(c,vec3(.95,.98,1.)*(uDay*.78+.22),clamp(foam,0.,1.)*.9);
- float al=mix(.42,.93,smoothstep(.2,5.5,dep))+fr*.12+sp*.15+foam*.55;return vec4(c,min(al,1.));}
-
-  void main(){vec2 p=vW.xz;float vd=distance(uCam,vW),fine=(1.-smoothstep(30.,220.,vd))*(1.-uLow);vec3 n=wnrm(p,uT,fine);vec3 v=normalize(uCam-vW);
-  float h=texture2D(uHm,(p+1000.)/2000.).r*32.-12.,dep=max(-h,0.);vec4 r=wshade(p,n,v,dep,vd,fine);
+  void main(){
+   vec2 p=vW.xz;
+   float vd=distance(uCam,vW);
+   vec2 hm=texture2D(uHm,(p+1000.)/2000.).rg;
+   float dep=max(12.-32.*hm.r,0.),pond=hm.g,night=1.-uDay;
+   // Two scrolling normals, with their alpha noise reused for breakers.
+   vec4 a=texture2D(uNm,p*.024+vec2(.011,.007)*uT);
+   vec4 b=texture2D(uNm,p*.066-vec2(.009,.017)*uT);
+   vec2 slope=(a.xy-.5)*1.25+(b.xy-.5)*.78;
+   if(uLow<.5)slope+=(texture2D(uNm,p*.006+uT*.002).xy-.5)*1.4;
+   vec3 n=normalize(vec3(-slope.x,1.+pond*1.7,-slope.y));
+   vec3 v=normalize(uCam-vW),rv=reflect(-v,n);
+   float rim=1.-clamp(dot(n,v),0.,1.);
+   float glint=pow(max(dot(rv,uSun),0.),128.);
+   float shore=1.-smoothstep(.2,6.,dep);
+   vec3 sea=mix(vec3(.085,.10,.39),uDeep,uDay);
+   vec3 c=mix(sea,vec3(.09,.83,.84),shore*.91);
+   c=mix(c,mix(vec3(.095,.09,.32),vec3(.09,.43,.51),uDay),pond);
+   c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
+   // Broken vertical reflections follow viewing azimuth across the ripples.
+   float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*.85);
+   float shine=smoothstep(.78,1.,abs(lane))*(.14+smoothstep(-.07,.24,slope.y)*.86);
+   vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
+   c+=night*neon*shine*(.78-.46*shore+.32*pond);
+   c+=glint*uSpecC+vec3(.14,.24,.39)*smoothstep(.13,.39,slope.y);
+   float edge=dep+.68*(a.a-.5)+.36*(b.a-.5)+.09*sin(uT*1.6);
+   float foam=(1.-smoothstep(.09,.34,abs(edge-.23)))+
+     .55*(1.-smoothstep(.03,.17,abs(edge-.81)))*smoothstep(.38,.65,b.a);
+   foam=clamp(foam,0.,1.)*(1.-pond);
+   c=mix(c,vec3(.92,.99,1.),foam);
+   vec4 r=vec4(c,min(1.,.98-.39*shore+.39*pond+foam));
   vec3 o=mix(r.rgb,uFog,fogf(vd));gl_FragColor=vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a);}`});
  const waterO=new TH.Mesh(new TH.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),waterMat);waterO.renderOrder=2;waterO.frustumCulled=false;worldG.add(waterO);
  // ---- sky dome (the game's sky shader: sun, moon, stars) ----
