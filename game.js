@@ -678,10 +678,10 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
   g.add(TAPER,bark,[x,y+1.5*s,z],[.34*s,3.1*s,.34*s],0,bk);
   for(let i=0;i<4;i++){
    const r=(2.06-.38*i)*s;
-   g.add(pineTier,col(0),[x,y+(1.7+i*1.22)*s,z],[r,(2.55-.24*i)*s,r],[0,hv*6+i*.58,0],{
+   g.add(pineTier,col(0),[x,y+(1.7+i*1.22)*s,z],[r,(2.28-.145*i)*s,r],[0,hv*6+i*.58,0],{
     f:(px,py,pz)=>{
-     const k=.68+i*.1+.28*py;
-     return [.37*k,.8*k,.245*k,LEAFT]
+     const k=.58+i*.1+.45*py+.16*px;
+     return [.49*k,.83*k,.17*k,LEAFT]
     }})
   }
   return}
@@ -778,7 +778,13 @@ for(let i=0;i<crag.p.length;i+=9){
 }
 // Short, staggered outcrops follow the contours. Their walls extend down
 // into the existing slope, leaving movement and terrain sampling unchanged.
-const bluff=cylP(.78,1,6);
+const bluff=cylP(.76,1,6),shrubCap=sphP(6,3);
+// Keep the six wall normals flat and the cap normal vertical.
+for(let side=0;side<6;side++){
+ const a=(side+.5)*Math.PI/3;
+ for(let j=side*36;j<side*36+18;j+=3){
+  bluff.n[j]=Math.cos(a);bluff.n[j+2]=Math.sin(a)}
+}
 if(SBART)for(let row=0;row<5;row++){
  const radius=32+row*15,count=10+row*4;
  for(let i=0;i<count;i++){
@@ -786,12 +792,14 @@ if(SBART)for(let row=0;row<5;row++){
   const r=radius+3*Math.sin(i*1.6+row);
   const x=MOUNT[0]+dx*r,z=MOUNT[1]+dz*r,top=H(x,z)+.6;
   if(top<28)continue;
-  const w=10+3*Math.cos(i*4.7),depth=4+1.8*Math.sin(i*3.7);
+  const w=11+3*Math.cos(i*4.7),depth=5.5+1.7*Math.sin(i*3.7);
   const color=[0x785099,0x654386,0x9464af,0x533873][(i+row)%4];
-  W.add(bluff,col(color,.28),[x,top-8,z],[w,16,depth],[0,a,0]);
+  W.add(bluff,col(color,.55),[x,top-9,z],[w,18,depth],[0,a,0],{
+   f:(u,v,t)=>{const k=.86+.23*u+.17*v,c=col(color);return [k*c[0],k*c[1],k*c[2],.55]}});
   if((i+row)%4<2){
-   W.add(bluff,col(0x69952d,.32),[x,top+.18,z],[w*.84,.62,depth*.84],[0,a,0]);
-   W.add(crownLeaf,col(0x538535,.22),[x,top+.66,z],[2.24,1.3,1.75])}
+   W.add(bluff,col(0x609a32,.58),[x,top+.18,z],[w*.86,1.62,depth*.88],[0,a,0]);
+   W.add(shrubCap,col(0x4f852c,.57),[x,top+1.24,z],[2.65,1.9,1.92]);
+   W.add(shrubCap,col(0x81ae43,.55),[x+2.65*dz,top+1.17,z-2.65*dx],[1.6,1.28,1.6])}
  }
 }
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
@@ -2586,6 +2594,29 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   m=new TH.MeshStandardMaterial({map:ct,alphaTest:.5,roughness:SBART?1:.7,side:TH.DoubleSide});if(SBART){m.onBeforeCompile=TOON;m.customProgramCacheKey=()=>'tx20'}TEXM.set(t,m);return m}
  R3S={dispose(mesh){const g=GEO.get(mesh);if(g){g.dispose();GEO.delete(mesh)}},touch(mesh){const g=GEO.get(mesh);if(!g)return;g.attributes.position.data.needsUpdate=true;if(!g.__sk){g.computeBoundingSphere();g.boundingSphere.radius*=1.6;g.__sk=1}},refreshTex(){for(const[t,m]of TEXM)if(m.map)m.map.needsUpdate=true}};
  // Spatial batches share prototypes. Repack only after a plant changes state.
+ // Low graphics swaps entire distant sectors, retaining instance transforms,
+ // counts and the original bounds for destruction and automatic regrowth.
+ const distantPlants=new Map();
+ function distantPlant(id){
+  if(distantPlants.has(id))return distantPlants.get(id);
+  const g=new GB(),wood=col(0x986239),green=col(0x518b39);
+  if(id===0){
+   g.add(CYL7,wood,[0,1,0],[.23,2,.23]);
+   for(let i=0;i<3;i++){
+    const r=2-.49*i;
+    g.add(CONE7,col([0x396635,0x4c833c,0x649d43][i]),[0,2.72+i*1.48,0],[r,2.8,r])}
+  }else if(id===1){
+   g.add(CYL7,wood,[0,1.7,0],[.28,3.4,.28]);
+   g.add(shrubLeaf,green,[0,4.45,0],[2.36,1.87,2.36])
+  }else if(id===4){
+   g.add(CYL7,wood,[0,3,0],[.24,6,.24]);
+   for(let i=0;i<3;i++)g.add(OCT,green,[0,6,0],[2.92,.53,.68],[0,i*1.047,0])
+  }else{
+   g.add(shrubLeaf,green,[0,.47,0],[1.16,.65,1.16])
+  }
+  const geo=geo12(new Float32Array(g.a));
+  distantPlants.set(id,geo);return geo
+ }
  const prototypes=new Map(),plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
  plantMat.onBeforeCompile=sh=>{
   compilePlant(sh);
@@ -2617,7 +2648,12 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    Object.defineProperty(item.piece,'alive',{get:()=>alive,set:value=>{
     if(value!==alive){alive=value;batch.dirty=true}
    }})}
-  batch.refresh();mesh.computeBoundingSphere()
+  batch.refresh();mesh.computeBoundingSphere();
+  const sphere=mesh.boundingSphere,full=mesh.geometry;
+  batch.updateDetail=()=>{
+   const far=S.gfx==='low'&&!(window.SPL&&SPL.on)&&sphere.center.distanceTo(camera.position)>sphere.radius+95;
+   mesh.geometry=far?distantPlant(id):full
+  }
  }
  // ---- static world: chunks, roads, terrain ----
  function syncSet(set,mat){for(const c of set.cs){if(c.o3&&c.o3.userData.m===c.mesh)continue;if(c.o3){worldG.remove(c.o3);c.o3.geometry.dispose();c.o3=null}
@@ -2644,7 +2680,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     vec2 grid=vWp.xz*.2,cell=floor(grid);
     float cut=step(1.,fract(grid.x)+fract(grid.y));
     float tint=fract(dot(cell,vec2(.371,.673))+cut*.216);
-    diffuseColor.rgb*=.55+.78*tint;
+    diffuseColor.rgb*=.66+.56*tint;
    }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
    totalEmissiveRadiance+=base*em`);
@@ -2760,8 +2796,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    for(let i=0;i<nb;i++){
     const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.38+.19*Math.sin(i*4)**2:.71;
     const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
-    const root=[.13,.26,.04],mid=[.44,.73,.095],tip=[1,1,.28],r=i?.38:.09;
-    const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.64,.84,.115]);
+    const root=[.13,.26,.04],mid=[.35,.72,.115],tip=[.91,1,.32],r=i?.38:.09;
+    const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.52,.84,.135]);
     const E=point(r,-.042,1,tip),F=point(r,.042,1,tip);
     for(const v of [A,B,C,B,D,C,C,D,E,D,F,E])P3(...v)}
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
@@ -2938,7 +2974,10 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   SU.uNight.value=SPACE.on?1:ENV.night;SU.uSet.value=ENV.set;WU.uTop.value.fromArray(ENV.top);WU.uHor.value.fromArray(ENV.hor);updEnv(1/60);if(GRS)GRS.update();if(NEON)NEON.update();if(SET)SET.update();TFXR.update();
   // world
   worldG.visible=!SPACE.on;if(!SPACE.on){
-   for(const batch of groves.values())if(batch.dirty){batch.refresh();batch.dirty=false}
+   for(const batch of groves.values()){
+    if(batch.dirty){batch.refresh();batch.dirty=false}
+    batch.updateDetail()
+   }
    syncSet(worldSet,MAT);syncSet(roadSet,MATR);syncTerrain();
    WU.uCam.value.set(eye[0],eye[1],eye[2]);WU.uSun.value.fromArray(ENV.L);WU.uFog.value.fromArray(FOGC);WU.uFogR.value.set(FOGR[0],FOGR[1]);WU.uT.value=time;WU.uDay.value=ENV.day;WU.uLow.value=S.gfx==='low'?1:0;
    WU.uDeep.value.fromArray(ENV.deep);WU.uSkyC.value.fromArray(ENV.skyC);WU.uSpecC.value.fromArray(ENV.spec);poolO.visible=ENV.night>.05;poolMat.uniforms.uI.value=ENV.night*1.3}
