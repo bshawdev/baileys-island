@@ -567,14 +567,14 @@ function H(x,z){for(const pa of PATCHES){const gx=(x-pa.x0)/pa.cell,gz=(z-pa.z0)
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
 function terrainColor(h,x,z,sl){
- const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.24,.59,.32]:[.46,.68,.32],dark=SBART?[.14,.44,.29]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
+ const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.31,.555,.155]:[.46,.68,.32],dark=SBART?[.205,.42,.105]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
  if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
  if(SBART&&h>27&&dist2(x,z,...MOUNT)<116){
-  const band=Math.sin(h*.28+x*.128+Math.sin(z*.24)*1.25+Math.cos(x*.27)*.84);
-  const face=.5+.5*Math.sin(x*.25+z*.22+h*.11);
-  return mix(mix([.31,.19,.48],[.68,.42,.82],face),[.24,.63,.29],sstep(.47,.9,band))}
+  // Keep the slope mineral. Moss grows only on the separate shelf caps.
+  const light=clamp((h-26)/125,0,1);
+  return mix([.38,.26,.53],[.61,.43,.73],light)}
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
  const v=.95+.05*Math.sin(x*.07+z*.05)*Math.cos(z*.06-x*.03);return[c[0]*v,c[1]*v,c[2]*v]}
 function terrainVerts(pa){const nv=pa.nv,G=pa.g,d=new Float32Array(nv*nv*FL);
@@ -656,13 +656,35 @@ function kBuilding(cx,cz,w,d,h,hex,base,bot){const tint=c3(hex).map(v=>SBART?.25
 
 // ---------- realistic procedural trees: lumpy leaf crowns with light/shade, tapered trunks, drooping pine skirts, curved palms ----------
 const CROWN=[0,1,2,3].map(v=>{const b=sphP(v%2?7:8,5),p=b.p.slice(),n=b.n.slice();for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],k=1+.2*Math.sin(x*4.1+v*1.7)*Math.cos(z*3.7+v)+.12*Math.sin(y*5.3+v*2.3);p[i]=x*k;p[i+1]=y*k;p[i+2]=z*k}return{p,n,half:[1.25,1.25,1.25]}});
-const SKIRT=[0,1,2].map(v=>{const b=cylP(0,1,8),p=b.p.slice();for(let i=0;i<p.length;i+=3){if(p[i+1]<0){const a=Math.atan2(p[i+2],p[i]);p[i+1]+=.18*Math.sin(a*6+v*2)-.1}}return{p,n:b.n,half:[1,.6,1]}});
+// Each tier has a scalloped lip, a shaded underside and a curved shoulder.
+const pineTier=(()=>{
+ const p=[],n=[],up=[0,1,0],down=[0,-1,0];
+ const ring=(i,r,y)=>{const a=i*Math.PI/5;return [r*Math.cos(a),y,r*Math.sin(a)]};
+ for(let i=0;i<10;i++){
+  const lip=j=>ring(j,j%2?.76:1,j%2?.14:0);
+  const A=lip(i),B=lip(i+1),C=ring(i+1,.52,.42),D=ring(i,.52,.42);
+  const left=ring(i,.83,.56),right=ring(i+1,.83,.56);
+  pushT(p,n,[A,D,B],[left,left,right]);pushT(p,n,[B,D,C],[right,left,right]);
+  pushT(p,n,[D,[0,1,0],C],[left,up,right]);
+  pushT(p,n,[A,B,[0,.05,0]],[down,down,down])
+ }
+ return {p,n}
+})();
 const TAPER=cylP(.55,1,6);
 const LEAFT=T.leaf*2,crownLeaf=sphP(7,4);
 function leafShade(base,k){return(x,y,z)=>{const t=clamp(.62+y*.32+.06*Math.sin(x*9+z*7),.3,1.12);return[base[0]*t*(1+k*.04),base[1]*t,base[2]*t*.95,LEAFT]}}
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
- if(kind===0){g.add(TAPER,bark,[x,y+1.4*s,z],[.22*s,2.8*s,.22*s],0,bk);const n=4;for(let i=0;i<n;i++){const t=i/n,r=(2.12-t*1.72)*s,h=(2.65-t*.55)*s,yy=y+(2.14+t*5)*s;
-   g.add(SKIRT[(i+((hv*3)|0))%3],col(0),[x,yy,z],[r,h,r],[0,hv*6+i,0],{f:leafShade([.26+t*.23,.68+t*.24,.39],i)})}g.add(CONE7,col(0),[x,y+6.6*s,z],[.3*s,1*s,.3*s],0,{f:leafShade(G,0)});return}
+ if(kind===0){
+  g.add(TAPER,bark,[x,y+1.5*s,z],[.34*s,3.1*s,.34*s],0,bk);
+  for(let i=0;i<4;i++){
+   const r=(2.06-.38*i)*s;
+   g.add(pineTier,col(0),[x,y+(1.7+i*1.22)*s,z],[r,(2.55-.24*i)*s,r],[0,hv*6+i*.58,0],{
+    f:(px,py,pz)=>{
+     const k=.68+i*.1+.28*py;
+     return [.37*k,.8*k,.245*k,LEAFT]
+    }})
+  }
+  return}
  if(kind===4){let px=x,py=y,pz=z;const lean=.35+hv*.3,dir=hv*6.283,sx=Math.sin(dir),sz=Math.cos(dir);for(let i=0;i<4;i++){const t=i/4,dx=sx*lean*t*t*1.4*s,dz=sz*lean*t*t*1.4*s;
     g.add(TAPER,col(0x8a6a4a),[x+dx,y+(.8+i*1.55)*s,z+dz],[.35*s*(1-t*.4),1.68*s,.35*s*(1-t*.4)],[sz*lean*t*.6,0,-sx*lean*t*.6],bk);px=x+dx;py=y+(.8+i*1.55)*s;pz=z+dz}
   const top=[px,py+.7*s,pz];for(let k=0;k<3;k++)g.add(SPHL,col(0xa45622),[top[0]+Math.cos(k*2.1)*.43*s,top[1]-.32*s,top[2]+Math.sin(k*2.1)*.43*s],[.34*s,.37*s,.34*s]);
@@ -753,6 +775,24 @@ for(let i=0;i<crag.p.length;i+=9){
   return (B[j]-A[j])*(C[l]-A[l])-(B[l]-A[l])*(C[j]-A[j])});
  const sign=face.reduce((v,f,k)=>v+f*A[k],0)<0?-1:1;
  for(let k=0;k<9;k++)crag.n[i+k]=sign*face[k%3]
+}
+// Short, staggered outcrops follow the contours. Their walls extend down
+// into the existing slope, leaving movement and terrain sampling unchanged.
+const bluff=cylP(.78,1,6);
+if(SBART)for(let row=0;row<5;row++){
+ const radius=32+row*15,count=10+row*4;
+ for(let i=0;i<count;i++){
+  const a=(i+row*.47)*Math.PI*2/count,dx=Math.sin(a),dz=Math.cos(a);
+  const r=radius+3*Math.sin(i*1.6+row);
+  const x=MOUNT[0]+dx*r,z=MOUNT[1]+dz*r,top=H(x,z)+.6;
+  if(top<28)continue;
+  const w=10+3*Math.cos(i*4.7),depth=4+1.8*Math.sin(i*3.7);
+  const color=[0x785099,0x654386,0x9464af,0x533873][(i+row)%4];
+  W.add(bluff,col(color,.28),[x,top-8,z],[w,16,depth],[0,a,0]);
+  if((i+row)%4<2){
+   W.add(bluff,col(0x69952d,.32),[x,top+.18,z],[w*.84,.62,depth*.84],[0,a,0]);
+   W.add(crownLeaf,col(0x538535,.22),[x,top+.66,z],[2.24,1.3,1.75])}
+ }
 }
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
  const s=1+R()*2.5,c=col(R()<.5?0x77469d:0xa868c0),yaw=R()*3;
@@ -880,9 +920,9 @@ function floweringShrub(g,id){
   if(!bush)g.add(CYL7,col(0x529648),[x,h/2,z],[.035,h,.035]);
   for(let j=0;j<5;j++){
    const b=j*1.257;
-   g.add(OCT,col(petal,id===9?.86:.35),[x+.13*Math.cos(b),h,z+.13*Math.sin(b)],
+   g.add(OCT,col(petal,id===9?.58:.29),[x+.13*Math.cos(b),h,z+.13*Math.sin(b)],
     id===9?[.12,.21,.12]:[.16,.085,.12],[0,-b,.32])}
-  g.add(OCT,col(0xffbc39,.7),[x,h+.06,z],[.1,.085,.1])}
+  g.add(OCT,col(0xffbc39,.52),[x,h+.06,z],[.1,.085,.1])}
 }
 // --- bushes and flowers along the roads ---
 const FLW=[0xff5d8f,0xffd166,0xffffff,0x8b5cf6,0xff8a1f];
@@ -951,7 +991,7 @@ const ENCL=[],ROOMS=[];
    if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
    if(i%4===2){
     W.add(CYL7,col(0x483050),[x,.65,z],[.08,1.3,.08]);
-    W.add(CYL7,col(0xffcf65,1),[x,1.33,z],[.21,.41,.21]);
+    W.add(CYL7,col(0xffac48,.62),[x,1.33,z],[.175,.34,.175]);
     W.add(CONE7,col(0x462953),[x,1.65,z],[.36,.32,.36])}
    if(i%3===0)for(const [offset,size] of [[1,.42],[1.72,.26]]){
     const u=x-offset*dx,v=z-offset*dz;
@@ -2599,9 +2639,14 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    #include <normal_fragment_begin>
    if(vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.){
     vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-    normal=normalize(mix(normal,facet,.82));
+    normal=facet;
+    // Stable triangular cuts on the terrain's five-unit grid.
+    vec2 grid=vWp.xz*.2,cell=floor(grid);
+    float cut=step(1.,fract(grid.x)+fract(grid.y));
+    float tint=fract(dot(cell,vec2(.371,.673))+cut*.216);
+    diffuseColor.rgb*=.55+.78*tint;
    }`).replace('totalEmissiveRadiance+=base*em',`
-   totalEmissiveRadiance+=uNight*base*(.22+.42*beach);
+   totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
    totalEmissiveRadiance+=base*em`);
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
@@ -2715,8 +2760,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    for(let i=0;i<nb;i++){
     const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.38+.19*Math.sin(i*4)**2:.71;
     const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
-    const root=[.035,.22,.14],mid=[.21,.66,.26],tip=[.85,1,.39],r=i?.38:.09;
-    const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.42,.81,.23]);
+    const root=[.13,.26,.04],mid=[.44,.73,.095],tip=[1,1,.28],r=i?.38:.09;
+    const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.64,.84,.115]);
     const E=point(r,-.042,1,tip),F=point(r,.042,1,tip);
     for(const v of [A,B,C,B,D,C,C,D,E,D,F,E])P3(...v)}
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
@@ -2731,7 +2776,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    geoF.scale(.59,.68,.59)
   }
   const gU={uT:{value:0}},mat=new TH.MeshStandardMaterial({vertexColors:true,side:TH.DoubleSide,roughness:SBART?1:.92,metalness:0,envMapIntensity:.3});
-  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*.18;');TOON(sh)};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*vec3(.33,.23,.12);');TOON(sh)};
   mat.customProgramCacheKey=()=>SBART?'bush20':'grass1';
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
