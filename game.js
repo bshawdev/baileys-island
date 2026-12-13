@@ -741,7 +741,7 @@ for(const[bx,bz]of BLOCKS){
  else for(const ox of [-9,9])for(const oz of [-9,9])building(bx+ox,bz+oz,15,15,8+R()*24,pc())}
 // --- street furniture: lights, traffic lights, hydrants, bins ---
 const LAMPS=[];
-function sfLamp(x,z,yaw,y0){const WK=y0==null?WALK:y0;grp(x,z,1.2,'light');LAMPS.push([x,z]);const D=col(0x3b4352),M=col(0x59627a),C=col(0x40e0ff,1),Y=col(0xffd27a,1),MT={t:T.metal,r:1};W.add(BOX,D,[x,WK+.4,z],[1,.8,1],[0,yaw,0],MT);W.add(CYL7,C,[x,WK+.95,z],[.44,.14,.44]);W.add(CYL7,M,[x,WK+3.1,z],[.22,4.4,.22],0,MT);W.add(CYL7,C,[x,WK+3.6,z],[.3,.12,.3]);W.add(CYL7,D,[x,WK+5.35,z],[.36,.25,.36]);W.add(BOX,Y,[x,WK+5.9,z],[.62,.8,.62],[0,yaw,0]);W.add(BOX,D,[x,WK+6.4,z],[1.05,.22,1.05],[0,yaw,0],MT);W.add(BOX,C,[x,WK+6.55,z],[.9,.08,.9],[0,yaw,0]);ungrp()}
+function sfLamp(x,z,yaw,y0){const WK=y0==null?WALK:y0;grp(x,z,1.2,'light');LAMPS.push([x,z,WK]);const D=col(0x3b4352),M=col(0x59627a),C=col(0x40e0ff,1),Y=col(0xffd27a,1),MT={t:T.metal,r:1};W.add(BOX,D,[x,WK+.4,z],[1,.8,1],[0,yaw,0],MT);W.add(CYL7,C,[x,WK+.95,z],[.44,.14,.44]);W.add(CYL7,M,[x,WK+3.1,z],[.22,4.4,.22],0,MT);W.add(CYL7,C,[x,WK+3.6,z],[.3,.12,.3]);W.add(CYL7,D,[x,WK+5.35,z],[.36,.25,.36]);W.add(BOX,Y,[x,WK+5.9,z],[.62,.8,.62],[0,yaw,0]);W.add(BOX,D,[x,WK+6.4,z],[1.05,.22,1.05],[0,yaw,0],MT);W.add(BOX,C,[x,WK+6.55,z],[.9,.08,.9],[0,yaw,0]);ungrp()}
 function streetLight(x,z,yaw){if(SBART)return sfLamp(x,z,yaw);grp(x,z,1.5,'light');LAMPS.push([x+Math.sin(yaw)*2.1,z+Math.cos(yaw)*2.1]);W.add(CYL7,col(0x3d434a),[x,WALK+3.8,z],[.14,7.6,.14],0,{t:T.metal,r:1});W.add(CYL7,col(0x3d434a),[x,WALK+.3,z],[.3,.6,.3]);
  const ax=x+Math.sin(yaw)*1.1,az=z+Math.cos(yaw)*1.1;W.add(BOX,col(0x3d434a),[ax,WALK+7.5,az],[.16,.16,2.2],[0,yaw,0]);W.add(BOX,col(0x2b3036),[x+Math.sin(yaw)*2.1,WALK+7.35,z+Math.cos(yaw)*2.1],[.6,.25,1.0],[0,yaw,0]);
  W.add(BOX,col(0xfff3c0,.9),[x+Math.sin(yaw)*2.1,WALK+7.2,z+Math.cos(yaw)*2.1],[.45,.06,.8],[0,yaw,0]);ungrp()}
@@ -2404,7 +2404,20 @@ const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(le
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);t.d=d;return t})();
 // --- light pools under street lamps + car headlights ---
 function fanData(list,r,a0){const d=[];for(const[x,y,z]of list)for(let i=0;i<18;i++){const t0=i/18*Math.PI*2,t1=(i+1)/18*Math.PI*2;d.push(x,y,z,a0,x+Math.cos(t0)*r,y,z+Math.sin(t0)*r,0,x+Math.cos(t1)*r,y,z+Math.sin(t1)*r,0)}return d}
-const lampPool={buf:upload(fanData(LAMPS.map(l=>[l[0],WALK+.07,l[1]]),6.5,1)),count:LAMPS.length*54};
+// The shore sits below the promenade. Wind these fans upward so their
+// undersides cannot appear as luminous discs when looking up from the lake.
+const lampPool=(()=>{
+ const vertices=[];
+ for(const [x,z,base=WALK] of LAMPS){
+  const shore=dist2(x,z,...LAKE)<90;
+  const fan=fanData([[x,shore?base+.025:WALK+.07,z]],shore?4.8:6.5,shore?.36:1);
+  if(shore)for(let i=0;i<fan.length;i+=12){
+   for(let k=4;k<8;k++)[fan[i+k],fan[i+k+4]]=[fan[i+k+4],fan[i+k]]
+  }
+  vertices.push(...fan)
+ }
+ return {buf:upload(vertices),count:vertices.length/4}
+})();
 const headPool={buf:upload(fanData([[0,0,0]],1,1)),count:54};
 // --- offscreen targets ---
 function mkTex(w,h,fmt,type,filter){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,fmt,type,null);
@@ -2935,8 +2948,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  // ---- lamp light pools at night ----
  const poolGeo=(()=>{const f=BUFSRC.get(lampPool.buf),ib=new TH.InterleavedBuffer(f,4),g=new TH.BufferGeometry();g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('aA',new TH.InterleavedBufferAttribute(ib,1,3));return g})();
  const poolMat=new TH.ShaderMaterial({uniforms:{uI:{value:0}},transparent:true,depthWrite:false,blending:TH.AdditiveBlending,
-  vertexShader:`attribute float aA;varying float vA;void main(){vA=aA;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying float vA;uniform float uI;void main(){gl_FragColor=vec4(vec3(1.,.78,.5)*vA*vA*uI,1.);}`});
+  vertexShader:`attribute float aA;varying float vA;varying float vWarm;void main(){vA=aA;vWarm=1.-step(90.,distance(position.xz,vec2(-150.,95.)));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying float vA,vWarm;uniform float uI;void main(){vec3 tint=mix(vec3(1.,.78,.5),vec3(1.,.51,.19),vWarm);gl_FragColor=vec4(tint*vA*vA*uI,1.);}`});
  const poolO=new TH.Mesh(poolGeo,poolMat);poolO.frustumCulled=false;poolO.renderOrder=3;worldG.add(poolO);
  // ---- particles ----
  const pGeo=new TH.BufferGeometry(),pAttr=new TH.InterleavedBuffer(pdata,8);pAttr.setUsage(TH.DynamicDrawUsage);
