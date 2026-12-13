@@ -976,13 +976,20 @@ const COWS=[];
  for(let r=0;r<10;r++){
   const z=56+r*3.4;
   if(!SBART||!R3){
-   for(let x=118;x<160;x+=6)W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,H(x+3,z)+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
+   for(let x=118;x<160;x+=6){
+    const y=H(x+3,z);
+    W.add(BOX,col(r%2?0x518a36:0xb37d30),[x+3,y+.45,z],[6.1,.9,1.6],0,{t:T.leaf,r:1.5});
+    if(SBART)for(let i=1;i<6;i+=2){
+     const k=hsh(x+i,z);
+     W.add(OCT,col(r%2?0x8cca3e:0xffc34a,.37),[x+i,y+.87,z+k*.48-.24],[1,.28+k*.39,.72],[0,k,.13])
+    }
+   }
    W.add(BOX,col(0xad6043),[139,H(139,z+1.7)+.1,z+1.7],[42,.2,1.8],0,{t:T.dirt,r:2});
    continue
   }
   const edge=(x,side)=>{
    const v=z+1.7+side*(.84+.16*hsh(x,z+side));
-   return [x,H(x,v)+.055,v]
+   return [x,H(x,v)+.036,v]
   };
   const uv=p=>[p[0]/4,p[2]/4],soil=col(0xad6043,.14);
   let a=edge(118,-1),b=edge(118,1);
@@ -2864,17 +2871,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    const g=new GB();
    if(id<5)realTree(g,0,0,0,1,id,.4);
    else if(id===10||id===11){
-    // Two shared crop crowns, with broad lower leaves and a folded heart.
-    const gold=id===10,leaf=col(gold?0xb6782c:0x338535),bud=col(gold?0xffbf43:0x9bd74a);
-    const heart=[0,1.04,0],root=[0,-.12,0];
+    // Rounded squash and cabbages nestled in a folded collar of leaves.
+    const gold=id===10,leaf=col(gold?0x699137:0x328343);
+    g.add(shrubLeaf,col(gold?0xfba630:0x98cc4a,.17),[0,.52,0],[.7,.54,.7]);
     for(let j=0;j<4;j++){
-     const a=j*Math.PI/2;
-     const point=(r,h,t)=>[r*Math.sin(t),h,r*Math.cos(t)];
-     const left=point(.64,.32,a-.7854),right=point(.64,.32,a+.7854);
-     const tip=point(.94,.65,a),fold=point(.46,.56,a);
+     const a=j*Math.PI/2,point=(r,h,t)=>[r*Math.sin(t),h,r*Math.cos(t)];
+     const left=point(.64,.33,a-Math.PI/4),right=point(.64,.33,a+Math.PI/4);
+     const tip=point(.92,.47,a),fold=point(.49,.52,a),root=[0,-.18,0];
      g.tri0(root,left,tip,leaf);g.tri0(root,tip,right,leaf);
-     g.tri0(left,fold,tip,leaf);g.tri0(tip,fold,right,leaf);
-     g.tri0(left,heart,fold,bud);g.tri0(fold,heart,right,bud)
+     g.tri0(left,fold,tip,leaf);g.tri0(tip,fold,right,leaf)
     }
    }
    else floweringShrub(g,id);
