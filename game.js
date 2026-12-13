@@ -3968,7 +3968,7 @@ function lionMane(g,[dark,light]){
   ze(g,dark,[.365*x,.423*y-.054,-.362+.046*y],[.516,.528,.627],[.55*x,0,b-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
- const scale=.85*.95;
+ const scale=.8075;
  for(let v=start;v<g.a.length;v+=FL){
   g.a[v]*=scale;g.a[v+1]=g.a[v+1]*scale+.022;g.a[v+2]=g.a[v+2]*scale-.093;
  }
@@ -4008,8 +4008,8 @@ ZSP.elephant={b:[1.52,1.66,2.42],c:0x838BAB,hs:1.308,ho:{e:2.16,m:18,n:24},noSmi
     const arc=[-1.26,-.84,-.42,0,.42,.84,1.26].map(a=>[r*Math.sin(a),y,z+r*Math.cos(a)]);
     ztube(t,col(ZCYN,1),arc,[.025,.038,.04,.04,.04,.038,.025],{seg:8,sub:2,side:[0,1,0]})})}},
  post:(T,L,q)=>{T.skinCovers.neck=T.skinCovers.trunk=1; // ears pivot on their front edge and fan out; four-segment curled trunk
-  L.ears=[1,-1].map(s=>({p:[s*.78,.118,-.156],r:[0,0,0]}));
-  const earW=1.09*1.10,earH=1.14*1.08;
+  L.ears=[1,-1].map(s=>({p:[s*.78,.134,-.148],r:[-7*ZD,0,0]}));
+  const earW=1.199,earH=1.2312;
   const rim=[[-.48,-.74],[-.31,-.78],[.08,-.66],[.4,-.43],[.58,-.15],[.63,.07],[.52,.37],[.34,.63],[.15,.75],[-.08,.74],[-.39,.61],[-.48,.44],[-.44,.13],[-.46,-.2],[-.55,-.55]].flatMap((p,i,a)=>{
    const next=a[(i+1)%a.length];
    return [.25,.75].map(t=>p.map((v,j)=>(v+(next[j]-v)*t)*(j?earH:earW)))});
