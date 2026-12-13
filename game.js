@@ -2925,7 +2925,14 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    foam=clamp(foam,0.,1.)*(1.-pond);
    c=mix(c,vec3(.92,.99,1.),foam);
    vec4 r=vec4(c,min(1.,.98-.39*shore+.39*pond+foam));
-  vec3 o=mix(r.rgb,uFog,fogf(vd));gl_FragColor=linearToOutputTexel(vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a));}`});
+  vec3 o=mix(r.rgb,uFog,fogf(vd));
+  // Low clips the sea while night fog is still faint. Match the lower
+  // sky dome before the cut, without drawing any more distant geometry.
+  if(uLow>.5 && v.y>0. && vd>560.){
+   vec3 horizon=mix(uHor*(1.-.15*smoothstep(0.,.25,v.y)),vec3(.39,.14,.71),night);
+   o=mix(o,horizon,smoothstep(560.,${FAR_LOW.toFixed(1)},vd));
+  }
+  gl_FragColor=linearToOutputTexel(vec4(pow(max(o,vec3(0.)),vec3(2.2)),r.a));}`});
  const waterO=new TH.Mesh(new TH.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),waterMat);waterO.renderOrder=2;waterO.frustumCulled=false;worldG.add(waterO);
  if(bearPool){
   const pool=new TH.Mesh(new TH.PlaneGeometry(22,22).rotateX(-Math.PI/2),waterMat);
