@@ -658,7 +658,7 @@ function kBuilding(cx,cz,w,d,h,hex,base,bot){const tint=c3(hex).map(v=>SBART?.25
 const CROWN=[0,1,2,3].map(v=>{const b=sphP(v%2?7:8,5),p=b.p.slice(),n=b.n.slice();for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],k=1+.2*Math.sin(x*4.1+v*1.7)*Math.cos(z*3.7+v)+.12*Math.sin(y*5.3+v*2.3);p[i]=x*k;p[i+1]=y*k;p[i+2]=z*k}return{p,n,half:[1.25,1.25,1.25]}});
 const SKIRT=[0,1,2].map(v=>{const b=cylP(0,1,8),p=b.p.slice();for(let i=0;i<p.length;i+=3){if(p[i+1]<0){const a=Math.atan2(p[i+2],p[i]);p[i+1]+=.18*Math.sin(a*6+v*2)-.1}}return{p,n:b.n,half:[1,.6,1]}});
 const TAPER=cylP(.55,1,6);
-const LEAFT=T.leaf*2;
+const LEAFT=T.leaf*2,crownLeaf=sphP(7,4);
 function leafShade(base,k){return(x,y,z)=>{const t=clamp(.62+y*.32+.06*Math.sin(x*9+z*7),.3,1.12);return[base[0]*t*(1+k*.04),base[1]*t,base[2]*t*.95,LEAFT]}}
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
  if(kind===0){g.add(TAPER,bark,[x,y+1.4*s,z],[.22*s,2.8*s,.22*s],0,bk);const n=4;for(let i=0;i<n;i++){const t=i/n,r=(2.12-t*1.72)*s,h=(2.65-t*.55)*s,yy=y+(2.14+t*5)*s;
@@ -675,7 +675,7 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
   g.add(CYL7,col(0x42faff,1),[x,y+1.43*s,z],[.29*s,.105*s,.29*s]);
   for(let i=0;i<10;i++){
    const a=i*2.4,r=i<6?1.27:i<9?.75:0,dy=i<6?.64:i<9?1.76:2.42;
-   g.add(SPHL,col(0),[x+r*Math.cos(a)*s,y+h+(dy+.18*Math.sin(i))*s,z+r*Math.sin(a)*s],
+   g.add(crownLeaf,col(0),[x+r*Math.cos(a)*s,y+h+(dy+.18*Math.sin(i))*s,z+r*Math.sin(a)*s],
     [1.12*s,.98*s,1.09*s],[0,a,.21],{f:leafShade([.22+dy*.1,.66+dy*.09,.24],i%3)})}
   return}
  const C=CROWN[(hv*4)|0],cy=y+h+1.5*s;g.add(C,col(0),[x,cy,z],[2.1*s,1.75*s,2.1*s],[0,hv*6,0],{f:leafShade(G,0)});
@@ -888,10 +888,12 @@ function floweringShrub(g,id){
 const FLW=[0xff5d8f,0xffd166,0xffffff,0x8b5cf6,0xff8a1f];
 for(let i=0;i<340;i++){const r=ROADS[(R()*ROADS.length)|0],t=R(),x0=lerp(r[0][0],r[1][0],t),z0=lerp(r[0][1],r[1][1],t),dx=r[1][0]-r[0][0],dz=r[1][1]-r[0][1],L=Math.hypot(dx,dz)||1,side=R()<.5?-1:1,off=7+R()*12;
  const x=x0-dz/L*off*side,z=z0+dx/L*off*side,h=H(x,z);if(dist2(x,z,ZC[0],ZC[1])<140||h<2.4||h>40||inTown(x,z)||inZone(x,z,2)||Math.abs(z-170)<20&&Math.abs(x)<125)continue;
- if(R()<.55){const s=.7+R()*.7,c=col(R()<.5?0x3f8f3c:0x4f9e46);if(R3&&SBART){const a=R()*3;R();plant(5+i%2,x,h,z,s,a);continue}
+ if(R()<.55){const s=.7+R()*.7,c=col(R()<.5?0x3f8f3c:0x4f9e46);if(R3&&SBART){const a=R()*3;R();/* preserve the seeded layout */plant(5+i%2,x,h,z,s,a);continue}
  W.add(SPHL,c,[x,h+.6*s,z],[1.3*s,1*s,1.2*s],[0,R()*3,0],{t:T.leaf,r:1.5});W.add(SPHL,c,[x+.8*s,h+.5*s,z+.3],[.9*s,.8*s,.9*s],[0,R()*3,0],{t:T.leaf,r:1.5})}
  else{const fc=FLW[(R()*FLW.length)|0];if(R3&&SBART){plant(7+i%3,x,h,z,1,i);continue}W.add(CYL7,col(0x4f9e46),[x,h+.05,z],[1.2,.1,1.2],0,{t:T.leaf,r:1});for(let k=0;k<6;k++){const a=k*1.1,rr=.3+k*.12;W.add(SPHL,col(fc),[x+Math.cos(a)*rr,h+.3,z+Math.sin(a)*rr],[.22,.18,.22])}}}
-for(const[bx,bz]of [[25,-25]])for(let k=0;k<10;k++){const a=k/10*Math.PI*2,x=bx+Math.cos(a)*15.5,z=bz+Math.sin(a)*15.5;if(Math.abs(Math.cos(a))<.15||Math.abs(Math.sin(a))<.15)continue;W.add(SPHL,col(0x3f8f3c),[x,WALK+.7,z],[1.2,.9,1.2],0,{t:T.leaf,r:1.5})}
+for(const[bx,bz]of [[25,-25]])for(let k=0;k<10;k++){const a=k/10*Math.PI*2,x=bx+Math.cos(a)*15.5,z=bz+Math.sin(a)*15.5;if(Math.abs(Math.cos(a))<.15||Math.abs(Math.sin(a))<.15)continue;
+ if(R3&&SBART){plant(5+k%2,x,WALK,z,1.05,a);continue}
+ W.add(SPHL,col(0x3f8f3c),[x,WALK+.7,z],[1.2,.9,1.2],0,{t:T.leaf,r:1.5})}
 
 const BEACONS={t1:[0,44],t2:[75,100],t3:[0,145],t4:[-70,185],t5:[0,360],f1:[50,25],k1:[-100,-62],m1:[75,-50],m2:[70,185],m3:[-700,120],m4:[-345,0],m5:[-205,8],m6:[100,40],m7:[25,2],m8:[-832,160],m9:[150,350],m10:[30,150],m11:[-20,185],m12:[-100,-30],m13:[0,262],m14:[-50,0],m15:[160,0],m16:[245,-245],m17:[290,250],m18:[330,215],m19:[100,185],m20:[-215,12]};
 let tries=0;while(trees.length<380&&tries<14000){tries++;const x=(R()*2-1)*430,z=(R()*2-1)*430,h=H(x,z);
@@ -2328,7 +2330,7 @@ function envUpdate(dt){const m=S.tmode||'cycle';
  const fade=sstep(0,.12,Math.abs(sd[1]));ENV.sunC=(sd[1]>0?mixv([.86,.47,.24],[.80,.74,.62],sstep(.05,.45,sd[1])):SBART?[.42,.34,.78]:[.3,.37,.55]).map(v=>v*fade);
  ENV.ambS=mixv(SBART?SF.nAmb:[.2,.26,.44],[.49,.56,.66],day).map((v,i)=>v+[.09,.03,0][i]*set);ENV.ambG=mixv(SBART?[.16,.10,.26]:[.1,.11,.18],[.385,.36,.344],day);
  ENV.top=mixv(SBART?SF.nTop:[.025,.05,.13],SBART?[.08,.30,.92]:[.30,.58,.90],day);ENV.hor=mixv(mixv(SBART?SF.nHor:[.09,.12,.24],SBART?[.60,.80,.98]:[.76,.86,.94],day),[.98,.6,.42],set*.75);ENV.fog=ENV.hor;
- ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
+ if(SBART&&R3)clouds.vis=night<.55;ENV.night=night;ENV.set=set;ENV.day=day;ENV.deep=mixv([.03,.08,.17],[.09,.40,.66],day);ENV.skyC=mixv(mixv([.11,.14,.26],[.78,.90,.99],day),[1,.7,.5],set*.5);
  ENV.spec=sd[1]>0?mixv([1,.6,.3],[1,1,1],sstep(.05,.4,sd[1])):[.45,.5,.65];postEnv()}
 // --- height map for the water (shallows + shore foam) ---
 const hmTex=(()=>{const N=512,d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=H(-1000+(i+.5)/N*2000,-1000+(j+.5)/N*2000),v=clamp(Math.round((h+12)/32*255),0,255),o=(j*N+i)*4;d[o]=v;
@@ -2543,6 +2545,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const prototypes=new Map(),plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
  plantMat.onBeforeCompile=sh=>{
   compilePlant(sh);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
+   float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+   outgoingLight+=uNight*(base*.34+vec3(.035,.18,.32)*rim*rim*.6);
+   #include <opaque_fragment>`);
   sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
  };
  plantMat.customProgramCacheKey=()=>'grove38';
@@ -2761,7 +2767,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const cD=new TH.Color(),cN=new TH.Color();
   return{update(){const day=ENV.day,nt=ENV.night;const sd=SF.stripDay,sn=SF.stripNight;sm.color.setRGB(sd[0]*day+sn[0]*nt,sd[1]*day+sn[1]*nt,sd[2]*day+sn[2]*nt,TH.LinearSRGBColorSpace);
     const td=SF.trimDay,ta=SF.trimNightA,tb=SF.trimNightB;for(let i=0;i<TC.length;i++){const n=TC[i]?ta:tb;cN.setRGB(td[0]*day+n[0]*nt,td[1]*day+n[1]*nt,td[2]*day+n[2]*nt,TH.LinearSRGBColorSpace);TR.setColorAt(i,cN)}if(TR.instanceColor)TR.instanceColor.needsUpdate=true;
-    const a=time*.035;ship.position.set(Math.cos(a)*150,92+Math.sin(time*.4)*1.5,Math.sin(a)*150);ship.rotation.y=-a;ship.visible=!SPACE.on;clouds.vis=ENV.night<.55;
+    const a=time*.035;ship.position.set(Math.cos(a)*150,92+Math.sin(time*.4)*1.5,Math.sin(a)*150);ship.rotation.y=-a;ship.visible=!SPACE.on;
     band.material.color.setRGB(.25+1.4*nt,.85+1.1*nt,1.1+2*nt,TH.LinearSRGBColorSpace);lamp.visible=Math.sin(time*3)>0||day>.5}}})();
  // ---- v23b set dressing: runway hazard line, road light slits, metal curbs with glowing insets, bollards, holograms ----
  const SET=(()=>{if(!SBART)return null;const V=new TH.Vector3(),Q=new TH.Quaternion(),SC=new TH.Vector3(),M=new TH.Matrix4(),YA=new TH.Vector3(0,1,0);
