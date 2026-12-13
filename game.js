@@ -4406,8 +4406,13 @@ ZSP.zebra={b:[.815,.895,1.69],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noT
   }
   ze(g,0x303746,[0,.271,.042],[.15,.112,.245],[-.32,0,0])});
   L.eyes=[0,.10,.245];L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.83;e.p[0]*=1.78;e.p[1]=.243;e.p[2]=.099});L.jaw.p=[0,-.164,.46]}};
-ZSP.hippo={b:[1.395,1.415,2.05],c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,.5],hd:[.869,.883,.856],hs:1.15,noSmile:1,toe:0xF5E3C7,hc:[.098,.99],ul:[.463,.229,.48],ll:[.46,.134,.48],pw:[.26,.22,.26,0x9D91BD],
+ZSP.hippo={b:[1.43,1.52,2.05],bo:{e:2.22,tb:1.075},c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,.5],hd:[.869,.883,.856],hs:1.15,noSmile:1,toe:0xF5E3C7,hc:[.098,.99],ul:[.463,.229,.48],ll:[.46,.134,.48],pw:[.26,.22,.26,0x9D91BD],
  noToes:1,
+ // Set the short legs under the barrel, especially at the rump.
+ hips:legs=>legs.forEach((leg,i)=>{
+  leg.p[0]*=.91;
+  leg.p[2]*=i<2 ? .93 : .79;
+ }),
  // Carry each leg through the foot, keeping the nails on the knee joint.
  skinLeg:(g,B,q,i,u,l,p)=>{
   const hip='hip'+i,knee='knee'+i,hp=B.at(hip),sole=l[1]+p[1]-.03;
@@ -4439,7 +4444,7 @@ ZSP.hippo={b:[1.395,1.415,2.05],c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.6
   T.jaw=build(g=>ze(g,0xE6A0BD,[0,-.118,.322],[.923,.395,.749],0,0,SPH))},
  xb:(g,q)=>{for(const s of [-1,1]){
   const pts=[-1,0,1].map(i=>{const z=-0.55+i*0.145;
-   return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2])[0],.019,z]});
+   return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2],q.bo)[0],.019,z]});
   ztube(g,col(ZCYN,1),pts,[.036,.038,.036],{seg:8,sub:2})}}};
 // Compensate for the same light on the #9A5528 coat and #7E4320 accents.
 ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.286,1.026],jaw:[.31,.1,.24,0xFFE8C8],
