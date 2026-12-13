@@ -4886,7 +4886,7 @@ Object.assign(RSP.elephant,{
   boltVisor(g,p,.511,.103,.386,.318,.34,.24);
   for(const s of [-1,1]){
    rdk(g,p.B,[s*.47,-.249,.373],.319,.209);
-   ztube(g,col(RWH),[[s*.476,-.251,.399],[s*.508,-.491,.453],[s*.514,-.716,.646],[s*.487,-.818,.924]],[.131,.111,.077,.024],{seg:12,sub:4,dt:PANEL})}}},
+   ztube(g,col(RWH),[[s*.476,-.251,.399],[s*.508,-.491,.453],[s*.512,-.714,.633],[s*.482,-.825,.895]],[.131,.111,.077,.024],{seg:12,sub:4,dt:PANEL})}}},
  jaw:{p:[0,-.254,-.187],r:0,m:(g,p)=>rs(g,RJT,[0,-.05,.289],[.636,.247,.54],{tf:.8})},
  ears:{p:[.619,.312,-.066],flap:20,m:(g,p,s)=>{
   const rim=[[-.49,.342],[-.42,.442],[.153,.611],[.298,.574],[.547,.286],[.298,-.342],[-.226,-.649],[-.349,-.633],[-.496,-.47]].reverse();
@@ -4920,9 +4920,17 @@ Object.assign(RSP.kangaroo,{
   // The long toes and short heel have different contact edges from the paws.
   const toe=-o[ZNB+8]*ZD,L=g.legs[0].L;
   g.root.p[1]+=g.S*Math.sin(toe)*(toe>0?.632-2.05*L.sole:-.043+.58*L.sole);
-  // Keep the swept tail above the planted foot through the hop crouch.
-  const t=g.tail[0],pitch=g.root.r[0];
-  t.r[0]=Math.max(t.r[0],-pitch-.955)
+  // Rest the underside of the red tip on the floor, but let hops lift it.
+  // Project world up into the tail hinge frame after body roll and tail yaw.
+  const t=g.tail[0],pitch=g.root.r[0],roll=g.root.r[2],yaw=t.r[1];
+  const side=Math.cos(pitch)*Math.sin(roll),up=Math.cos(pitch)*Math.cos(roll),back=-Math.sin(pitch);
+  const across=side*Math.cos(yaw)-back*Math.sin(yaw),along=side*Math.sin(yaw)+back*Math.cos(yaw);
+  const [x,y,z]=skX(skRel(t,g.tail[3]),[0,-.1045,-.219]);
+  const height=g.root.p[1]/g.S+up*t.p[1]+back*t.p[2]+across*x;
+  // Solve height + a*cos(pitch) + b*sin(pitch) = 0 for the base hinge.
+  const a=up*y+along*z,b=along*y-up*z;
+  const floor=Math.asin(clamp(-height/Math.hypot(a,b),-1,1))-Math.atan2(a,b);
+  t.r[0]=Math.max(t.r[0],floor)
  },
  torso:(g,p)=>{
   rs(g,RNV,Z3,[.446,.788,.473],{m:8,n:14});
@@ -4961,8 +4969,8 @@ Object.assign(RSP.kangaroo,{
    rs(g,RWH,[0,-.099,.227],[.335,.214,.747],{tf:.88,hf:.69,yf:-.31,e:3.8,p:5,m:9,n:14});
    for(let i=-1;i<=1;i++)rs(g,RNV,[i*.092,-.135,.541],[.102,.142,.278],{tf:.74,hf:.65,yf:-.35,m:6,n:10});
    for(const x of [-.046,.046])rgl(g,p.C,[x,-.091,.576],[.022,.03,.174],[.32,0,0])}}),
- tail:Object.assign(RSP.kangaroo.tail,{segs:[[.53,-73,(g,p)=>rs(g,p.R,[0,0,-.256],[.45,.479,.635],{m:8,n:12,tb:.75,hb:.75})],[.53,6,(g,p)=>{rs(g,p.R,[0,0,-.261],[.375,.397,.65],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
-  [.52,24,(g,p)=>{rs(g,p.B,[0,0,-.252],[.28,.296,.646],{m:8,n:12,tb:.7});for(const s of [-1,1])rgl(g,p.C,[s*.135,.031,-.22],[.032,.05,.315])}],[.452,19,(g,p)=>rs(g,p.R,[0,0,-.219],[.2,.209,.566],{m:8,n:12,tb:.45})]]})});
+ tail:Object.assign(RSP.kangaroo.tail,{segs:[[.53,-84,(g,p)=>rs(g,p.R,[0,0,-.256],[.45,.479,.635],{m:8,n:12,tb:.75,hb:.75})],[.53,6,(g,p)=>{rs(g,p.R,[0,0,-.261],[.375,.397,.65],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
+  [.52,24,(g,p)=>{rs(g,p.B,[0,0,-.252],[.28,.296,.646],{m:8,n:12,tb:.7});for(const s of [-1,1])rgl(g,p.C,[s*.135,.031,-.22],[.032,.05,.315])}],[.452,24,(g,p)=>rs(g,p.R,[0,0,-.219],[.2,.209,.566],{m:8,n:12,tb:.45})]]})});
 Object.assign(RSP.eagle,{
  torso:(g,p)=>{rs(g,RNV,Z3,[.4,.46,.83],{e:2.5});rs(g,p.R,[0,.15,-.02],[.5,.3,.82],{tb:.8,e:2.5});rs(g,p.R,[0,.062,.23],[.57,.577,.487],{e:2.2,p:2.4});rs(g,RWH,[0,-.17,-.02],[.36,.24,.66],{tf:.85,tb:.75});rs(g,p.B,[0,.0,-.36],[.32,.3,.38],{tb:.7});
   for(const s of [-1,1]){
