@@ -1111,25 +1111,36 @@ const ENCL=[],ROOMS=[];
  // pedestal for the Animal Core in the middle of the plaza
  W.add(CYL20,col(0xc0c7cf),[ZC[0],zy+.7,ZC[1]],[3.2,1.4,3.2],0,{t:T.metal,r:2});W.add(CYL20,col(0x7dff9a,1),[ZC[0],zy+1.45,ZC[1]],[2.6,.1,2.6]);
  solids.push({x:ZC[0],z:ZC[1],r:3.4,top:zy+1.4,plane:false});
+ // Tiger Island uses the same faceted stone on the banks and in the jungle.
+ function jungleRock(x,y,z,s,a,i){
+  W.add(crag,col([0x79519c,0x553979,0x956abd][i%3]),[x,y+s*.19,z],[s*1.3,s*.83,s],[0,a,0]);
+  if(i%3!==1)W.add(crownLeaf,col(0x64933a,.27),[x+.24*s*Math.cos(a),y+.87*s,z-.24*s*Math.sin(a)],
+   [.78*s,.21*s,.61*s],[0,a,-.15])
+ }
  // Trace actual shore crossings without changing the shoreline or collision grid.
  for(const [cx,cz] of [[-154,682],[-562,-446],LAKE]){
   const level=cx===BEAR[0]+8?bearPool:0;
+  const jungle=SBART&&R3&&cx===TIGER[0]-14;
   for(let i=0;i<16;i++){
    const a=i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);
    let r=0;
    while(r<55&&H(cx+dx*r,cz+dz*r)<level)r+=.25;
    if(r<1||r>=55)continue;
    const x=cx+r*dx,z=cz+r*dz;
-   if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
+   if(jungle){
+    if(i%3!==1)jungleRock(x,H(x,z),z,.63+.31*hsh(i,45),a,i);
+    const u=x+dx*1.18,v=z+dz*1.18;
+    plant(7+i%3,u,H(u,v),v,.65+.34*hsh(i,46),a)
+   }else if(i%3!==1)W.add(crag,col(i%2?0x7755a1:0x534687),[x,H(x,z)+.12,z],[.8,.49,.66],[.15,a,.1]);
    if(SBART&&R3&&i%2===0){
-    const u=x+dx*1.35,v=z+dz*1.35,h=H(u,v);
+    const rBush=jungle?2.3:1.35,u=x+dx*rBush,v=z+dz*rBush,h=H(u,v);
     if(h>level+.05&&h<level+2.8)plant(i%4===0?5:6,u,h,v,.73,a)
    }
    if(i%4===2){
     W.add(CYL7,col(0x483050),[x,level+.65,z],[.08,1.3,.08]);
     W.add(CYL7,col(0xffac48,.62),[x,level+1.33,z],[.175,.34,.175]);
     W.add(CONE7,col(0x462953),[x,level+1.65,z],[.36,.32,.36])}
-   if(i%3===0)for(const [offset,size] of [[1.12,.55],[1.99,.34]]){
+   if(i%3===0||jungle&&i%4===1)for(const [offset,size] of [[1.12,.55],[1.99,.34]]){
     const u=x-offset*dx,v=z-offset*dz;
     if(H(u,v)<level-.05){
      W.add(CYL7,col(0x70b849,.42),[u,level+.038,v],[size,.05,size*.84],[0,a,0]);
@@ -1149,8 +1160,30 @@ const ENCL=[],ROOMS=[];
   if(i%3)W.add(crownLeaf,col(0x669939,.38),[x,h+s*.95,z],[s*.88,s*.26,s*.69],[0,yaw,0])}
  sign(['Bear Island','Alaskan brown bears'],'#7c4a1e',BEAR[0]+52,H(BEAR[0]+52,BEAR[1]+30)+3,BEAR[1]+30,Math.PI*.35,7,3.5);
  // ---- Tiger island: jungle, rocks, a pool ----
- for(let i=0;i<50;i++){const a=R()*Math.PI*2,r=10+R()*48,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,TIGER[0]-14,TIGER[1]+12)<12)continue;tree(x,z,.9+R()*.6,R()<.45?4:1+((R()*3)|0))}
- for(let i=0;i<10;i++){const a=R()*Math.PI*2,r=8+R()*45,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2;W.add(crag,col(0x9169aa),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,R()*3,0],CON)}
+ for(let i=0;i<50;i++){const a=R()*Math.PI*2,r=10+R()*48,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,TIGER[0]-14,TIGER[1]+12)<12)continue;const size=.9+R()*.6,kind=R()<.45?4:1+((R()*3)|0);
+  tree(x,z,size,kind);
+  if(SBART&&R3&&i%2===0){
+   // Understory follows existing trees without consuming world RNG.
+   for(let j=0;j<2;j++){
+    const u=x+(1.5+j)*Math.cos(a+j),v=z+(1.5+j)*Math.sin(a+j);
+    plant(j?7+i%3:5+(i/2)%2,u,H(u,v),v,j?1.14:size,a)
+   }
+  }
+ }
+ for(let i=0;i<10;i++){
+  const a=R()*Math.PI*2,r=8+R()*45,x=TIGER[0]+Math.cos(a)*r,z=TIGER[1]+Math.sin(a)*r,h=H(x,z);
+  if(h<.5)continue;
+  const s=1+R()*2,yaw=R()*3;
+  if(SBART&&R3)jungleRock(x,h,z,s,yaw,i);
+  else W.add(crag,col(0x9169aa),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,yaw,0],CON)
+ }
+ // Frame the far bank with staggered palms and broadleaf crowns.
+ if(SBART&&R3)for(let i=0;i<9;i++){
+  const a=3.05+i*.41,r=10+3*hsh(i,44),x=-154+r*Math.cos(a),z=682+r*Math.sin(a);
+  plant(i%3===1?4:1,x,H(x,z),z,1.16+.48*hsh(i,47),a);
+  const u=x-3*Math.cos(a),v=z-3*Math.sin(a);
+  plant(5+i%2,u,H(u,v),v,1.26,a)
+ }
  sign(['Tiger Island'],'#c2410c',TIGER[0]+40,H(TIGER[0]+40,TIGER[1]-40)+3,TIGER[1]-40,Math.PI*.75,7,3);
  // ---- Robot HQ crew rooms (open fronts face the globe tower) ----
  const RD=[['garage','Frang’s Garage',0xff8a1f],['friends','Friends Hall',0x8b5cf6],['kitchen','Kitchen',0xffd166],['hospital','Hospital',0xff5d8f],['missions','Mission Room',0x2fb36a],['office','Slipstream’s Office',0x1d4ed8]];
