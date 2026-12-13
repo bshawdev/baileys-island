@@ -536,6 +536,19 @@ const PLOTS=[{id:'p1',x:700,z:-200,price:500},{id:'p2',x:720,z:280,price:800},{i
 const UNLOCK={hq:2,shop:2,plots:2};
 const LEVELS=[0,700,1000,1300,1600,1900,2200,2500,2800,3100,3500,4000];
 const SEA=-12,WORLD=980,GROUND=5,WALK=5.3,ROADY=5.08;
+// Shallow benches in the height field itself. Intermittent arcs keep
+// the strata from forming closed rings. Physics and drawing share H().
+function mountainShelf(x,z,h){
+ if(!SBART||h<28||h>139)return h;
+ const dx=x-MOUNT[0],dz=z-MOUNT[1],r=Math.hypot(dx,dz);
+ if(r<25||r>102)return h;
+ const angle=Math.atan2(dz,dx),row=Math.round((h-43)/27);
+ const ledge=43+27*row+2.8*Math.sin(angle*3+row*1.8);
+ const delta=h-ledge;
+ const arc=sstep(-.66,.22,Math.cos(angle*5+row*2.4));
+ const strength=arc*(1-sstep(5.5,12,Math.abs(delta)));
+ return h-delta*strength*.79
+}
 function mainH(x,z){
  const r=Math.hypot(x,z),ang=Math.atan2(z,x);
  const coast=330+25*Math.sin(ang*3+1)+15*Math.sin(ang*7+2);
@@ -545,7 +558,7 @@ function mainH(x,z){
  const town=(1-sstep(100,125,Math.abs(x)))*(1-sstep(100,125,Math.abs(z)));h+=(GROUND-h)*town;
  const rw=(1-sstep(108,126,Math.abs(x)))*(1-sstep(14,26,Math.abs(z-170)));h+=(GROUND-h)*rw;
  h+=6*Math.exp(-((x-172)**2)/(2*9*9))*Math.exp(-(z*z)/(2*15*15));
- h=h*land+SEA*(1-land);h+=150*gauss(x,z,MOUNT[0],MOUNT[1],52)*(1-town);{const q=Math.pow(((x-STAD[0])/44)**4+((z-STAD[1])/66)**4,.25),f=1-sstep(1,1.28,q);if(f>0)h+=(GROUND-h)*f}
+ h=h*land+SEA*(1-land);h+=150*gauss(x,z,MOUNT[0],MOUNT[1],52)*(1-town);h=mountainShelf(x,z,h);{const q=Math.pow(((x-STAD[0])/44)**4+((z-STAD[1])/66)**4,.25),f=1-sstep(1,1.28,q);if(f>0)h+=(GROUND-h)*f}
  // zoo peninsula + land bridge to it
  const zr=Math.hypot(x-ZC[0],z-ZC[1]),zf=1-sstep(112,146,zr);
  const t=clamp(((x-150)*.7071-(z+150)*.7071)/260,0,1),bx=150+t*183.8,bz=-150-t*183.8,bd=Math.hypot(x-bx,z-bz),bf=(1-sstep(16,30,bd))*sstep(0,.05,t);
@@ -577,7 +590,7 @@ function terrainColor(h,x,z,sl){
  if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
  if(SBART&&h>27&&dist2(x,z,...MOUNT)<116){
-  // Keep the slope mineral. Moss grows only on the separate shelf caps.
+  // The same mineral palette continues across the terrace walls.
   const light=clamp((h-26)/125,0,1);
   return mix([.38,.26,.53],[.61,.43,.73],light)}
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
@@ -686,7 +699,7 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
    g.add(pineTier,col(0),[x,y+(1.7+i*1.22)*s,z],[r,(2.28-.145*i)*s,r],[0,hv*6+i*.58,0],{
     f:(px,py,pz)=>{
      const tip=clamp(py,0,1),k=.72+i*.046+.12*px;
-     return [(.19+.36*tip)*k,(.53+.35*tip)*k,(.245+.06*tip)*k,LEAFT]
+     return [(.235+.34*tip)*k,(.55+.33*tip)*k,(.145+.035*tip)*k,LEAFT]
     }})
   }
   return}
@@ -781,45 +794,24 @@ for(let i=0;i<crag.p.length;i+=9){
  const sign=face.reduce((v,f,k)=>v+f*A[k],0)<0?-1:1;
  for(let k=0;k<9;k++)crag.n[i+k]=sign*face[k%3]
 }
-// Short, staggered outcrops follow the contours. Their walls extend down
-// into the existing slope, leaving movement and terrain sampling unchanged.
-const bluff=cylP(.76,1,6),shrubCap=sphP(6,3);
-// Keep the six wall normals flat and the cap normal vertical.
-for(let side=0;side<6;side++){
- const a=(side+.5)*Math.PI/3;
- for(let j=side*36;j<side*36+18;j+=3){
-  bluff.n[j]=Math.cos(a);bluff.n[j+2]=Math.sin(a)}
-}
-if(SBART)for(let row=0;row<5;row++){
- const radius=32+row*15,count=10+row*4;
- for(let i=0;i<count;i++){
-  const a=(i+row*.47)*Math.PI*2/count,dx=Math.sin(a),dz=Math.cos(a);
-  const r=radius+3*Math.sin(i*1.6+row);
-  const x=MOUNT[0]+dx*r,z=MOUNT[1]+dz*r,top=H(x,z)+.6;
-  if(top<28)continue;
-  const w=11+3*Math.cos(i*4.7),depth=5.5+1.7*Math.sin(i*3.7);
-  const color=[0x785099,0x654386,0x9464af,0x533873][(i+row)%4];
-  // Sample the rotated footprint once at load time. Extend the downhill
-  // wall below the lowest terrain sample even on the steepest faces.
-  let bottom=top-5;
-  for(let side=0;side<6;side++){
-   const angle=side*Math.PI/3,next=angle+Math.PI/3;
-   for(let step=0;step<12;step++){
-    const u=w*lerp(Math.cos(angle),Math.cos(next),step/12);
-    const v=depth*lerp(Math.sin(angle),Math.sin(next),step/12);
-    bottom=Math.min(bottom,H(x+dz*u+dx*v,z-dx*u+dz*v)-2)
-   }
-  }
-  W.add(bluff,col(color,.55),[x,(top+bottom)*.5,z],[w,top-bottom,depth],[0,a,0],{
-   f:(u,v,t)=>{const k=.86+.23*u+.17*v,c=col(color);return [k*c[0],k*c[1],k*c[2],.55]}});
-  if((i+row)%4<2){
-   W.add(bluff,col(0x609a32,.58),[x,top+.12,z],[w*.76,1.48,depth*.76],[0,a,0]);
-   W.add(shrubCap,col(0x4f852c,.57),[x,top+.92,z],[2.65,1.9,1.92]);
-   W.add(shrubCap,col(0x81ae43,.55),[x+2.65*dz,top+.86,z-2.65*dx],[1.6,1.28,1.6])}
+// Low shrubs on the broadest shelf tops. Keep the world seed intact.
+if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
+ const a=(i*2*Math.PI-row*2.4)/5,dx=Math.cos(a),dz=Math.sin(a);
+ const level=43+27*row+2.8*Math.sin(a*3+row*1.8);
+ let lo=25,hi=102;
+ for(let k=0;k<8;k++){
+  const r=(lo+hi)*.5;
+  if(H(MOUNT[0]+r*dx,MOUNT[1]+r*dz)>level)lo=r;else hi=r
+ }
+ const x=MOUNT[0]+lo*dx,z=MOUNT[1]+lo*dz,y=H(x,z);
+ if(Math.abs(y-level)>1.5)continue;
+ for(const j of [-1,0,1]){
+  const u=x+2.1*j*dz,v=z-2.1*j*dx,r=j?1.65:2.25;
+  W.add(crownLeaf,col(j?0x548130:0x74a833,.35),[u,H(u,v)+.35,v],[r,r*.66,r],[0,a,0])
  }
 }
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
- const s=1+R()*2.5,c=col(R()<.5?0x77469d:0xa868c0),yaw=R()*3;
+ const s=.8+R()*1.9,c=col(R()<.5?0x60417f:0x805c9a),yaw=R()*3;
  W.add(crag,c,[x,y+.2*s,z],[1.8*s,1.48*s,s*1.6],[.15,yaw,.12]);
  if(i%3){
   W.add(SPHL,col(0x408745),[x,y+1.36*s,z],[s,.43*s,.94*s]);
@@ -2657,7 +2649,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    g.add(CYL7,wood,[0,1,0],[.23,2,.23]);
    for(let i=0;i<3;i++){
     const r=2-.49*i;
-    g.add(CONE7,col([0x245332,0x336941,0x498342][i]),[0,2.72+i*1.48,0],[r,2.8,r])}
+    g.add(CONE7,col([0x275626,0x386b29,0x50862c][i]),[0,2.72+i*1.48,0],[r,2.8,r])}
   }else if(id===1){
    g.add(CYL7,wood,[0,1.7,0],[.28,3.4,.28]);
    g.add(shrubLeaf,green,[0,4.45,0],[2.36,1.87,2.36])
@@ -2670,16 +2662,21 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const geo=geo12(new Float32Array(g.a));
   distantPlants.set(id,geo);return geo
  }
- const prototypes=new Map(),plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
+ const prototypes=new Map();
+ function foliageMaterial(pine){
+ const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
  plantMat.onBeforeCompile=sh=>{
   compilePlant(sh);
   sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
    float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-   outgoingLight+=uNight*(base*.34+vec3(.035,.18,.32)*rim*rim*.6);
+   outgoingLight+=uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
    #include <opaque_fragment>`);
   sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
  };
- plantMat.customProgramCacheKey=()=>'grove38';
+ plantMat.customProgramCacheKey=()=>pine?'pine41':'grove38';
+ return plantMat
+ }
+ const plantMat=foliageMaterial(false),pineMat=foliageMaterial(true);
  for(const batch of groves.values()){
   const {id,items}=batch;
   if(!prototypes.has(id)){
@@ -2687,7 +2684,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(id<5)realTree(g,0,0,0,1,id,.4);
    else floweringShrub(g,id);
    prototypes.set(id,geo12(new Float32Array(g.a)))}
-  const mesh=new TH.InstancedMesh(prototypes.get(id),plantMat,items.length);
+  const mesh=new TH.InstancedMesh(prototypes.get(id),id===0?pineMat:plantMat,items.length);
   mesh.castShadow=mesh.receiveShadow=true;
   worldG.add(mesh);
   batch.refresh=()=>{
@@ -2716,7 +2713,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  groundMat.customProgramCacheKey=()=>'ground38';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
-  sh.fragmentShader=sh.fragmentShader.replace('vec4 raw=atl',`
+  // Keep blended slope vertices out of the road and pavement atlas slots.
+  sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
+   bool mountain=vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.;
+   float t=mountain?4.:floor(vTile+.5);`).replace('vec4 raw=atl',`
    float beach=step(6.5,t)*step(t,7.5)*(1.-smoothstep(1.25,2.65,vWp.y));
    tl=mix(tl,vec2(3.,4.),beach>.5?1.:0.);
    vec4 raw=atl`).replace('float em=vGlow',`
@@ -2730,14 +2730,18 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    }
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
-   if(vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.){
+   if(mountain){
     vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
     normal=facet;
     // Stable triangular cuts on the terrain's five-unit grid.
     vec2 grid=vWp.xz*.2,cell=floor(grid);
     float cut=step(1.,fract(grid.x)+fract(grid.y));
     float tint=fract(dot(cell,vec2(.371,.673))+cut*.216);
-    diffuseColor.rgb*=.66+.56*tint;
+    diffuseColor.rgb*=.72+.43*tint;
+    // Slope comes from the triangle in world space, independent of view.
+    vec3 faceW=normalize(cross(dFdx(vWp),dFdy(vWp)));
+    float moss=smoothstep(.67,.88,faceW.y)*smoothstep(30.,39.,vWp.y)*(1.-smoothstep(130.,138.,vWp.y));
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.066,.21,.02),vec3(.22,.52,.038),mn),moss);
    }`).replace('totalEmissiveRadiance+=base*em',`
    totalEmissiveRadiance+=uNight*diffuseColor.rgb*(.22+.42*beach);
    totalEmissiveRadiance+=base*em`);
