@@ -3857,10 +3857,10 @@ function catPost(T,L,q){
 function lionMane(g,[dark,light]){
  const start=g.a.length;
  ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
- for(let i=0;i<12;i++){
-  const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.119+.085*s*s-.054*s],[.335,.385,.427],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
-  ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.348,.394,.488],[.55*c,0,a-Math.PI/2],0,SPH)
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5,c=Math.cos(a),s=Math.sin(a);
+  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.149+.085*s*s-.054*s],[.398,.435,.503],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.405,.433,.496],[.55*c,0,a-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
  for(let v=start;v<g.a.length;v+=FL){
@@ -3874,7 +3874,7 @@ ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFF6E
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.816],xb:catBelly,xskin:catSkin,post:catPost};
 ZSP.tiger={exactSize:true,tiger:true,faceScale:.85,b:[.725,.735,1.802],bo:{e:2.2},c:0xFFA00B,toe:0xFFFCF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.473,1.03],
  jaw:[.24,.10,.21,0xFFFCF3],
- ul:[.31,.323,.36],ll:[.29,.205,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.209,.221,.133],earC:0x36222A,earIn:[.136,.153,.081,0xFFF1D9],earP:[.247,.136,-.092],
+ ul:[.31,.38,.36],ll:[.29,.255,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.209,.221,.133],earC:0x36222A,earIn:[.136,.153,.081,0xFFF1D9],earP:[.247,.136,-.092],
  tail:[[.15,.548],[.15,.467],[.15,.379]],tr0:[-54,10,62],tailP:[0,.19,-.825],td:[0,.15,.3],tm:[.32,.45,.48],
  xb:tigerBody,
  xskin:catSkin,post:catPost};
