@@ -3553,7 +3553,7 @@ function catSkin(g,B,q){
  g.bones=null;
  g.local(last,t=>{
   if(tiger)ze(t,CAT_INK,[0,0,-len],[.16,.16,.16],0,0,SPH);
-  else ztube(t,col(q.mane[0]),[[0,0,-len+.128],[0,0,-len],[0,.052,-len-.229]],[.086,.174,.041],{seg:16,sub:4})
+  else ztube(t,col(q.mane[0]),[[0,0,-len+.128],[0,0,-len],[0,.052,-len-.229]],[.086,.196,.046],{seg:16,sub:4})
  })
 }
 function catPost(T,L,q){
@@ -3570,7 +3570,7 @@ function lionMane(g,[dark,light]){
  ze(g,dark,[0,-.065,-.19],[.945,1.013,.685],0,0,SPH);
  for(let i=0;i<12;i++){
   const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);
-  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.119+.078*s*s-.035*s],[.335,.385,.427],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
+  ze(g,i%2?dark:light,[.347*c,.391*s-.059,-.119+.085*s*s-.054*s],[.335,.385,.427],[.895*c,-.27*s,a-Math.PI/2],0,SPH);
   ze(g,i%2?light:dark,[.302*c,.335*s-.042,-.303],[.348,.394,.488],[.55*c,0,a-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
@@ -3586,7 +3586,7 @@ ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFF6E
 ZSP.tiger={exactSize:true,tiger:true,faceScale:.85,b:[.725,.735,1.802],bo:{e:2.2},c:0xFFA00B,toe:0xFFFCF3,nk:[.52,.5,.54],hd:[.64,.585,.69],hc:[.473,1.03],
  jaw:[.24,.10,.21,0xFFFCF3],
  ul:[.31,.323,.36],ll:[.29,.205,.29],pw:[.32,.18,.34,0xFFFCF3],ear:[.209,.221,.133],earC:0x36222A,earIn:[.136,.153,.081,0xFFF1D9],earP:[.247,.136,-.092],
- tail:[[.15,.548],[.15,.467],[.15,.379]],tr0:[-53,14,64],tailP:[0,.19,-.825],td:[0,.15,.3],tm:[.32,.45,.48],
+ tail:[[.15,.548],[.15,.467],[.15,.379]],tr0:[-54,10,62],tailP:[0,.19,-.825],td:[0,.15,.3],tm:[.32,.45,.48],
  xb:tigerBody,
  xskin:catSkin,post:catPost};
 ZSP.elephant={b:[1.48,1.6,2.36],c:0x838BAB,hs:1.2,ho:{e:2.16,m:18,n:24},noSmile:1,toe:0xFFFAFA,noToes:1,bo:{tf:1.05},bel:[1.05,.54,1.56,0xA2A2BF],nk:[.88,.74,.65],hd:[1.14,1.21,1.04],hc:[.53,1.37],jaw:[.4,.12,.25,0xA2A2BF],jawP:[0,-.36,.22],
@@ -3682,7 +3682,7 @@ ZSP.giraffe={
   const seg=24,stride=seg*18;
   const profile=rows.map(([y,r])=>{
    const hoof=y>=ankle;
-   const scale=hoof ? (zebra ? .94 : 1.17) : (zebra ? 1.14 : 1.12);
+   const scale=hoof ? (zebra ? .94 : 1.17) : (zebra ? 1.16 : 1.14);
    const hock=Math.exp(-(((y-k)/.3)**2));
    // Ease the giraffe's hock back and keep the lower leg nearly vertical.
    const bend=zebra ? .083*hock : .118*hock+.115*Math.max(0,y)/bottom;
@@ -3921,7 +3921,7 @@ ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,n
  xb:(g,q)=>ze(g,q.c,[0,.149,.354],[1.38,1.215,1.398],0,0,SPH),
  post:(T,L)=>{L.head.r[1]=-.17;L.ears.forEach((e,i)=>{e.r[1]=i?-.59:.59})},
  jawP:[0,-.19,.43],xh:g=>{
-  ze(g,0xFFEBCE,[0,-.086,.513],[.735,.612,.641],0,0,SPH);
+  ze(g,0xFFEBC9,[0,-.086,.513],[.735,.612,.641],0,0,SPH);
   const smile=[];
   for(let i=-4;i<=4;i++){
    const a=i*.373,y=-.102+.096*Math.abs(i/4)**5,r=Math.sqrt(1-(y/.306)**2);
@@ -4012,7 +4012,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x37
   }
  };
  return{T,L}}
-function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.8,.65,.5,.35],H:.46,Lb:.65,mk:1};const C=0x815F58,D=0x67463F,F=0xFFE8BA,HF=0xF5CE94;
+function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[1,.8,.65,.5,.35],H:.46,Lb:.65,mk:1};const C=0x85625A,D=0x67463F,F=0xFFE8BA,HF=0xF5CE94;
  T.body=build(g=>{g.add(zbean(.46,.475,.71,{e:2.2}),col(C),Z3,O3,Z3);ze(g,F,[0,-.1,.05],[.34,.24,.45],0,0,SPH);for(const s of [-1,1]){const[w]=zbeanS(.44,.46,-.2);zq(g,ZHSG,[s*(w+.002),.03,-.06],[.022,.063,.19],.4);zq(g,ZCYN,[s*(w+.011),.03,-.06],[.02,.048,.181],.4,0,1)}});
  T.neck=build(g=>zq(g,C,[0,.06,.08],[.24,.19,.22],.45,[-.6,0,0]));L.neck=[{p:[0,.141,.302],r:[-5*ZD,0,0],m:'neck'}];
  L.head={p:[0,.131,.167],r:[9*ZD,-.205,0]};
