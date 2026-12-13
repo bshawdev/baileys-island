@@ -5043,14 +5043,16 @@ function boltStance(g,o){
 }
 Object.assign(RSP.trex,{
  apply:boltStance,
- vr:-18,
+ vr:-27,
+ // The hinged jaw, teeth and visor inherit the skull scale.
+ extra:g=>{g.head.s=[1.2,1.2,1.2]},
  torso:(g,p)=>{rs(g,RNV,Z3,[.79,.82,1.32],{e:2.6});rs(g,p.R,[0,.16,.015],[.928,.636,1.34],{tf:.82,hb:.8,yb:-.2});rs(g,p.BS,[0,-.27,.06],[.79,.36,1.17],{tf:.85,tb:.8});
   for(let i=0;i<3;i++)rgl(g,p.C,[0,.1-i*.08,.56],[.18,.025,.02]);for(const s of [-1,1]){boltHub(g,p,s*.642,-.19,-.15,s,.57);
    rdk(g,RNV,[s*.416,.06,.442],.343,.15);
    rdk(g,RWH,[s*.488,.06,.442],.287,.135);
    rdk(g,p.R,[s*.558,.06,.442],.151,.052)}},
  neck:{p:[0,.20,.45],r:5,m:(g,p)=>{rs(g,RJT,[0,.1,.1],[.44,.40,.42],{e:2.4});rs(g,p.R,[0,.22,.22],[.54,.36,.52],{tf:.85})}},
- head:{p:[0,.284,.508],r:27,m:(g,p)=>{
+ head:{p:[0,.316,.583],r:34,m:(g,p)=>{
   // A level bite line and a heavier brow over a tapered nose.
   g.add(loftP([[-.47,0,.085,.223,.158,3],[-.353,0,.122,.345,.235,3],
    [-.091,0,.128,.374,.251,3.5],[.145,0,.122,.349,.244,3.6],
@@ -5069,10 +5071,10 @@ Object.assign(RSP.trex,{
  }},
  arms:Object.assign(RSP.trex.arms,{p:[.467,.06,.442],rs:18,re:-36,up:(g,p)=>{rlimb(g,p.R,[0,.03,0],.27,.17,.2)},fo:(g,p)=>{rlimb(g,p.B,[0,.02,0],.27,.144,.16);rs(g,RJT,[0,-.273,-.017],[.172,.149,.182],{tf:.8});
   for(const s of [-1,0,1])rs(g,RNV,[s*.055,-.322,-.098],[.047,.069,.138],{tb:.58,hb:.55,m:6,n:10},[-.29,0,0])}}),
- hind:Object.assign(RSP.trex.hind,{width:.521,depth:.763,r:24,kr:84,ul:.449,ll:.388,up:(g,p,s)=>{
-   rlimb(g,p.R,[0,.034,0],.516,.339,.426,.77);
+ hind:Object.assign(RSP.trex.hind,{width:.521,depth:.763,r:12,kr:69,ul:.492,ll:.418,up:(g,p,s)=>{
+   rlimb(g,p.R,[0,.034,0],.566,.412,.508,.88);
    rs(g,p.B,[s*.053,.008,0],[.487,.857,.876],{e:2.08,p:2.15})
-  },lo:(g,p)=>{zjoint(g,[0,0,0],1,.24,p.C,RJT);zjoint(g,[0,0,0],-1,.24,p.C,RJT);rlimb(g,p.R,[0,.02,0],.428,.3,.353,.88)},
+  },lo:(g,p)=>{zjoint(g,[0,0,0],1,.24,p.C,RJT);zjoint(g,[0,0,0],-1,.24,p.C,RJT);rlimb(g,p.R,[0,.02,0],.458,.312,.365,.88)},
   ft:(g,p)=>{
    rs(g,RNV,[0,-.061,-.027],[.343,.196,.34],{e:2.4});
    boltPaw(g,p,RSP.trex.hind,true)
@@ -5102,10 +5104,10 @@ Object.assign(RSP.cheetah,{
   rdk(g,p.R,[s*.046,.038,0],.081,.021)
  }},
  front:Object.assign(RSP.cheetah.front,{width:.205,depth:.298,p:[.22,-.06,.60],r:-19,kr:-59,ul:.457,ll:.455,up:(g,p,s)=>{
-   rlimb(g,RNV,[0,.027,0],.495,.142,.173);
+   rlimb(g,RNV,[0,.027,0],.495,.18,.209);
    rs(g,RWH,[s*.058,-.037,0],[.254,.436,.393],{e:2.14,p:2.3});
    rdk(g,RWS,[s*.186,0,0],.16,.028);rdk(g,RWH,[s*.201,0,0],.129,.017)
-  },lo:(g,p,s)=>{rdk(g,RJT,Z3,.15,.17);rdk(g,p.C,[s*.089,0,0],.078,.016,1);rlimb(g,p.R,[0,.02,0],.478,.107,.127,.85)},
+  },lo:(g,p,s)=>{rdk(g,RJT,Z3,.15,.17);rdk(g,p.C,[s*.089,0,0],.078,.016,1);rlimb(g,p.R,[0,.02,0],.478,.142,.16,.85)},
   ft:(g,p)=>{
    rdk(g,RJT,Z3,.118,.137);
    boltPaw(g,p,RSP.cheetah.front,true)
