@@ -5595,7 +5595,7 @@ Object.assign(RSP.kangaroo,{
     const y=x ? -.426 : -.461;
     ztube(g,col(RNV),[[x*.65,-.316,0],[x,y+.04,.018],[x,y,-.048],[x*1.12,y+.039,x ? -.133 : -.149]],[.049,.059,.046,.019],{seg:9,sub:3,dt:PANEL})
    }}}),
- neck:{p:[0,.408,.084],r:-1,m:(g,p)=>rlimb(g,RJT,[0,.38,.043],.476,.206,.217,1.11,{m:7,n:12})},
+ neck:{p:[0,.408,.084],r:-1,m:(g,p)=>rlimb(g,RJT,[0,.38,.043],.476,.229,.24,1.11,{m:7,n:12})},
  head:{p:[0,.362,.065],r:-2,m:(g,p)=>{
   rs(g,p.R,[0,.021,0],[.434,.389,.51],{tf:.76,hf:.71,m:9,n:14});
   rs(g,RWH,[0,-.057,.152],[.423,.235,.625],{tf:.53,hf:.68,yf:-.21,m:9,n:14});
@@ -5615,7 +5615,7 @@ Object.assign(RSP.kangaroo,{
    boltHub(g,p,s*.263,.131,0,s,.235)},
   lo:(g,p)=>{
    rdk(g,RNV,Z3,.246,.261);
-   rlimb(g,p.R,[0,.037,0],.572,.204,.236,.7,{m:7,n:12});
+   rlimb(g,p.R,[0,.037,0],.572,.229,.258,.7,{m:7,n:12});
    rlimb(g,RJT,[0,-.277,-.082],.28,.104,.102,.76,{m:6,n:10})},
   ft:(g,p,s)=>{
    boltHub(g,p,s*.116,.015,0,s,.16);rdk(g,RJT,Z3,.136,.184);
@@ -5627,7 +5627,7 @@ Object.assign(RSP.kangaroo,{
   // edges that can touch first when the tail swings away from center.
   const contacts=[];
   const shell=(link,w,h,l,z,tb)=>{
-   const mesh=zarm(w,h,l,{m:8,n:12,tb,hb:link===3?.48:1,e:2.8,p:3}),points=new Map();
+   const mesh=zarm(w,h,l,{m:8,n:12,tb,hb:link===3?.36:1,e:2.8,p:3}),points=new Map();
    for(let i=0;i<mesh.p.length;i+=3){
     const [x,y,d]=mesh.p.slice(i,i+3);
     if(y<-.04&&(link===3||d<0))points.set(x+','+d,[x,y,z+d])
@@ -5635,7 +5635,7 @@ Object.assign(RSP.kangaroo,{
    contacts.push([link,[...points.values()]]);
    return (g,color)=>g.add(mesh,col(color),[0,0,z],O3,Z3,PANEL)
   };
-  const cuff=shell(2,.328,.35,.56,-.217,.7),tip=shell(3,.245,.252,.555,-.218,.31);
+  const cuff=shell(2,.328,.35,.56,-.217,.7),tip=shell(3,.225,.224,.565,-.222,.24);
   return Object.assign(RSP.kangaroo.tail,{contacts,segs:[
    [.448,-87,(g,p)=>rs(g,p.R,[0,0,-.213],[.55,.57,.56],{m:8,n:12,tb:.75,hb:.75})],
    [.45,6,(g,p)=>{rs(g,p.R,[0,0,-.218],[.434,.469,.563],{m:8,n:12,tb:.75});rdk(g,RNV,Z3,.273,.277)}],
@@ -5722,12 +5722,12 @@ Object.assign(RSP.eagle,{
   }
  }});
 Object.assign(RSP.shark,{
- cy:.837,
+ cy:.84,
  torso:(g,p)=>{rs(g,RNV,Z3,[.816,.89,1.48],{e:2.2,p:2.4});rs(g,p.R,[0,.179,0],[.944,.641,1.49],{e:2.4,tb:.8,hb:.8});rs(g,RWH,[0,-.235,0],[.885,.495,1.43],{e:2.3,tb:.8});rs(g,p.B,[0,0,-.55],[.52,.5,.52],{tb:.7,hb:.75,e:2.3});rs(g,RJT,[0,0,.58],[.48,.44,.26],{e:2.3});
   for(const s of [-1,1]){
    rs(g,p.R,[s*.351,.157,-.009],[.263,.452,.918],{e:3.5,p:4,tb:.67,hb:.66},[0,s*.064,0]);
    rs(g,RWH,[s*.308,-.242,-.044],[.288,.326,.932],{tb:.66,hb:.71,p:3.6});
-   boltHub(g,p,s*.49,.014,.302,s,.493)
+   boltHub(g,p,s*.49,.014,.302,s,.515)
   }},
  head:{p:[0,.015,.827],r:0,m:(g,p)=>{
   // Both shells share the sloping nose seam. The hinge sits behind the teeth.
@@ -5764,7 +5764,7 @@ Object.assign(RSP.shark,{
    // Each lobe shares a root with the last tail pivot. The red rim
    // follows the forward edge of the blue blade.
    for(const sign of [-1,1]){
-    const rows=[[0,.125,.159],[.12,.237,.25],[.27,.479,.34],[.43,.728,.235],[.55,.923,.121],[.59,1.036,.014]];
+    const rows=[[0,.125,.159],[.14,.237,.25],[.305,.479,.34],[.482,.728,.235],[.617,.923,.121],[.66,1.036,.014]];
     const lobe=(hex,shift,width,depth,x)=>{
      const profile=rows.map(([y,z,r])=>[y,x*r,sign*(z+shift*r),depth*r,r*width,2.5]);
      g.add(loftP(profile,16),col(hex),Z3,O3,[-sign*Math.PI/2,0,0],PANEL)
@@ -5797,7 +5797,7 @@ Object.assign(RSP.shark,{
     rgl(gg,p.C,[s*.251,-.058,.003],[.259,.038,.046],[.5,s*.37,-s*.36]);
     blade(gg,[[-.045,0,0,.18],[.04,-.015,0,.237],[.22,-.087,-.08,.227],[.415,-.157,-.164,.19],[.475,-.173,-.19,.148]])
    }),[s*.386,-.236,.314],[0,s*28*ZD,-s*12*ZD]));
-   const ou=R0(kid(f,M(gg=>blade(gg,[[-.035,.014,.012,.182],[.095,-.023,-.07,.166],[.21,-.044,-.108,.139],[.307,-.055,-.182,.072],[.35,-.054,-.235,.015]])),
+   const ou=R0(kid(f,M(gg=>blade(gg,[[-.035,.014,.012,.182],[.095,-.023,-.07,.166],[.203,-.044,-.091,.124],[.292,-.063,-.144,.061],[.336,-.066,-.194,.009]])),
     [s*.43,-.165,-.177],[0,0,-s*8*ZD]));
    g.fins.push({f,ou,s})
   }
