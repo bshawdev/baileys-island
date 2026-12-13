@@ -490,8 +490,23 @@ const atlas=(()=>{const cC=document.createElement('canvas'),cM=document.createEl
   P[4]=(c,m,s)=>{c.fillStyle='#e6e6e6';c.fillRect(0,0,s,s);blob(c,26,['#f4f4f4','#d6d6d6'],20,55,.45);blob(c,60,['#cfcfcf','#f8f8f8'],3,7,.35)};
   P[5]=(c,m,s)=>{c.fillStyle='#4c5874';c.fillRect(0,0,s,s);blob(c,18,['#646c7e','#566070'],40,90,.3);c.strokeStyle='#262c38';c.lineWidth=5;for(const t of [2,s/2]){c.beginPath();c.moveTo(t,0);c.lineTo(t,s);c.stroke();c.beginPath();c.moveTo(0,t);c.lineTo(s,t);c.stroke()}c.fillStyle='#39404e';for(const a of [14,s/2-14,s/2+14,s-14])for(const b of [14,s/2-14,s/2+14,s-14]){c.beginPath();c.arc(a,b,3.2,0,7);c.fill()}c.strokeStyle='rgba(170,190,220,.28)';c.lineWidth=2;for(const t of [4.5,s/2+3]){c.beginPath();c.moveTo(t,0);c.lineTo(t,s);c.stroke();c.beginPath();c.moveTo(0,t);c.lineTo(s,t);c.stroke()}m.fillStyle='#000';m.fillRect(0,0,s,s)};
   P[6]=(c,m,s)=>{c.fillStyle='#c8c4bb';c.fillRect(0,0,s,s);blob(c,14,['#d0ccc3','#bfbbb2'],30,70,.35);c.strokeStyle='#aca89f';c.lineWidth=3;for(const t of [1.5,s/2,s-1.5]){c.beginPath();c.moveTo(t,0);c.lineTo(t,s);c.stroke();c.beginPath();c.moveTo(0,t);c.lineTo(s,t);c.stroke()}m.fillStyle='#000';m.fillRect(0,0,s,s)};
-  P[7]=(c,m,s)=>{c.fillStyle='#f0f0f0';c.fillRect(0,0,s,s);blob(c,24,['#ffffff','#e0e0e0'],34,80,.32);stroke(c,40,['#e6e6e6','#fafafa'],34,7,.22);
-   for(let i=0;i<5;i++)clump(c,Math.random()*s,Math.random()*s,.8+Math.random()*.6,'#cdcdcd','#f6f6f6')};
+  // Paint small details into the existing atlas. Black mask keeps petals untinted.
+  const oval=(c,x,y,w,h,color,a=0)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,a,0,7);c.fill()};
+  const stones=(c,m,s,n)=>{for(let i=0;i<n;i++){
+   const x=10+Math.random()*(s-20),y=10+Math.random()*(s-20),r=2+Math.random()*4;
+   oval(c,x,y+2,r*1.4,r,'#25204466');oval(c,x,y,r,r*.7,'#867499');
+   oval(c,x-1,y-1,r*.7,r*.4,'#c5b1c3');oval(m,x,y,r,r*.7,'black')}};
+  P[7]=(c,m,s)=>{
+   c.fillStyle='#e5f4ea';c.fillRect(0,0,s,s);
+   blob(c,42,['#728599','#93b1b1','#ffffff'],18,63,.58);
+   stroke(c,150,['#b1d6af','#ffffff','#435872'],12,4,.38);
+   for(let i=0;i<26;i++)clump(c,Math.random()*s,Math.random()*s,.25+Math.random()*.38,'#839990','#f4ffbd');
+   stones(c,m,s,7);
+   for(const [x,y] of [[62,120],[75,114],[225,259]]){
+    for(let k=0;k<5;k++){const a=k*1.257;
+     for(const ctx of [c,m])oval(ctx,x+3*Math.cos(a),y+3*Math.sin(a),3,2,ctx===c?'#fffdf8':'black',a)}
+    oval(c,x,y,2,2,'#ffbd40');oval(m,x,y,2,2,'black')}
+  };
   P[8]=(c,m,s)=>{for(let r=0;r<5;r++){c.fillStyle=['#a06a3f','#95633b','#a8744a','#9a6540','#a36d44'][r];c.fillRect(0,r*s/5,s,s/5);c.fillStyle='#6e4527';c.fillRect(0,r*s/5,s,3)}stroke(c,30,['#b07c50','#8a5a35'],60,4,.35);m.fillStyle='#000';m.fillRect(0,0,s,s)};
   P[11]=(c,m,s)=>{c.fillStyle='#eef2e6';c.fillRect(0,0,s,s);blob(c,90,['#ffffff','#d5dcc8','#e4ead8'],8,22,.55)};
   P[12]=(c,m,s)=>{c.fillStyle='#eeeeee';c.fillRect(0,0,s,s);blob(c,22,['#f9f9f9','#e0e0e0'],30,75,.35)};
@@ -552,7 +567,7 @@ function H(x,z){for(const pa of PATCHES){const gx=(x-pa.x0)/pa.cell,gz=(z-pa.z0)
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
 function terrainColor(h,x,z,sl){
- const sand=SBART?[.94,.86,.62]:[.92,.84,.63],wet=SBART?[.80,.72,.52]:[.72,.67,.53],grass=SBART?[.36,.72,.17]:[.46,.68,.32],dark=SBART?[.24,.56,.13]:[.31,.54,.26],rock=SBART?[.60,.53,.52]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
+ const sand=SBART?[.94,.86,.62]:[.92,.84,.63],wet=SBART?[.80,.72,.52]:[.72,.67,.53],grass=SBART?[.24,.59,.32]:[.46,.68,.32],dark=SBART?[.14,.44,.29]:[.31,.54,.26],rock=SBART?[.60,.53,.52]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
  if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
@@ -2513,13 +2528,15 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const ok=(x,z)=>{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;if(inTown(x,z))return false;
    const h=H(x,z);if(h<1.1||h>34||(hqQ(x,z)<160&&h>3)||Math.abs(x-STAD[0])<52&&Math.abs(z-STAD[1])<72||dist2(x,z,VOLC[0],VOLC[1])<125||nearRoad(x,z,9))return false;
    {const tc=terrainColor(h,x,z,0);if(!(tc[1]>tc[0]*1.12&&tc[1]>tc[2]*1.18))return false}if(groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.3};
-  // one tuft = 6 tapered blades
-  const mkTuft=(nb,flw)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(lin(c[0]),lin(c[1]),lin(c[2]));nor.push(0,1,0)};
-   for(let i=0;i<nb;i++){const a=i/nb*Math.PI+Math.random()*.5,ox=(Math.random()-.5)*.6,oz=(Math.random()-.5)*.6,h=.3+Math.random()*.38,w=.045+Math.random()*.03,lx=(Math.random()-.5)*.42,lz=(Math.random()-.5)*.42,ca=Math.cos(a),sa=Math.sin(a);
-    const k=.8+Math.random()*.35,dry=!SBART&&Math.random()<.18,cB=SBART?[.08*k,.30*k,.05*k]:[.13*k,.26*k,.08*k],cM=dry?[.42*k,.46*k,.2*k]:SBART?[.20*k,.56*k,.09*k]:[.24*k,.44*k,.13*k],cT=dry?[.62*k,.6*k,.3*k]:SBART?[.46*k,.86*k,.20*k]:[.42*k,.64*k,.22*k];
-    const mx=ox+lx*.35,mz=oz+lz*.35,mh=h*.55,mw=w*.72;
-    P3(ox-ca*w,0,oz-sa*w,cB);P3(ox+ca*w,0,oz+sa*w,cB);P3(mx+ca*mw,mh,mz+sa*mw,cM);P3(ox-ca*w,0,oz-sa*w,cB);P3(mx+ca*mw,mh,mz+sa*mw,cM);P3(mx-ca*mw,mh,mz-sa*mw,cM);
-    P3(mx-ca*mw,mh,mz-sa*mw,cM);P3(mx+ca*mw,mh,mz+sa*mw,cM);P3(ox+lx,h,oz+lz,cT)}
+  // A curved fan with broad shoulders and a short, sunlit lip.
+  const mkTuft=(nb,flw)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(...c.map(lin));nor.push(0,1,0)};
+   for(let i=0;i<nb;i++){
+    const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.38+.19*Math.sin(i*4)**2:.71;
+    const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
+    const root=[.035,.22,.14],mid=[.21,.66,.26],tip=[.85,1,.39],r=i?.44:.09;
+    const A=point(0,-.09,0,root),B=point(0,.09,0,root),C=point(r*.46,-.132,.74,mid),D=point(r*.46,.132,.74,[.42,.81,.23]);
+    const E=point(r,-.035,1,tip),F=point(r,.035,1,tip);
+    for(const v of [A,B,C,B,D,C,C,D,E,D,F,E])P3(...v)}
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
    const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
@@ -2530,8 +2547,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    if(flw){const FC=[[1,.84,.3],[1,.55,.72],[1,1,.96],[.78,.6,1]];for(let k=0;k<5;k++){const a=k*1.9,rr=.18+(k%2)*.14,fx=Math.cos(a)*rr,fz=Math.sin(a)*rr,fy=.5+(k%3)*.04,c=FC[k%4];
      for(let i=0;i<sp.length;i+=3){pos.push(fx+sp[i]*.09,fy+sp[i+1]*.07,fz+sp[i+2]*.09);nor.push(sn[i],sn[i+1],sn[i+2]);colr.push(lin(c[0]),lin(c[1]),lin(c[2]))}}}
    sg.dispose();const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
-  const geo=mkTuft(9,false),geoF=SBART?mkBush(true):mkTuft(7,true);
-  const gU={uT:{value:0}},mat=new TH.MeshStandardMaterial({vertexColors:true,side:SBART?TH.FrontSide:TH.DoubleSide,roughness:SBART?1:.92,metalness:0,envMapIntensity:.3});
+  const geo=mkTuft(MOB?5:7,false),geoF=SBART?mkBush(true):mkTuft(7,true);
+  const gU={uT:{value:0}},mat=new TH.MeshStandardMaterial({vertexColors:true,side:TH.DoubleSide,roughness:SBART?1:.92,metalness:0,envMapIntensity:.3});
   mat.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.9+gw.x*.23+gw.z*.17)*.5+sin(uT*3.1+gw.x*.7)*.2;transformed.x+=sw*.16*position.y*(position.y<1.?1.:.2);transformed.z+=sw*.09*position.y*(position.y<1.?1.:.2);');TOON(sh)};
   mat.customProgramCacheKey=()=>SBART?'bush20':'grass1';
   const SP=SBART?(S.gfx==='low'?3.2:MOB?2.1:1.3):MOB?1.9:1.25,RG=MOB?38:56,NC=Math.ceil(RG*2/SP),N=NC*NC,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
