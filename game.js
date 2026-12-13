@@ -680,8 +680,8 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
    const r=(2.06-.38*i)*s;
    g.add(pineTier,col(0),[x,y+(1.7+i*1.22)*s,z],[r,(2.28-.145*i)*s,r],[0,hv*6+i*.58,0],{
     f:(px,py,pz)=>{
-     const k=.58+i*.1+.45*py+.16*px;
-     return [.49*k,.83*k,.17*k,LEAFT]
+     const tip=clamp(py,0,1),k=.72+i*.046+.12*px;
+     return [(.19+.36*tip)*k,(.53+.35*tip)*k,(.245+.06*tip)*k,LEAFT]
     }})
   }
   return}
@@ -2604,7 +2604,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    g.add(CYL7,wood,[0,1,0],[.23,2,.23]);
    for(let i=0;i<3;i++){
     const r=2-.49*i;
-    g.add(CONE7,col([0x396635,0x4c833c,0x649d43][i]),[0,2.72+i*1.48,0],[r,2.8,r])}
+    g.add(CONE7,col([0x245332,0x336941,0x498342][i]),[0,2.72+i*1.48,0],[r,2.8,r])}
   }else if(id===1){
    g.add(CYL7,wood,[0,1.7,0],[.28,3.4,.28]);
    g.add(shrubLeaf,green,[0,4.45,0],[2.36,1.87,2.36])
@@ -2732,8 +2732,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const cloudStrip=document.createElement('canvas');
  cloudStrip.width=512;cloudStrip.height=128;
  const brushSky=cloudStrip.getContext('2d');
- brushSky.filter='blur(1.15px)';
- for(const [cx,cy,size] of [[76,89,.54],[248,97,.33],[403,81,.49]]){
+ brushSky.filter='blur(.55px)';
+ for(const [cx,cy,size] of [[76,88,.76],[248,96,.51],[403,82,.71]]){
   for(const [ox,oy,r] of [[-37,1,14],[27,-5,19],[4,-14,23],[-18,-7,19],[44,3,11],[10,2,16],[-6,5,12]]){
    const x=cx+ox*size,y=cy+oy*size,w=r*size;
    const grad=brushSky.createRadialGradient(x+3,y+w*.55,1,x,y,w*1.55);
@@ -2761,9 +2761,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vec3 grid=d*155.;
   float star=hs(floor(grid)),radius=length(fract(grid)-.5);
   c+=vec3(.78,.83,1.)*step(.992,star)*(1.-smoothstep(.12,.53,radius))*smoothstep(.01,.25,y)*uNight;
-  if(uCloud>0.&&y>0.&&y<.32){
-   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/.32));
-   c=mix(c,mix(cloud.rgb,vec3(.38,.31,.62),.33),cloud.a*.72*uCloud*smoothstep(0.,.07,y));
+  if(uCloud>0.&&y>0.&&y<.42){
+   vec4 cloud=texture2D(uBank,vec2(atan(d.z,d.x)*.47746483+uDrift,y/.42));
+   c=mix(c,mix(cloud.rgb,vec3(.38,.31,.62),.13),cloud.a*.93*uCloud*smoothstep(0.,.07,y));
   }
   float q=length(d-uMoonD);
   c+=vec3(.38,.32,.64)*exp(-q*q*37.)*uNight;
