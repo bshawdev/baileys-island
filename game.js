@@ -4105,7 +4105,7 @@ function catFace(T,L,q){
 }
 // The cats share a crouched hind leg and a broad, rounded paw.
 function catSkin(g,B,q){
- const fur=col(q.c),tiger=q.tiger;
+ const fur=col(q.c),tiger=q.tiger,paw=q.pawScale||1;
  const toe=loftP([[0,0,0,.061,.11],[.022,0,0,.075,.128],[.111,0,0,.075,.125],
      [.167,0,0,.064,.105],[.19,0,0,.049,.085],[.207,0,0,.012,.02]],12);
  for(let i=0;i<4;i++){
@@ -4113,8 +4113,12 @@ function catSkin(g,B,q){
   const z=hind?-.168:.037,shin=q.ll[1];
   const top=[h[0]*.84,h[1]+.211,h[2]],foot=B.pt(knee,[0,-shin-.064,z]);
   g.bones=['body',hip,knee];
-  ztube(g,fur,[top,h,[k[0],k[1]+.055,k[2]-(hind?.075:0)],foot],
-   hind?[[.214,.23],[.235,.255],[.165,.178],[.154,.159]]:[[.166,.19],[.173,.203],[.14,.15],[.15,.15]],{seg:16,sub:4,paint:(rings,seg)=>{
+  const profile=hind?[[.214,.23],[.235,.255],[.165,.178],[.154,.159]]:[[.166,.19],[.173,.203],[.14,.15],[.15,.15]];
+  if(q.legScale)profile.forEach((r,j)=>{
+   const scale=q.legScale[j];
+   r[0]*=scale;r[1]*=scale
+  });
+  ztube(g,fur,[top,h,[k[0],k[1]+.055,k[2]-(hind?.075:0)],foot],profile,{seg:16,sub:4,paint:(rings,seg)=>{
     const a=h[0]>0?0:Math.PI;
     const band=(y,len,w,tilt)=>catBand(g,rings,seg,y,a-len,a+len,w,tilt);
     if(tiger){
@@ -4126,11 +4130,13 @@ function catSkin(g,B,q){
    }});
   g.bones=null;
   g.local(knee,t=>{
-   ze(t,q.toe,[0,-shin-.089,z+.061],[.368,.198,.355],0,0,SPHM);
+   // The lion's tapered leg cap ends inside the wider white pad.
+   if(tiger)ze(t,q.toe,[0,-shin-.089,z+.061],[.368,.198,.355],0,0,SPHM);
+   else ze(t,q.toe,[0,-shin-.065,z+.06],[.438,.246,.438],0,0,SPH);
    for(let j=-1;j<=1;j++){
     const side=Math.abs(j);
     t.add(toe,
-     col(q.toe),[j*.119,-shin-q.pw[1],z+.173-.019*side],[1,1,1-.07*side],[-Math.PI/2,.1*j,0])
+     col(q.toe),[j*.119*paw,-shin-q.pw[1],z+(.173-.019*side)*paw],[paw,paw,(1-.07*side)*paw],[-Math.PI/2,.1*j,0])
    }
   });
  }
@@ -4180,7 +4186,7 @@ function lionMane(g,[dark,light]){
  }
 }
 // Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
-ZSP.lion={exactSize:true,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFF6E5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.453,1.095],
+ZSP.lion={exactSize:true,legScale:[1.12,1.16,1.26,.93],pawScale:1.2,mane:[0x85635A,0xA06C5C],b:[.76,.714,1.773],toe:0xFFFCF5,c:0xFFD408,nk:[.47,.46,.48],hd:[.61,.56,.637],hc:[.453,1.095],
  jaw:[.24,.10,.21,0xFFF6E5],
  ul:[.31,.335,.36],ll:[.29,.19,.29],pw:[.32,.18,.34,0xFFF6E5],ear:[.231,.24,.143],earIn:[.135,.139,.068,0xEBA04B],earP:[.342,.14,.054],
  tail:[[.12,.613],[.1,.625]],tr0:[-59,35],tailP:[0,.217,-.816],xb:catBelly,xskin:catSkin,post:catPost};
@@ -4528,8 +4534,7 @@ ZSP.hippo={b:[1.43,1.536,2.09],bo:{e:2.15,tb:.986},c:0x9D91BD,bel:[.85,.43,1.28,
    return [s*zbeanS(q.b[0],q.b[1],2*z/q.b[2],q.bo)[0],.019,z]});
   ztube(g,col(ZCYN,1),pts,[.036,.038,.036],{seg:8,sub:2})}}};
 // Compensate for the same light on the #9A5528 coat and #7E4320 accents.
-ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.286,1.026],jaw:[.31,.1,.24,0xFFE8C8],
- xb:(g,q)=>ze(g,q.c,[0,.149,.354],[1.38,1.215,1.398],0,0,SPH),
+ZSP.bear={b:[1.47,1.625,1.95],bo:{e:2.13,tf:1.05,dy:.07},c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,nk:[.78,.72,.55],hd:[.71,.70,.69],hc:[.286,1.026],jaw:[.31,.1,.24,0xFFE8C8],
  post:(T,L)=>{L.head.r[1]=-.293;L.ears.forEach((e,i)=>{e.r[1]=i?-.59:.59})},
  jawP:[0,-.19,.43],xh:g=>{
   ze(g,0xFFEBC9,[0,-.086,.513],[.735,.612,.641],0,0,SPH);
@@ -4543,26 +4548,27 @@ ZSP.bear={b:[1.36,1.34,1.91],c:0x966F63,earC:0x79564E,tc:0x79564E,hs:1.51,lw:1,n
    [.023,0,0,.127,.106,2.4],[.073,0,0,.125,.089,2.4],[.095,0,0,.086,.052,2]],14),
    col(0x0B0C10),[0,.058,.783],O3,[-Math.PI/2,0,0]);
  },
- ul:[.55,.31,.58],ulH:[.77,.31,.866],ll:[.51,.23,.54],pw:[.396,.233,.413],pwH:[.415,.233,.414],ear:[.422,.422,.221],earIn:[.267,.267,.104,0xD8A061],earP:[.333,.231,-.036],tail:[[.17,.12]],tr0:[-20],
+ ul:[.62,.246,.65],ulH:[.83,.246,.93],ll:[.58,.19,.61],pw:[.396,.233,.413],pwH:[.415,.233,.414],ear:[.422,.422,.221],earIn:[.267,.267,.104,0xD8A061],earP:[.333,.231,-.036],tail:[[.17,.12]],tr0:[-20],
  eye:[.103,.129,.09],eyeX:.332,eyeP:[0,.137,.436],
  noToes:1,
  // Carry the haunch and ankle into a single broad, flat-soled paw.
  skinLeg:(g,B,q,i,u,l,p)=>{
   const hind=i>=2,h='hip'+i,k='knee'+i,sole=l[1]+p[1];
-  const top=B.pt(h,[0,hind?.254:.111,hind?.095:0]);
+  const top=B.pt(h,[0,hind?.288:.152,hind?.136:0]);
   // Sweep the shin back and keep the nails on the same paw centre.
-  const heel=hind?-.19:.022;
-  const paw=d=>B.pt(k,[0,d-sole,heel]);
-  ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.088:0]),B.pt(k,[0,0,hind?-.097:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
-   [hind?[.356,.418]:[.26,.284],hind?[.417,.453]:[.288,.308],
-    hind?[.301,.324]:[.264,.284],[.274,.297],[.259,.288],[.222,.253],[.001,.001]],
+  const heel=hind?-.167:.022;
+  // Stop the sweep above the last three rings so the sole stays flat.
+  const paw=d=>B.pt(k,[0,d-sole,heel+(hind?.43*Math.max(0,d-.069):0)]);
+  ztube(g,col(q.c),[top,B.pt(h,[0,0,hind?.026:0]),B.pt(k,[0,0,hind?-.072:0]),paw(.182),paw(.069),paw(.018),paw(.014)],
+   [hind?[.376,.413]:[.299,.325],hind?[.423,.45]:[.321,.345],
+    hind?[.333,.353]:[.302,.324],[.31,.336],[.294,.32],[.254,.28],[.001,.001]],
    {seg:16,sub:3,cap:[1,0],paint:(rings,seg)=>{
     if(!hind)return;
     const side=i===2?0:Math.PI;
     catBand(g,rings,seg,6.38,side-.402,side+.402,.47,0,false,ZCYN);
    }});
   g.local(k,t=>{
-   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.135,.112-sole,heel+.259],[.182,.204,.215]);
+   for(let j=-1;j<=1;j++)ze(t,0xEBC091,[j*.15,.112-sole,heel+(hind?.306:.292)],[.182,.204,.215]);
   });
  }};
 // penguin: a biped egg with flippers
