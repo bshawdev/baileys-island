@@ -2827,14 +2827,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    varying float vSocket;
    varying vec4 vToy;`).replace('#include <color_fragment>',`
    diffuseColor.rgb*=vToy.rgb*(1.-.85*vToy.a);`).replace('#include <emissivemap_fragment>',`
-   totalEmissiveRadiance+=mix(vToy.rgb*1.65,vec3(.46,1.6,2.),vToy.a)*vToy.a;
+   totalEmissiveRadiance+=(vToy.rgb*1.85+vec3(.14))*vToy.a;
   `).replace('#include <opaque_fragment>',`
    // Soft reflected light and a shallow shadow with a narrow bevel at the joint.
-   float aa=max(.008,fwidth(vSocket));
-   float groove=1.-smoothstep(.004,.017+aa,abs(vSocket));
-   float lip=1.-smoothstep(0.,.012+aa,abs(vSocket-.024));
-   outgoingLight+=.055*diffuseColor.rgb+.105*pow(max(0.,dot(normal,normalize(vec3(-.4,.76,.58)))),18.);
-   outgoingLight*=1.+(.12*lip-.38*groove)*min(1.,.045/aa);
+   float aa=max(.002,fwidth(vSocket)*.65);
+   float groove=1.-smoothstep(.001,.006+aa,abs(vSocket));
+   float lip=1.-smoothstep(0.,.005+aa,abs(vSocket-.009));
+   float softbox=max(0.,dot(normal,normalize(vec3(-.4,.76,.58))));
+   outgoingLight+=.085*diffuseColor.rgb+.14*pow(softbox,13.);
+   outgoingLight*=1.+(.14*lip-.33*groove)*min(1.,.012/aa);
    #include <opaque_fragment>`);
  };
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
@@ -4002,8 +4003,11 @@ function zjoint(g,pos,s,d,C,hous){const x=pos[0];rdk(g,0x101a2c,[x,pos[1],pos[2]
 
 const zq=(g,hex,pos,s,rd,rot,gl)=>g.add(RB(s[0],s[1],s[2],Math.min(s[0],s[1],s[2])*(rd==null?.42:rd)),col(hex,gl||0),pos,O3,rot||Z3);
 // Cache the zoo detail levels once. Other model families keep their primitives.
-const zooRound=sphP(28,18),zooSmall=sphP(18,12),zooDot=sphP(12,8);
-const ze=(g,hex,pos,s,rot,gl,pr)=>g.add(GBDEF!==ZPL?(pr||SPHM):pr===SPH?zooRound:pr===SPHL?zooDot:!pr||pr===SPHM?zooSmall:pr,col(hex,gl||0),pos,[s[0]/2,s[1]/2,s[2]/2],rot||Z3);
+const zooSpheres=new Map([[SPH,sphP(28,18)],[SPHM,sphP(18,12)],[SPHL,sphP(12,8)]]);
+function ze(g,hex,pos,s,rot,gl,pr=SPHM){
+ const mesh=GBDEF===ZPL && zooSpheres.get(pr)||pr;
+ return g.add(mesh,col(hex,gl||0),pos,[s[0]/2,s[1]/2,s[2]/2],rot||Z3)
+}
 const zbeanF=t=>Math.pow(Math.max(0,1-Math.pow(Math.abs(t),2.6)),1/2.6);
 // Sample the analytic superellipse densely near its rounded poles.
 function zbean(W,H,L,o={}){
@@ -4172,7 +4176,7 @@ function catFace(T,L,q){
     for(let row=0;row<7;row++)catRibbon(g,toe,16,(t,e)=>{
      const u=(row+.5+e*.5)/7;
      const z=-.222+.478*t-.053*Math.sin(Math.PI*u)*(1-t);
-     const top=.069-.161*Math.sin(t*2.43);
+     const top=.069-.155*Math.sin(t*2.95);
      const y=top-u*(top+.097+.149*Math.sin(Math.PI*t));
      return catSurface(q.hd,s,y,z,2.1)
     });
@@ -4180,7 +4184,7 @@ function catFace(T,L,q){
      const z=-.162+j*.128+.206*t**3+edge*(.063-.032*j)*Math.sin(Math.PI*t)**.65;
      return catSurface(q.hd,s,.144-t*(.212-.051*j),z,2.1)
     });
-    g.add(zbean(.341,.264,.558,{m:12,n:16,e:2.05,tb:.52,dy:-.054}),col(toe),[s*.169,-.127,.058],O3,[.15,s*.07,0]);
+    g.add(zbean(.341,.264,.558,{m:12,n:16,e:2.05,tb:.52,dy:-.054}),col(toe),[s*.169,-.108,.058],O3,[.15,s*.07,0]);
     ze(g,toe,[s*.219,.069,.231],[.191,.211,.096],[0,s*.64,0])
    }
    ze(g,toe,[s*.086,-.113,.295],[.284,.242,.263],0,0,SPH)
@@ -4195,8 +4199,9 @@ function catFace(T,L,q){
 // The cats share a crouched hind leg and a broad, rounded paw.
 function catSkin(g,B,q){
  const fur=col(q.c),tiger=q.tiger,paw=q.pawScale||1;
- const toe=loftP([[0,0,0,.061,.11],[.022,0,0,.075,.128],[.111,0,0,.075,.125],
-     [.167,0,0,.064,.105],[.19,0,0,.049,.085],[.207,0,0,.012,.02]],12);
+ const toe=loftP([[0,0,0,.05,.1],[.01,0,0,.07,.125],[.035,0,0,.078,.139],
+     [.08,0,0,.081,.142],[.122,0,0,.08,.138],[.162,0,0,.074,.127],
+     [.191,0,0,.061,.102],[.211,0,0,.041,.071],[.224,0,0,.018,.032],[.226,0,0,0,0]],20);
  for(let i=0;i<4;i++){
   const start=g.a.length,hip='hip'+i,knee='knee'+i,hind=i>=2,h=B.at(hip),k=B.at(knee);
   const z=hind?-.168:.037,shin=q.ll[1];
@@ -4221,7 +4226,7 @@ function catSkin(g,B,q){
   g.bones=null;
   g.local(knee,t=>{
    // The lion's tapered leg cap ends inside the wider white pad.
-   if(tiger)ze(t,q.toe,[0,-shin-.089,z+.061],[.368,.198,.355],0,0,SPHM);
+   if(tiger)ze(t,q.toe,[0,-shin-.064,z+.061],[.393,.235,.392],0,0,SPHM);
    else ze(t,q.toe,[0,-shin-.065,z+.06],[.438,.246,.438],0,0,SPH);
    for(let j=-1;j<=1;j++){
     const side=Math.abs(j);
@@ -4264,7 +4269,7 @@ function lionMane(g,[dark,light]){
  const rolls=9,step=2*Math.PI/rolls;
  for(let i=0;i<rolls;i++){
   const a=i*step+Math.PI/2,c=Math.cos(a),s=Math.sin(a);
-  ze(g,light,[.435*c,.459*s-.045,.012+.064*s*s-.043*s],[.466,.503,.548],[.82*c,-.21*s,a-Math.PI/2],0,SPH);
+  ze(g,light,[.435*c,.459*s-.045,.026+.072*s*s-.079*s],[.466,.503,.548],[.82*c,-.21*s,a-Math.PI/2],0,SPH);
   // Centre each darker roll behind the seam between two front rolls.
   const b=a+step/2,x=Math.cos(b),y=Math.sin(b);
   ze(g,dark,[.375*x,.411*y-.046,-.363+.044*y],[.483,.494,.552],[.61*x,0,b-Math.PI/2],0,SPH)
@@ -4309,7 +4314,7 @@ ZSP.elephant={b:[1.52,1.66,2.42],c:0x838BAB,hs:1.308,ho:{e:2.16,m:18,n:24},noSmi
   g.bones=null},
  post:(T,L,q)=>{T.skinCovers.neck=T.skinCovers.trunk=1; // ears pivot on their front edge and fan out; four-segment curled trunk
   L.ears=[1,-1].map(s=>({p:[s*.78,.134,-.148],r:[-7*ZD,0,0]}));
-  const earW=1.199,earH=1.2312;
+  const earW=1.11,earH=1.14;
   const rim=[[-.48,-.74],[-.31,-.78],[.08,-.66],[.4,-.43],[.58,-.15],[.63,.07],[.52,.37],[.34,.63],[.15,.75],[-.08,.74],[-.39,.61],[-.48,.44],[-.44,.13],[-.46,-.2],[-.55,-.55]].flatMap((p,i,a)=>{
    const next=a[(i+1)%a.length];
    return [.25,.75].map(t=>p.map((v,j)=>(v+(next[j]-v)*t)*(j?earH:earW)))});
@@ -4560,7 +4565,7 @@ ZSP.zebra={b:[.815,.895,1.69],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noT
   }
   ztube(g,col(0x303746),[pt(.04,-.40),pt(.40,-.38),pt(.69,-.22),pt(.838,-.032)],
    [[.104,.135],[.11,.157],[.102,.146],[.086,.105]],{seg:24,sub:4,paint:rings=>{
-    for(const j of [3,8])catRibbon(g,ZCYN,12,(t,edge)=>{
+    for(const j of [4,7])catRibbon(g,ZCYN,12,(t,edge)=>{
      const ring=rings[4+Math.round(t*12)],i=edge>0?j+1:j,n=ring.nm[i];
      return [ring.pt[i].map((x,k)=>x+.004*n[k]),n,ring.c]
     })
@@ -4719,7 +4724,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
    ztube(g,col(NV),[[s*.12,-.29,0],B.at(h),B.at(k),B.pt(k,[0,-.055,.032])],[.115,.107,.099,.085],{seg:16,sub:2,cap:[0,0]});
    B.seam(g,leg,h,.015);
    // Taper the heel under the ankle and keep a broad, low toe.
-   g.local(k,t=>t.add(zarm(.298,.114,.428,{tb:.73,tf:1.04,hf:.92,e:2.12,p:2,m:10,n:16}),
+   g.local(k,t=>t.add(zarm(.298,.114,.428,{tb:.73,tf:1.04,hf:.92,e:2.12,p:2,m:18,n:26}),
     col(0xFFA51B),[0,-.086,.095],O3,Z3));
   }
  };
