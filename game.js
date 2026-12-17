@@ -2813,16 +2813,29 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  // palette across all animals, including the animated skins and eye glints.
  const zooPlastic=new TH.MeshPhysicalMaterial({roughness:.36,metalness:0,
   clearcoat:.72,clearcoatRoughness:.18,envMapIntensity:.73});
+ zooPlastic.defaultAttributeValues={aSocket:[1]};
  zooPlastic.onBeforeCompile=sh=>{
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
    attribute vec3 aCol;
+   attribute float aSocket;
+   varying float vSocket;
    attribute float aTG;
    varying vec4 vToy;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+   vSocket=aSocket;
    vToy=vec4(pow(max(aCol,vec3(0.)),vec3(2.2)),mod(aTG,2.));`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+   varying float vSocket;
    varying vec4 vToy;`).replace('#include <color_fragment>',`
    diffuseColor.rgb*=vToy.rgb*(1.-.85*vToy.a);`).replace('#include <emissivemap_fragment>',`
-   totalEmissiveRadiance+=vToy.rgb*vToy.a*1.65;`);
+   totalEmissiveRadiance+=mix(vToy.rgb*1.65,vec3(.46,1.6,2.),vToy.a)*vToy.a;
+  `).replace('#include <opaque_fragment>',`
+   // Soft reflected light and a shallow shadow with a narrow bevel at the joint.
+   float aa=max(.008,fwidth(vSocket));
+   float groove=1.-smoothstep(.004,.017+aa,abs(vSocket));
+   float lip=1.-smoothstep(0.,.012+aa,abs(vSocket-.024));
+   outgoingLight+=.055*diffuseColor.rgb+.105*pow(max(0.,dot(normal,normalize(vec3(-.4,.76,.58)))),18.);
+   outgoingLight*=1.+(.12*lip-.38*groove)*min(1.,.045/aa);
+   #include <opaque_fragment>`);
  };
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
  const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero24';return m})():null;
@@ -2837,7 +2850,9 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   g.setAttribute('aTG',new TH.InterleavedBufferAttribute(ib,1,9));g.setAttribute('aUv',new TH.InterleavedBufferAttribute(ib,2,10));if(idx)g.setIndex(new TH.BufferAttribute(idx,1));g.computeBoundingSphere();return g}
  function geoOf(mesh){let g=GEO.get(mesh);if(g)return g;const f=BUFSRC.get(mesh.buf);if(!f)return null;
   if(mesh.tex){const ib=new TH.InterleavedBuffer(f,8);g=new TH.BufferGeometry();g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new TH.InterleavedBufferAttribute(ib,3,3));g.setAttribute('uv',new TH.InterleavedBufferAttribute(ib,2,6));g.computeBoundingSphere()}
-  else g=geo12(f,mesh.idx||null,mesh.nowind);GEO.set(mesh,g);return g}
+  else g=geo12(f,mesh.idx||null,mesh.nowind);
+  if(mesh.socket)g.setAttribute('aSocket',new TH.BufferAttribute(mesh.socket,1));
+  GEO.set(mesh,g);return g}
  const TEXM=new Map();function texMat(t){let m=TEXM.get(t);if(m)return m;const c=TEXCANVAS.get(t);const ct=new TH.CanvasTexture(c);ct.colorSpace=TH.SRGBColorSpace;ct.anisotropy=4;c.__ct=ct;
   m=new TH.MeshStandardMaterial({map:ct,alphaTest:.5,roughness:SBART?1:.7,side:TH.DoubleSide});if(SBART){m.onBeforeCompile=TOON;m.customProgramCacheKey=()=>'tx20'}TEXM.set(t,m);return m}
  R3S={dispose(mesh){const g=GEO.get(mesh);if(g){g.dispose();GEO.delete(mesh)}},touch(mesh){const g=GEO.get(mesh);if(!g)return;g.attributes.position.data.needsUpdate=true;if(!g.__sk){g.computeBoundingSphere();g.boundingSphere.radius*=1.6;g.__sk=1}},refreshTex(){for(const[t,m]of TEXM)if(m.map)m.map.needsUpdate=true}};
@@ -4018,7 +4033,7 @@ function zspot(g,hex,W,H,L,t,a,s,bo){const[w,h]=zbeanS(W,H,t,bo),c=Math.cos(a),s
 function zbeanZ(W,H,L,x,y){let lo=0,hi=1;for(let i=0;i<20;i++){const t=(lo+hi)/2,[w,h]=zbeanS(W,H,t),q=Math.pow(Math.abs(x)/w,2.5)+Math.pow(Math.abs(y)/h,2.5);if(q<1)lo=t;else hi=t}return lo*L/2}
 // eyes: big glossy black ovals with white highlights, both in one mesh
 function zeyes(g,dx,size,yaw=.52){
- const [w,h,d]=size.map(v=>1.19*v),dot=Math.min(w,h)*.29;
+ const [w,h,d]=size.map(v=>1.13*v),dot=Math.min(w,h)*.29;
  for(const side of [-1,1]){
   ze(g,0x090B10,[side*dx,0,0],[w,h,d],[0,side*yaw,0]);
   // Seat a white bead on the outward upper quadrant of each tilted oval.
@@ -4183,7 +4198,7 @@ function catSkin(g,B,q){
  const toe=loftP([[0,0,0,.061,.11],[.022,0,0,.075,.128],[.111,0,0,.075,.125],
      [.167,0,0,.064,.105],[.19,0,0,.049,.085],[.207,0,0,.012,.02]],12);
  for(let i=0;i<4;i++){
-  const hip='hip'+i,knee='knee'+i,hind=i>=2,h=B.at(hip),k=B.at(knee);
+  const start=g.a.length,hip='hip'+i,knee='knee'+i,hind=i>=2,h=B.at(hip),k=B.at(knee);
   const z=hind?-.168:.037,shin=q.ll[1];
   const top=[h[0]*.84,h[1]+.211,h[2]],foot=B.pt(knee,[0,-shin-.064,z]);
   g.bones=['body',hip,knee];
@@ -4202,6 +4217,7 @@ function catSkin(g,B,q){
     }
     if(hind)catBand(g,rings,seg,8.68,a-.435,a+.435,.42,a===0?-.39:.39,false,ZCYN)
    }});
+  B.seam(g,start,hip,.041);
   g.bones=null;
   g.local(knee,t=>{
    // The lion's tapered leg cap ends inside the wider white pad.
@@ -4254,9 +4270,9 @@ function lionMane(g,[dark,light]){
   ze(g,dark,[.375*x,.411*y-.046,-.363+.044*y],[.483,.494,.552],[.61*x,0,b-Math.PI/2],0,SPH)
  }
  // Scale just the mane around its centre, behind the rigid golden face.
- const scale=.74;
+ const scale=.71;
  for(let v=start;v<g.a.length;v+=FL){
-  g.a[v]*=scale;g.a[v+1]=g.a[v+1]*scale+.022;g.a[v+2]=g.a[v+2]*scale-.042;
+  g.a[v]*=scale;g.a[v+1]=g.a[v+1]*scale-.016;g.a[v+2]=g.a[v+2]*scale-.096;
  }
 }
 // Under the warm studio light, aim for #8B4A22 and #A9511F on the mane.
@@ -4286,13 +4302,11 @@ ZSP.elephant={b:[1.52,1.66,2.42],c:0x838BAB,hs:1.308,ho:{e:2.16,m:18,n:24},noSmi
   g.bones=['body','neck0','head'];
   ztube(g,col(q.c),[B.pt('neck0',[0,-.14,-.22]),B.at('neck0'),B.at('head')],[.39,.36,.32],{seg:24,sub:3});
   g.bones=['head','trunk0','trunk1','trunk2','trunk3'];
-  ztube(g,col(q.c),[B.pt('head',[0,.06,.32]),B.at('trunk0'),B.at('trunk1'),B.at('trunk2'),B.at('trunk3'),B.pt('trunk3',[0,-.19,0]),B.pt('trunk3',[0,-.285,-.081]),B.pt('trunk3',[0,-.25,-.20])],[.424,.365,.28,.23,.19,.166,.147,.129],{seg:24,sub:5});
-  g.bones=null;
-  // Curve the cyan inlays across the front and sides of the trunk.
-  for(const [joint,y,z,r] of [['head',-.06,.55,.369],['trunk1',-.28,0,.255],['trunk2',-.125,0,.223]]){
-   g.local(joint,t=>{
-    const arc=[-1.26,-.84,-.42,0,.42,.84,1.26].map(a=>[r*Math.sin(a),y,z+r*Math.cos(a)]);
-    ztube(t,col(ZCYN,1),arc,[.025,.038,.04,.04,.04,.038,.025],{seg:8,sub:2,side:[0,1,0]})})}},
+  ztube(g,col(q.c),[B.pt('head',[0,.06,.32]),B.at('trunk0'),B.at('trunk1'),B.at('trunk2'),B.at('trunk3'),B.pt('trunk3',[0,-.19,0]),B.pt('trunk3',[0,-.285,-.081]),B.pt('trunk3',[0,-.25,-.20])],[.424,.365,.28,.23,.19,.166,.147,.129],{seg:28,sub:5,paint:(rings,seg)=>{
+   // Bind each inlay to the same centreline as the bending trunk.
+   for(const i of [8,18,22])catBand(g,rings,seg,i,.32,Math.PI-.32,.26,0,false,ZCYN)
+  }});
+  g.bones=null},
  post:(T,L,q)=>{T.skinCovers.neck=T.skinCovers.trunk=1; // ears pivot on their front edge and fan out; four-segment curled trunk
   L.ears=[1,-1].map(s=>({p:[s*.78,.134,-.148],r:[-7*ZD,0,0]}));
   const earW=1.199,earH=1.2312;
@@ -4545,7 +4559,12 @@ ZSP.zebra={b:[.815,.895,1.69],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noT
    g.add({p,n},col(i%2&&i>=3&&i<8?0x303746:q.c),B.at('neck0'),O3,[22*ZD-Math.PI/2,0,0])
   }
   ztube(g,col(0x303746),[pt(.04,-.40),pt(.40,-.38),pt(.69,-.22),pt(.838,-.032)],
-   [[.104,.135],[.11,.157],[.102,.146],[.086,.105]],{seg:24,sub:4});
+   [[.104,.135],[.11,.157],[.102,.146],[.086,.105]],{seg:24,sub:4,paint:rings=>{
+    for(const j of [3,8])catRibbon(g,ZCYN,12,(t,edge)=>{
+     const ring=rings[4+Math.round(t*12)],i=edge>0?j+1:j,n=ring.nm[i];
+     return [ring.pt[i].map((x,k)=>x+.004*n[k]),n,ring.c]
+    })
+   }});
   for(const [y,z,angle] of [[.25,-.405,.42],[.47,-.36,.73],[.66,-.246,1.05]])
    ze(g,ZCYN,pt(y,z),[.243,.135,.34],[angle,0,0],1);
 
@@ -4678,6 +4697,7 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
  T.skin=(g,B)=>{
   for(const i of [0,1]){
    const s=i?-1:1,f='flip'+i,h='hip'+i,k='knee'+i;
+   const shoulder=g.a.length;
    g.bones=['body',f];
    ztube(g,col(NV),[[s*.16,.21,0],B.at(f),B.pt(f,[s*.091,-.18,-.091]),B.pt(f,[s*.082,-.357,-.19])],
     [[.07,.09],[.11,.142],[.133,.18],[.093,.112]],{seg:24,sub:3,cap:[0,1],paint:(rings,seg)=>{
@@ -4693,8 +4713,11 @@ function zPenguin(){const T={},L={cy:.6,vr:0,td:[0],tm:[1],H:.75,Lb:.45},NV=0x46
       return[p,n,ring.c];
      });
     }});
+   B.seam(g,shoulder,f,.042);
+   const leg=g.a.length;
    g.bones=['body',h,k];
    ztube(g,col(NV),[[s*.12,-.29,0],B.at(h),B.at(k),B.pt(k,[0,-.055,.032])],[.115,.107,.099,.085],{seg:16,sub:2,cap:[0,0]});
+   B.seam(g,leg,h,.015);
    // Taper the heel under the ankle and keep a broad, low toe.
    g.local(k,t=>t.add(zarm(.298,.114,.428,{tb:.73,tf:1.04,hf:.92,e:2.12,p:2,m:10,n:16}),
     col(0xFFA51B),[0,-.086,.095],O3,Z3));
@@ -4747,9 +4770,11 @@ function zMonkey(){const T={},L={cy:.565,vr:-3*ZD,td:[0,.08,.16,.24,.32],tm:[.48
  T.skin=(g,B)=>{
   for(let i=0;i<4;i++){
    const front=i<2,h='hip'+i,k='knee'+i,w='wr'+i,p=B.at(h);
+   const start=g.a.length;
    g.bones=['body',h,k];if(front)g.bones.push(w);
    ztube(g,col(C),[[p[0]*.59,p[1]+.067,p[2]*.73],p,B.at(k),front?B.at(w):B.pt(k,[0,-.21,0])],
     front?[.069,.092,.087,.102]:[.092,.146,.094,.098],{seg:20,sub:5,cap:[1,1]});
+   B.seam(g,start,h,.028);
    g.local(front?w:k,t=>{
     const y=front?-.046:-.235;
     zq(t,HF,[0,y,.048],[.256,.164,.273],.48,[front?.46:-.39,0,0]);
@@ -4796,13 +4821,23 @@ function zSkinData(g,fn,L){const v=g.v,N=zSkinNodes(g),rest={};for(const k in N)
  g.tail.forEach((k,i)=>bones.push({name:'tail'+i,a:at('tail'+i),b:nx('tail',i)?at('tail'+(i+1)):pt('tail'+i,[0,0,-L.tail.segs[i].len])}));
  g.trunk.forEach((k,i)=>bones.push({name:'trunk'+i,a:at('trunk'+i),b:nx('trunk',i)?at('trunk'+(i+1)):pt('trunk'+i,[0,-L.trunk.segs[i].len,0])}));
  g.ears.forEach((k,i)=>bones.push({name:'ear'+i,a:at('ear'+i),b:pt('ear'+i,[0,.1,0])}));(g.flip||[]).forEach((k,i)=>bones.push({name:'flip'+i,a:at('flip'+i),b:pt('flip'+i,[0,-.2,0])}));
- return skinBuild(sg=>fn(sg,{at,pt,rest,L,g}),bones,{rest})}
+ // Record only limb vertices. The rest-space coordinate bends with the
+ // existing skin, including its markings, without a separate floating cuff.
+ const ranges=[];
+ const seam=(sg,start,key,drop)=>ranges.push([start/FL,sg.a.length/FL,at(key)[1]-drop]);
+ const data=skinBuild(sg=>fn(sg,{at,pt,rest,L,g,seam}),bones,{rest});
+ data.socket=new Float32Array(data.rest.length/FL).fill(1);
+ for(const [start,end,y] of ranges)
+  for(let i=start;i<end;i++)data.socket[i]=(data.rest[i*FL+1]-y)/L.Lb;
+ return data}
 // the generic four-legged skin: each leg is one tube from inside the body through hip and knee to the paw, the tail one tube
 function zQuadSkin(q,uF,lF,pF,uH,lH,pH){return(g,B)=>{const LC=col(q.lc||q.c);
  for(let i=0;i<4;i++){const h=i>1,u=h?uH:uF,l=h?lH:lF,p=h?pH:pF,hp=B.at('hip'+i),kn=B.at('knee'+i),ft=B.pt('knee'+i,[0,-l[1]+.02,0]),top=[hp[0]*.8,hp[1]+u[1]*.3,hp[2]];
   g.bone=null;g.bones=['body','hip'+i,'knee'+i];
-  if(q.skinLeg){q.skinLeg(g,B,q,i,u,l,p);g.bones=null;continue}
+  const start=g.a.length;
+  if(q.skinLeg){q.skinLeg(g,B,q,i,u,l,p);B.seam(g,start,'hip'+i,.022);g.bones=null;continue}
   ztube(g,LC,[top,hp,kn,ft],[[u[0]*.46,u[2]*.46],[u[0]*.5,u[2]*.5],[(u[0]+l[0])*.25,(u[2]+l[2])*.25],[l[0]*.5,l[2]*.5]],{seg:20,sub:4});g.bones=null;
+  B.seam(g,start,'hip'+i,.035);
   g.local('knee'+i,t=>{zq(t,p[3]||q.c,[0,-l[1]-p[1]/2+.03,p[2]*.16],[p[0],p[1],p[2]],.45);
    if(!q.noToes)for(let j=-1;j<=1;j++)ze(t,q.toe||p[3]||q.c,[j*p[0]*.3,-l[1]-p[1]*.62,p[2]*.16+p[2]*.42],[p[0]*.3,p[1]*.62,p[2]*.3]);if(q.xll)q.xll(t,l,p,h)});
   if(q.xul)g.local('hip'+i,t=>q.xul(t,u,h))}
@@ -4813,7 +4848,7 @@ function zQuadSkin(q,uF,lF,pF,uH,lH,pH){return(g,B)=>{const LC=col(q.lc||q.c);
   if(q.xt)q.tail.forEach((sg,i)=>g.local('tail'+i,t=>q.xt(t,i,sg)))}
  if(q.xskin)q.xskin(g,B,q)}}
 // Uniform head scale keeps the rigid ears, eyelids and jaw on their pivots.
-const zooHeadScale={lion:1.18,tiger:1.21,elephant:1.15,giraffe:1.2,zebra:1.17,monkey:1.16};
+const zooHeadScale={lion:1.18,tiger:1.21,elephant:1.15,giraffe:1.2,zebra:1.15,monkey:1.15};
 function zRig(kind){const{T,L}=zTpl(kind),n=addRoot(node());n.noShadow=false;n.ol=true;n.s=[ZSC,ZSC,ZSC];const v=kid(n,null,[0,L.cy,0]);
  const R0=k=>{k.r0=k.r.slice();return k};
  const g={n,v,L,body:kid(v,T.body),neck:[],ears:[],legs:[],tail:[],trunk:[],flip:[]};let par=v;
@@ -4830,7 +4865,7 @@ function zRig(kind){const{T,L}=zTpl(kind),n=addRoot(node());n.noShadow=false;n.o
  g.head.s.fill(headScale);
  // Grow the trunk socket with the head, preserving the animated reach.
  if(g.trunk.length)g.trunk[0].s.fill(1/headScale);
- if(T.skin&&!/noskin/.test(location.hash||'')){if(!T._skd){GBDEF=ZPL;try{T._skd=zSkinData(g,T.skin,L)}finally{GBDEF=null}}skinAttach(v,T._skd,zSkinNodes(g));const C=T.skinCovers||{};
+ if(T.skin&&!/noskin/.test(location.hash||'')){if(!T._skd){GBDEF=ZPL;try{T._skd=zSkinData(g,T.skin,L)}finally{GBDEF=null}}skinAttach(v,T._skd,zSkinNodes(g));v.mesh.socket=T._skd.socket;const C=T.skinCovers||{};
   if(C.legs)g.legs.forEach(l=>{l.hip.mesh=null;l.knee.mesh=null;if(l.wr)l.wr.mesh=null});if(C.tail)g.tail.forEach(k=>k.mesh=null);if(C.neck)g.neck.forEach(k=>k.mesh=null);if(C.trunk)g.trunk.forEach(k=>k.mesh=null)}
  // Mark the rig once. Tile 22 is also used by non-zoo paint.
  (function markZoo(node){node.zoo=true;node.kids.forEach(markZoo)})(v);
