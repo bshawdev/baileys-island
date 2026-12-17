@@ -4037,13 +4037,25 @@ function zspot(g,hex,W,H,L,t,a,s,bo){const[w,h]=zbeanS(W,H,t,bo),c=Math.cos(a),s
 function zbeanZ(W,H,L,x,y){let lo=0,hi=1;for(let i=0;i<20;i++){const t=(lo+hi)/2,[w,h]=zbeanS(W,H,t),q=Math.pow(Math.abs(x)/w,2.5)+Math.pow(Math.abs(y)/h,2.5);if(q<1)lo=t;else hi=t}return lo*L/2}
 // eyes: big glossy black ovals with white highlights, both in one mesh
 function zeyes(g,dx,size,yaw=.52){
- const [w,h,d]=size.map(v=>1.13*v),dot=Math.min(w,h)*.29;
+ const [w,h,d]=size.map(v=>1.13*v);
  for(const side of [-1,1]){
-  ze(g,0x090B10,[side*dx,0,0],[w,h,d],[0,side*yaw,0]);
-  // Seat a white bead on the outward upper quadrant of each tilted oval.
-  const x=.19*w,z=.41*d;
-  ze(g,0xffffff,[side*(dx+x*Math.cos(yaw)+z*Math.sin(yaw)),.2*h,z*Math.cos(yaw)-x*Math.sin(yaw)],
-   [dot,dot,dot],0,1,SPHL)
+  ze(g,0x090B10,[side*dx,0,0],[w,h,d],[0,side*yaw,0],0,SPH);
+  // Paint the highlight on the tilted ellipsoid. A separate sphere can
+  // stick out past the black silhouette when seen from the front.
+  const p=[],n=[];
+  function spot(r,a){
+   const x=side*.17+.29*r*Math.cos(a),y=.39+.29*r*Math.sin(a),z=Math.sqrt(1-x*x-y*y);
+   p.push(x*w*.509,y*h*.509,z*d*.509);
+   const len=Math.hypot(x/w,y/h,z/d);
+   n.push(x/w/len,y/h/len,z/d/len)
+  }
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,b=a+Math.PI/8;
+   spot(0,0);spot(.5,a);spot(.5,b);
+   spot(.5,a);spot(1,a);spot(1,b);
+   spot(.5,a);spot(1,b);spot(.5,b)
+  }
+  g.add({p,n},col(0xffffff,1),[side*dx,0,0],O3,[0,side*yaw,0]);
  }
 }
 // tail segment chain meshes, each along local -z
@@ -4518,7 +4530,7 @@ ZSP.giraffe={
   L.head={p:[0,.87,.21],r:[-6*ZD,-.18,0]}
  }};
 ZSP.zebra={b:[.815,.895,1.69],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noToes:1,noSmile:1,mz:[.518,.492,.513,0x474A57],ul:[.29,.453,.32],ll:[.213,.363,.23],pw:[.25,.17,.32,0x303746],ear:[.18,.27,.165],earIn:[.141,.218,.119,0xF9A2AB],
- eye:[.103,.122,.14],eyeX:.288,jaw:[.24,.07,.2,0x474A57],tail:[[.125,.48,0x303746],[.103,.43,0x303746]],tr0:[-26,-49],tc:0x303746,tuft:[.36,.34,.52,0x303746],
+ eye:[.103,.122,.14],eyeX:.256,jaw:[.24,.07,.2,0x474A57],tail:[[.125,.48,0x303746],[.103,.43,0x303746]],tr0:[-26,-49],tc:0x303746,tuft:[.36,.34,.52,0x303746],
  xt:(g,i)=>{
   if(i===1)g.add(loftP([[-.22,0,0,.047,.047,2],[-.115,0,0,.052,.052,2]],12),col(0xFFFCFA),Z3,O3,Z3)
  },
@@ -4584,7 +4596,7 @@ ZSP.zebra={b:[.815,.895,1.69],bo:{e:2.3},c:0xFFFCFA,hd:[.36,.45,.64],hs:1.15,noT
    ze(g,0x303746,[s*.246,.201,.248],[.029,.026,.124],[.22,s*.27,0])
   }
   ze(g,0x303746,[0,.271,.042],[.15,.112,.245],[-.32,0,0])});
-  L.eyes=[0,.10,.245];L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.83;e.p[0]*=1.78;e.p[1]=.243;e.p[2]=.099});L.jaw.p=[0,-.164,.46]}};
+  L.eyes=[0,.10,.269];L.ears.forEach(e=>{e.r[1]=Math.sign(e.p[0])*.83;e.p[0]*=1.78;e.p[1]=.243;e.p[2]=.099});L.jaw.p=[0,-.164,.46]}};
 ZSP.hippo={b:[1.43,1.536,2.09],bo:{e:2.15,tb:.986},c:0x9D91BD,bel:[.85,.43,1.28,0xB69BD3],nk:[.8,.62,.5],hd:[.869,.883,.856],hs:1.15,noSmile:1,toe:0xF5E3C7,hc:[.098,.99],ul:[.463,.229,.48],ll:[.46,.134,.48],pw:[.26,.22,.26,0x9D91BD],
  noToes:1,
  // Set the short legs under the barrel, especially at the rump.
