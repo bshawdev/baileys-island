@@ -2809,6 +2809,21 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   vertexShader:'uniform vec3 uC;uniform vec2 uPx;void main(){vec3 rd=position-uC;vec3 d=normalize(mix(normal,rd/max(length(rd),1e-4),.7));vec4 pv=modelViewMatrix*vec4(position,1.);vec3 dv=mat3(modelViewMatrix)*d;vec4 cp=projectionMatrix*pv;vec2 sd=(projectionMatrix*vec4(dv,0.)).xy;float k=smoothstep(95.,30.,-pv.z);if(dot(sd,sd)>1e-10)cp.xy+=normalize(sd)*uPx*cp.w*k;gl_Position=cp;}',
   fragmentShader:'uniform vec3 uCol;void main(){gl_FragColor=vec4(uCol,1.);\n#include <colorspace_fragment>\n}'});
  const hullBR=function(r,sc,c,g,m){if(g.boundingSphere)m.uniforms.uC.value.copy(g.boundingSphere.center);m.uniformsNeedUpdate=true};
+ // Zoo meshes batch many colours in a single draw. Share the entire vertex
+ // palette across all animals, including the animated skins and eye glints.
+ const zooPlastic=new TH.MeshPhysicalMaterial({roughness:.36,metalness:0,
+  clearcoat:.72,clearcoatRoughness:.18,envMapIntensity:.73});
+ zooPlastic.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+   attribute vec3 aCol;
+   attribute float aTG;
+   varying vec4 vToy;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+   vToy=vec4(pow(max(aCol,vec3(0.)),vec3(2.2)),mod(aTG,2.));`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+   varying vec4 vToy;`).replace('#include <color_fragment>',`
+   diffuseColor.rgb*=vToy.rgb*(1.-.85*vToy.a);`).replace('#include <emissivemap_fragment>',`
+   totalEmissiveRadiance+=vToy.rgb*vToy.a*1.65;`);
+ };
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
  const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero24';return m})():null;
  const matA=a=>{const k=Math.round(a*20);return MATA[k]||(MATA[k]=mkMat({transparent:true,opacity:k/20,depthWrite:false}))};
@@ -3342,7 +3357,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     o=new TH.Mesh(g,n.mesh.tex?texMat(n.mesh.tex):MAT);o.matrixAutoUpdate=false;o.userData.m=n.mesh;n.o3=o;scene.add(o);OBJS.push(o);o.castShadow=!n.noShadow&&!n.mesh.tex;o.receiveShadow=true}
    o.matrix.fromArray(n.W);o.matrixWorldNeedsUpdate=true;o.visible=true;o.userData.st=stamp;const mo=n.mo;o.userData.noAO=!!mo;
    if(mo&&!n.mesh.tex){const mm=mo.mat||(mo.mat=mkMat(null,true));mm.userData.uMo.value.set(mo.k,mo.H,mo.base,mo.dir);mm.userData.uMc.value.set(mo.c[0],mo.c[1],mo.c[2],mo.seed);o.material=mm;o.castShadow=false}
-   else{if(!n.mesh.tex)o.material=alpha<1?matA(alpha):(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
+   else{if(!n.mesh.tex)o.material=alpha<1?matA(alpha):n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
    if(SBART){let h=o.userData.hull;if(n.olF===stamp&&!mo&&!n.mesh.tex&&alpha>=1&&SBK.ol){if(!h){h=new TH.Mesh(o.geometry,HULL);h.matrixAutoUpdate=false;h.castShadow=h.receiveShadow=false;h.onBeforeRender=hullBR;scene.add(h);o.userData.hull=h}
      h.geometry=o.geometry;h.matrix.copy(o.matrix);h.matrixWorldNeedsUpdate=true;h.visible=true;h.userData.st=stamp}else if(h)h.visible=false}};
   for(const n of opq)put(n,1);for(const n of trn)put(n,n.alpha);
@@ -4806,6 +4821,8 @@ function zRig(kind){const{T,L}=zTpl(kind),n=addRoot(node());n.noShadow=false;n.o
  if(L.flip)L.flip.forEach((f,i)=>g.flip.push(R0(kid(v,i?T.fR:T.fL,f.p.slice(),f.r.slice()))));
  if(T.skin&&!/noskin/.test(location.hash||'')){if(!T._skd){GBDEF=ZPL;try{T._skd=zSkinData(g,T.skin,L)}finally{GBDEF=null}}skinAttach(v,T._skd,zSkinNodes(g));const C=T.skinCovers||{};
   if(C.legs)g.legs.forEach(l=>{l.hip.mesh=null;l.knee.mesh=null;if(l.wr)l.wr.mesh=null});if(C.tail)g.tail.forEach(k=>k.mesh=null);if(C.neck)g.neck.forEach(k=>k.mesh=null);if(C.trunk)g.trunk.forEach(k=>k.mesh=null)}
+ // Mark the rig once. Tile 22 is also used by non-zoo paint.
+ (function markZoo(node){node.zoo=true;node.kids.forEach(markZoo)})(v);
  return g}
 
 const ANIMALS=[];
