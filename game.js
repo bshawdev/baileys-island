@@ -1428,7 +1428,7 @@ function eyes(g,y,z,sep,s,rot){for(const sx of [-1,1]){g.add(RB(.36*s,.32*s,.05,
    SAVE STATE + PLAYER FORMS
    ===================================================================== */
 const DEF_COLORS={main:0xd62828,second:0x1d4ed8,trim:0xc0c7cf,eyes:0x67f0ff};
-const S={coins:0,xp:0,cores:[],rings:[],mdone:{},own:{},gun:'blaster',colors:Object.assign({},DEF_COLORS),plots:{},pos:null,muted:false,won:false,gfx:LOWDEV?'low':window.BIAndroid?'fast':'fancy',gfxSet:false,tmode:'cycle',music:true,tod:.34,friends:['turbo'],buddy:'turbo',out:['turbo'],boatK:'smallBoat',animalCore:false,animal:'trex',seen:{},cannon:'basicCannon',wreck:false,spaceVisits:0};
+const S={coins:0,xp:0,cores:[],rings:[],mdone:{},own:{},gun:'blaster',colors:Object.assign({},DEF_COLORS),plots:{},pos:null,muted:false,won:false,gfx:LOWDEV?'low':window.BIAndroid?'fast':'fancy',gfxSet:false,tmode:'night',tmV2:true,music:true,tod:.02,friends:['turbo'],buddy:'turbo',out:['turbo'],boatK:'smallBoat',animalCore:false,animal:'trex',seen:{},cannon:'basicCannon',wreck:false,spaceVisits:0};
 let FR=null,WIPED=false;const OM={on:false,fx:0},SPACE={on:false,L:[0,1,0],look:null,fov:0};
 function ownMesh(fn,dt){const m=build(fn,dt);m.own=true;return m}
 function robotTree(c,style){const fem=style==='f',root=node(),M=c.main,S2=c.second,TR=c.trim,E=c.eyes,K=fem?.86:1;
@@ -1761,7 +1761,7 @@ function save(){if(WIPED)return;try{S.tod=ENV.tod;S.cores=cores.filter(c=>c.got)
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){}
  if(!d&&!window.BI_UNLOCK){try{const o=JSON.parse(localStorage.getItem('boltIsland.v1')||'null');if(o){d={cores:o.c||[],rings:o.r||[],coins:(o.c||[]).length*25+(o.r||[]).length*15,xp:(o.c||[]).length*10+(o.r||[]).length*15,muted:!!o.muted}}}catch(e){}}
  if(!d)return;
- for(const k of ['coins','xp','gun','won','muted','gfx','gfxSet','tmode','music','tod','buddy','cannon','wreck','spaceVisits','boatK','animalCore','animal','ssGift','unlockInit'])if(d[k]!=null)S[k]=d[k];if(Array.isArray(d.out))S.out=d.out.filter(x=>typeof x==='string');if(d.seen&&typeof d.seen==='object')S.seen=d.seen;if(d.gen)S.gen=d.gen;if(!d.boatK&&S.own&&d.own&&d.own.bigBoat)S.boatK='bigBoat';if(Array.isArray(d.friends))S.friends=d.friends.filter(x=>typeof x==='string');if(!['cycle','day','night'].includes(S.tmode))S.tmode='cycle';
+ for(const k of ['coins','xp','gun','won','muted','gfx','gfxSet','tmode','music','tod','buddy','cannon','wreck','spaceVisits','boatK','animalCore','animal','ssGift','unlockInit','gday','tmV2'])if(d[k]!=null)S[k]=d[k];if(Array.isArray(d.out))S.out=d.out.filter(x=>typeof x==='string');if(d.seen&&typeof d.seen==='object')S.seen=d.seen;if(d.gen)S.gen=d.gen;if(!d.boatK&&S.own&&d.own&&d.own.bigBoat)S.boatK='bigBoat';if(Array.isArray(d.friends))S.friends=d.friends.filter(x=>typeof x==='string');if(!['cycle','day','night'].includes(S.tmode))S.tmode='night';if(!d.tmV2){if(S.tmode==='cycle')S.tmode='night';S.tmV2=true}
  for(const k of ['mdone','own','plots'])if(d[k]&&typeof d[k]==='object')S[k]=d[k];
  if(d.colors)for(const k in DEF_COLORS)if(Number.isFinite(d.colors[k]))S.colors[k]=d.colors[k];
  S.coins=Math.max(0,S.coins|0);S.xp=Math.max(0,S.xp|0);if(S.gfx!=='fast'&&S.gfx!=='low')S.gfx='fancy';
@@ -1914,7 +1914,7 @@ $('play').addEventListener('click',startGame);$('menuBtn').addEventListener('cli
 $('sound').addEventListener('click',()=>setMuted(!S.muted));
 const TMODES={cycle:'Day and night',day:'Always day',night:'Always night'};
 function todLabel(){$('tod').textContent='Time: '+TMODES[S.tmode];$('music').textContent='Music: '+(S.music?'on':'off')}
-$('tod').addEventListener('click',()=>{S.tmode=S.tmode==='cycle'?'day':S.tmode==='day'?'night':'cycle';todLabel();save()});
+$('tod').addEventListener('click',()=>{S.tmode=S.tmode==='night'?'day':S.tmode==='day'?'cycle':'night';todLabel();save()});
 $('music').addEventListener('click',()=>{S.music=!S.music;musicOn=S.music;todLabel();save()});
 $('gfx').addEventListener('click',()=>{S.gfx=S.gfx==='fancy'?'low':S.gfx==='low'?'fast':'fancy';S.gfxSet=true;applyGfx();gfxLabel();save()});
 function gfxLabel(){$('gfx').textContent='Graphics: '+(S.gfx==='fancy'?'Fancy':S.gfx==='low'?'Low (fastest)':'Fast')+(S.gfx==='fancy'&&!FX.ok&&!R3?' (not supported here)':'')}
@@ -2592,7 +2592,7 @@ const endDrag=e=>{if(e.pointerId===drag.id)drag.id=null};cv.addEventListener('po
 // --- time of day ---
 const mixv=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const ENV={tod:.34,L:[0,1,0],SH:[0,1,0],sunD:[0,1,0],moonD:[0,1,0],sunC:[1,1,1],ambS:[.5,.5,.5],ambG:[.4,.4,.4],top:[.3,.58,.9],hor:[.76,.86,.94],fog:[.76,.86,.94],night:0,set:0,day:1,deep:[.09,.4,.66],skyC:[.78,.9,.99],spec:[1,1,1]};
-const DAYLEN=480;ENV.tod=Number.isFinite(S.tod)?S.tod:.34;musicOn=S.music!==false;
+const DAYLEN=480;ENV.tod=S.tmode==='night'?.02:S.tmode==='day'?.42:Number.isFinite(S.tod)?S.tod:.34;musicOn=S.music!==false;
 function envUpdate(dt){const m=S.tmode||'cycle';
  if(m==='cycle')ENV.tod=(ENV.tod+dt/DAYLEN*(ENV.night>.5?2.2:1))%1;else if(m!=='fixed'){const tg=m==='day'?.42:.02;let d=tg-ENV.tod;if(d>.5)d-=1;if(d<-.5)d+=1;ENV.tod=(ENV.tod+d*Math.min(1,dt*1.5)+1)%1}
  const ang=(ENV.tod-.25)*Math.PI*2,sd=nrm([-Math.cos(ang)*.8,Math.sin(ang),.35]);
@@ -3301,7 +3301,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   bloom=new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF)&&!SBART)comp.addPass(grade);else if(SBART&&X.ShaderPass){const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float uSat,uCon;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb=max(c.rgb,0.);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=max(mix(vec3(l),c.rgb,uSat),0.);c.rgb=pow(c.rgb/.18,vec3(uCon))*.18;gl_FragColor=c;}'});comp.addPass(g2);R3S.g2=g2}
   if(X.ShaderPass&&X.FXAAShader){fxaa=new X.ShaderPass(X.FXAAShader);comp.addPass(fxaa)}comp.addPass(new X.OutputPass())}
  mkComp();
- r3Resize=()=>{const fancy=S.gfx==='fancy',dpr=S.gfx==='low'?Math.min(devicePixelRatio||1,1)*.7:Math.min(devicePixelRatio||1,fancy?(PHONEFX?1.75:1.5):1);const w=innerWidth,h=innerHeight;
+ r3Resize=()=>{const fancy=S.gfx==='fancy',w=innerWidth,h=innerHeight;let dpr=S.gfx==='low'?Math.min(devicePixelRatio||1,1)*.7:Math.min(devicePixelRatio||1,fancy?(PHONEFX?1.75:2):1);if(fancy&&!PHONEFX&&w*h*dpr*dpr>4.5e6)dpr=Math.max(1,Math.sqrt(4.5e6/(w*h)));
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);W_=Math.round(w*dpr);H_=Math.round(h*dpr);if(comp){comp.setPixelRatio(dpr);comp.setSize(w,h)}if(R3S&&R3S.ao)R3S.ao.setSize(w*dpr,h*dpr);
   if(fxaa)fxaa.material.uniforms.resolution.value.set(1/(w*dpr),1/(h*dpr));renderer.shadowMap.enabled=fancy;sun.castShadow=fancy};
  r3Resize();
@@ -3527,7 +3527,7 @@ function omegaAsk(){releaseAll();queueModal({title:'⚠️ Omega Blast',html:`<p
 const fadeEl=$('fade'),fadeT=$('fadeT');function fade(a,col,txt){fadeEl.style.background=col||'#fff';fadeEl.style.opacity=a;if(txt!=null){fadeT.textContent=txt;fadeT.style.color=col==='#fff'?'#1e293b':'#fff'}}
 let CUT='';
 function cine(on){document.body.classList.toggle('cine',on);if(on){releaseAll();showGo()}}
-function wipeSave(){WIPED=true;try{const keep={gfx:S.gfx,gfxSet:S.gfxSet,muted:S.muted,music:S.music,tmode:S.tmode};localStorage.setItem(SAVE,JSON.stringify(keep));localStorage.removeItem('boltIsland.v1')}catch(e){}}
+function wipeSave(){WIPED=true;try{const keep={gfx:S.gfx,gfxSet:S.gfxSet,muted:S.muted,music:S.music,tmode:S.tmode,tmV2:true};localStorage.setItem(SAVE,JSON.stringify(keep));localStorage.removeItem('boltIsland.v1')}catch(e){}}
 const OMC=[0,0];
 function hiSphere(hex,seg){const c=col(hex,1),a=[],rs=seg/2;for(let j=0;j<rs;j++)for(let i=0;i<seg;i++){const V=(ii,jj)=>{const th=ii/seg*Math.PI*2,ph=jj/rs*Math.PI;return[Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th)]};
  const A=V(i,j),B=V(i+1,j),C=V(i+1,j+1),D=V(i,j+1);for(const q of [A,B,C,A,C,D])a.push(q[0],q[1],q[2],q[0],q[1],q[2],c[0],c[1],c[2],1,0,0)}return{buf:upload(a),count:a.length/FL}}
@@ -6297,13 +6297,18 @@ function stepErupt(dt){const E=VOL.er;stepBombs(dt);if(!E)return;E.t+=dt;const t
 // ---------- days, the weekly volcano, the Y nights ----------
 function newDay(){S.dayN=(S.dayN||0)+1;const n=S.dayN,left=(S.vNext||7)-n;let msg=`Good morning! Day ${n+1}.`;
  if(left<=0)msg+=' The volcano is rumbling. It will erupt today!';else if(left===1)msg+=' The volcano will erupt tomorrow!';if(litNight(n))msg+=' Tonight the Y on the mountain lights up!';toast(msg,6);save()}
-function stepDays(){const a=V12.lastTod,b=ENV.tod;if(S.tmode==='cycle'&&a!=null&&a<.25&&b>=.25&&b-a<.2)newDay();V12.lastTod=b;
- if(!VOL.er&&(S.dayN||0)>=(S.vNext||7)&&ENV.tod>.36&&ENV.tod<.72)erupt()}
+// With "Always night" or "Always day" the sky stops, so a hidden clock keeps the
+// days (volcano countdown, Y-light nights) moving at the same 8-minute pace.
+function stepDays(dt){const a=V12.lastTod,b=ENV.tod,fx=S.tmode==='night'||S.tmode==='day';
+ if(S.tmode==='cycle'&&a!=null&&a<.25&&b>=.25&&b-a<.2)newDay();V12.lastTod=b;
+ if(fx&&dt>0){const g0=Number.isFinite(S.gday)?S.gday:.34,g1=(g0+dt/DAYLEN)%1;S.gday=g1;if(g0<.25&&g1>=.25)newDay()}
+ const dayNow=fx?(Number.isFinite(S.gday)?S.gday:.34):ENV.tod;
+ if(!VOL.er&&(S.dayN||0)>=(S.vNext||7)&&dayNow>.36&&dayNow<.72)erupt()}
 
 // ---------- the per-frame bits ----------
 function stepV12(dt){V12.t+=dt;if(V12.lp){const k=Math.min(1,dt*4);for(let i=0;i<3;i++)V12.pv[i]+=(([P.x,P.y,P.z][i]-V12.lp[i])/Math.max(dt,1e-3)-V12.pv[i])*k}V12.lp=[P.x,P.y,P.z];
  HPS.inv=Math.max(0,HPS.inv-dt);if(V12.kb){P.x+=V12.kb[0]*dt;P.z+=V12.kb[1]*dt;const f=Math.max(0,1-dt*3);V12.kb[0]*=f;V12.kb[1]*=f;if(Math.abs(V12.kb[0])+Math.abs(V12.kb[1])<.3)V12.kb=null}
- stepGalaxy(dt);stepBoss(dt);stepRocks(dt);stepRings(dt);stepHearts(dt);stepCubsHome(dt);stepErupt(dt);stepDays();
+ stepGalaxy(dt);stepBoss(dt);stepRocks(dt);stepRings(dt);stepHearts(dt);stepCubsHome(dt);stepErupt(dt);stepDays(dt);
  for(const c of traffic)if(c.zap>0){c.zap-=dt;if(c.zap<=0){c.zap=0;c.free=false;c.root.vis=true;const q=laneTarget(c);c.x=q[0];c.z=q[1]}}
  const lit=yLitNow();YG.vis=lit;const n=S.dayN||0;
  if(lit&&!V12.told[n]&&!BOSS.on){V12.told[n]=1;toast('The Y on the mountain is glowing tonight! Go up to it and press Y...',6)}

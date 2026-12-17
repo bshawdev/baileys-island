@@ -1,6 +1,6 @@
 # Bailey's Island: notes for Codex
 
-Bailey's Island is a 3D open-world browser game for a 7-year-old. The player is Bolt, a robot who transforms into a car, a helicopter, a plane, a boat and seven robot-animal forms. The island also has a zoo. It runs in the browser on an iPhone, a Mac and an Amazon Fire 7 tablet.
+Bailey's Island is a 3D open-world browser game for a 7-year-old. The player is Bolt, a robot who transforms into a car, a helicopter, a plane, a boat and seven robot-animal forms. The island also has a zoo. It runs in the browser on computers with an Intel i7 or an Apple M1 (or newer) chip. The Amazon Fire tablet is no longer a target (Dec 2026).
 
 ## Who does what
 - **Codex (you):** the look. That means animal models, textures, world art and the feel of the game, checked by looking at what you built.
@@ -8,9 +8,9 @@ Bailey's Island is a 3D open-world browser game for a 7-year-old. The player is 
 - **Bailey (the owner):** approves everything that goes into `main`.
 
 ## Hard rules
-1. **Never push to `main`.** `main` is the live game the kids play (GitHub Pages and the Fire tablet app). Work on a branch made from `art`, and open the pull request into `art`.
+1. **Never push to `main`.** `main` is the live game the kids play (GitHub Pages). Work on a branch made from `art`, and open the pull request into `art`.
 2. Keep every animation pivot, ability and transform working. Change how parts look, not the node names or the rig structure. If you must change a rig, say so in the pull request.
-3. Performance matters on the Fire 7: keep polygon counts close to what is there now, reuse shared materials, and don't add bloom, clearcoat or new texture files per animal.
+3. Build to desktop quality: the target is an Intel i7 or Apple M1 computer at 60 fps on the Fancy setting. You may raise tessellation, use MeshPhysicalMaterial (clearcoat, sheen), better lighting and richer effects when it clearly improves the look. Still reuse shared materials, instance repeated objects, and keep the Low graphics setting working.
 4. Use no outside 3D or asset services, add no credits or "sponsored" lines, and add no new libraries without asking in the pull request.
 5. Leave `models.js`, `textures.js`, `sw.js`, `manifest.json` and `android/` alone unless the task says otherwise.
 6. Before you finish, run `node -e "new Function(require('fs').readFileSync('game.js','utf8'))"`. It must print nothing.

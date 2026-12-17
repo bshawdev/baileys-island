@@ -26,12 +26,11 @@ green, spiky blades, blob bushes, plain blue sea), which is what we're replacing
 ## Rules
 
 - Same style as `style21-target.jpg`: rich colors, soft glow, nothing photo-real.
-- Build from simple low-poly shapes plus small painted textures. It must still
-  run on the Amazon Fire 7: instance repeated trees, bushes, flowers and tufts,
-  keep textures small, keep the water shader cheap, and keep the low-graphics
-  setting working.
-- Night is the main look. Keep the existing day/night cycle working; Dad hasn't
-  decided yet whether the island stays night all the time.
+- Target computers with an Intel i7 or Apple M1 (or newer) at 60 fps on Fancy.
+  Quality comes first; the Fire tablet is no longer a target. Still instance
+  repeated trees, bushes, flowers and tufts, and keep the Low setting working.
+- Night is the default (the Time setting starts on "Always night"). "Always day"
+  and "Day and night" are still options, so keep daytime looking right too.
 - Don't touch the animals, robots or vehicles in this job.
 - Check your work by rendering the same spots before and after, next to these
   crops, and push early and often to your own `codex/` branch. Never touch `main`.
