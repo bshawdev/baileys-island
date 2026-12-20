@@ -5847,10 +5847,12 @@ const STORY=[{id:'t1'},{id:'t2'},{id:'t3'},{id:'t4'},{id:'t5'},{id:'f1'},{id:'k1
  {id:'core',name:'Find the Animal Core (Level 10)',done:()=>!!S.animalCore,go:()=>setGPS(ZC[0],ZC[1],'the Zoo')}];
 const SIDE=[{id:'r2'},{id:'c2'},{id:'h2'},{id:'p2'},{id:'b2'},{id:'wreck',name:'Find the sunken treasure (needs the Submarine)',done:()=>!!S.wreck,go:()=>setGPS(WRECK.x,WRECK.z,'the shipwreck')},
  {id:'zoo',name:'Spot every animal at the Zoo and the islands',done:()=>Object.keys(S.seen||{}).length>=ZOO_KINDS.length,go:()=>setGPS(ZC[0],ZC[1],'the Zoo')},{id:'allf',name:'Find all 10 robot friends',done:()=>S.friends.length>=10,go:null}];
-function storyRow(s,i,next){const m=MISSIONS.find(x=>x.id===s.id);const name=m?m.name:s.name,done=m?!!S.mdone[m.id]:s.done();
+// side list names five 'level 2' missions that were never built; skip anything with no mission and no done check
+const storyOK=s=>MISSIONS.some(x=>x.id===s.id)||typeof s.done==='function';
+function storyRow(s,i,next){const m=MISSIONS.find(x=>x.id===s.id);if(!m&&typeof s.done!=='function')return'';const name=m?m.name:s.name,done=m?!!S.mdone[m.id]:s.done();
  return`<div class="mi ${done?'done':''} ${next?'next':''}"><span class="num">${i}</span><span><b>${done?'✓ ':''}${name}</b><small>${done?'Done':next?'Up next!':m?NAMES[m.form]+' mission':''}</small></span>${(m||s.go)&&!done?`<button data-sgo="${s.id}">Guide me</button>`:''}</div>`}
-function jermole(c){const nextI=STORY.findIndex(s=>{const m=MISSIONS.find(x=>x.id===s.id);return m?!S.mdone[m.id]:!s.done()});
- crewPanel(c,pick(c.lines)+' '+pick(c.jokes),`<h3 class="fh">Main story</h3><div class="mlist">${STORY.map((s,i)=>storyRow(s,i+1,i===nextI)).join('')}</div><h3 class="fh">Side stories</h3><div class="mlist">${SIDE.map((s,i)=>storyRow(s,i+1,false)).join('')}</div>
+function jermole(c){const nextI=STORY.findIndex(s=>{const m=MISSIONS.find(x=>x.id===s.id);return m?!S.mdone[m.id]:typeof s.done==='function'&&!s.done()});
+ crewPanel(c,pick(c.lines)+' '+pick(c.jokes),`<h3 class="fh">Main story</h3><div class="mlist">${STORY.map((s,i)=>storyRow(s,i+1,i===nextI)).join('')}</div><h3 class="fh">Side stories</h3><div class="mlist">${SIDE.filter(storyOK).map((s,i)=>storyRow(s,i+1,false)).join('')}</div>
  <div class="btns"><button class="big alt" id="jJoke">Tell me another joke</button></div>`);
  $('panelC').querySelectorAll('[data-sgo]').forEach(b=>b.onclick=()=>{const id=b.dataset.sgo,s=STORY.concat(SIDE).find(x=>x.id===id);closePanel();if(MISSIONS.find(m=>m.id===id))gpsMission(id);else if(s.go)s.go()});
  $('jJoke').onclick=()=>{const p=$('panelC').querySelector('.say p');p.textContent=pick(c.jokes);SFX.boing()}}
