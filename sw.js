@@ -1,7 +1,7 @@
 // Bailey's Island offline cache: keeps the game, models, textures and the 3D library so it plays with no internet.
 // Game files come fresh from the internet when it's there (so updates show up right away) and from the cache when it isn't.
 const V='bi-v7';
-const CORE=['./','index.html','game.js','models.js','textures.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','assets/models/bolt.glb','assets/models/missionary1.glb','assets/models/missionary2.glb'];
+const CORE=['./','index.html','game.js','models.js','textures.js','manifest.json','icon-192.png','icon-512.png','apple-touch-icon.png','assets/models/bolt.glb','assets/models/missionary1.glb','assets/models/missionary2.glb','assets/models/car.glb','assets/models/heli.glb','assets/models/plane.glb','assets/models/boat.glb'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
