@@ -3343,7 +3343,8 @@ for(let i=0;i<22;i++){
  const[cx,cz]=BLOCKS[(i*5+2)%16];
  // Preserve all five former appearance rolls in the island's random stream.
  for(let j=0;j<5;j++)R();
- const t=people55.create(['kid','parent','elder','jogger'][i%4]),root=addRoot(t.root);
+ // the crew sheet's five human designs are city folk now; the real HQ crew are robots
+ const t=people55.create(['kid','frang','parent','shauncie','elder','genfer','jogger','jermole','slipstream'][i%9]),root=addRoot(t.root);
  const p={cx,cz,s:R()*152,dir:R()<.5?1:-1,spd:1.1+R()*.8,pause:0,vy:0,jy:0,off:0,cool:0,walk:R()*6,root,legL:t.legL,legR:t.legR,armL:t.armL,armR:t.armR,x:cx,z:cz};
  root.s=[1.05,1.05,1.05];peds.push(p)}
 function pedPos(p){const h=19,per=8*h;const s=((p.s%per)+per)%per,seg=Math.floor(s/(2*h)),f=(s-seg*2*h)/(2*h);const C=[[-h,-h],[h,-h],[h,h],[-h,h]];const A=C[seg],B=C[(seg+1)%4];
@@ -5530,11 +5531,19 @@ const CREW=[
   jokes:['Why did the robot go on vacation? It needed to recharge! ...I’ll be here all week.','What’s a robot’s favorite snack? Micro-chips!','Why was the plane sent to its room? Bad altitude!','Knock knock. Who’s there? Gear. Gear who? Gear we go, next mission!','Why did the helicopter do so well in school? It always had the right propeller answer!','What do you call a robot that takes the long way? R2-Detour! Ha!','Why don’t robots ever get scared? They have nerves of steel!','How does a boat say hello? It just waves!']},
  {id:'slipstream',name:'Slipstream',role:'CEO and Owner',room:'office',style:'m',scale:1.12,c:{main:0x1e2a4a,second:0xd4a017,trim:0xc0c7cf,eyes:0x67f0ff},
   lines:['Welcome to B.A.S Robotics, Bolt. Everyone here matters to me. My door is always open.','My job is simple: help everyone, and bring every one of you home safe. Whatever it takes.','Coins can be replaced. Robots can’t. Never take a risk you don’t need to.','I’d give up my own wings before I let anyone on this team get hurt.','Check in with Genfer after a tough mission. That’s an order. A kind one.']}];
-for(const c of CREW){const rm=roomOf(c.room),t=people55.create(c.id),root=addRoot(t.root);c.t=t;c.root=root;c.x=rm.cx+(c.id==='genfer'?-6:0);c.z=rm.fz+5;root.p=[c.x,rm.y+.15,c.z];root.r=[0,Math.PI,0];if(c.scale)root.s=[c.scale,c.scale,c.scale];
+for(const c of CREW){const rm=roomOf(c.room),t=robotTree(c.c,c.style),root=addRoot(t.root);c.t=t;c.root=root;c.x=rm.cx+(c.id==='genfer'?-6:0);c.z=rm.fz+5;root.p=[c.x,rm.y+.15,c.z];root.r=[0,Math.PI,0];if(c.scale)root.s=[c.scale,c.scale,c.scale];
+ const acc=ownMesh(g=>{if(c.id==='frang'){g.add(RB(.7,.18,.7,.06),col(0x1d4ed8),[0,.62,.06]);g.add(BOX,col(0x1d4ed8),[0,.56,.42],[.6,.06,.34])}
+  if(c.id==='genfer'){g.add(RB(.5,.22,.36,.06),col(0xffffff),[0,.64,0]);g.add(BOX,col(0xd62828,1),[0,.66,.19],[.16,.05,.02]);g.add(BOX,col(0xd62828,1),[0,.66,.19],[.05,.16,.02])}
+  if(c.id==='jermole'){g.add(TOR,col(0x2b2f36),[0,.4,0],[.38,.38,.38],[0,0,Math.PI/2]);g.add(SPHL,col(0x2b2f36),[.38,.3,.12],[.08,.1,.08])}
+  if(c.id==='shauncie'){g.add(BOX,col(0xffd166),[0,.65,-.1],[.1,.12,.4])}},PANEL);kid(t.head,acc);
+ if(c.id==='frang')kid(t.armR,build(g=>{g.add(BOX,col(0xc0c7cf),[0,-1.25,.25],[.12,.12,.7]);g.add(TOR,col(0xc0c7cf),[0,-1.25,.62],[.14,.14,.14])}));
+ if(c.id==='shauncie')kid(t.armL,build(g=>{g.add(BOX,col(0x8a5a33),[0,-1.1,.3],[.05,.6,.45]);g.add(BOX,col(0xffffff),[.03,-1.08,.3],[.02,.5,.38])}));
+ if(c.id==='slipstream')kid(t.root,ownMesh(g=>{for(const s of [-1,1])g.add(BOX,col(0xd4a017),[s*.9,2.1,-.5],[1.4,.1,.6],[0,s*.4,s*.35])},PANEL));
+ if(c.id==='genfer')kid(t.armL,build(g=>g.add(BOX,col(0xff9ec7),[0,-1.15,.2],[.3,.2,.3])));
  solids.push({x:c.x,z:c.z,r:.9,top:rm.y+3,plane:false})}
 function stepCrew(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<320&&!SPACE.on;for(const c of CREW){c.root.vis=near;if(!near)continue;const t=c.t,d=dist2(P.x,P.z,c.x,c.z);
  const face=d<14?Math.atan2(P.x-c.x,P.z-c.z):Math.PI;c.root.r[1]=angLerp(c.root.r[1],face,Math.min(1,dt*4));
- const ph=time+c.x;t.armL.r[0]=Math.sin(ph*1.3)*.15;t.armR.r[0]=Math.sin(ph*1.1)*.15;t.legL.r[0]=t.legR.r[0]=0;t.head.r[0]=0;t.head.r[2]=0;
+ const ph=time+c.x;t.armL.r[0]=Math.sin(ph*1.3)*.15;t.armR.r[0]=Math.sin(ph*1.1)*.15;t.legL.r[0]=t.legR.r[0]=0;t.cannon.vis=false;t.head.r[0]=0;t.head.r[2]=0;
  if(c.id==='frang'&&(time%9)<1.6){t.head.r[0]=-.35;t.armR.r[0]=-2.4;t.armL.r[0]=-2.4}
  if(d<7&&c.talkT>0){t.armR.r[0]=-2.6;t.armR.r[2]=Math.sin(time*9)*.3}else t.armR.r[2]=0;c.talkT=(c.talkT||0)-dt;
  if(d<9&&!c.greeted){c.greeted=true;c.talkT=2}if(d>20)c.greeted=false}}
