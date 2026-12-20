@@ -1744,6 +1744,156 @@ const GLBV=(()=>{
 
 // Only request an animal when Bolt actually enters its mode. Keep the
 // original panel rig running for assembly, action timing and effect sockets.
+// Cosmetic layer only. The original boss rig still locates gameplay targets.
+const CougarGLB=(()=>{
+ let T,scene,boss,pack,lamps;
+ const pool=[],clock={value:9},requested=new Set();
+ function request(name){
+  if(!scene||!window.T3X?.SkeletonUtils||S.gfx==='low'||requested.has(name))return;
+  requested.add(name);
+  BoltGLB.load(name,g=>{
+   if(name==='cougar')pack=g;
+   else boss=make(g,true)
+  })
+ }
+ // Use bind coordinates for the reveal so the bands stay attached during motion.
+ function finish(mat,mega){
+  mat.customProgramCacheKey=()=>mega?'mega53':'pack53';
+  mat.onBeforeCompile=s=>{
+   s.uniforms.mergeTime=clock;
+   s.vertexShader='varying vec3 rest53;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nrest53=position;');
+   s.fragmentShader='varying vec3 rest53;uniform float mergeTime;\n'+s.fragmentShader.replace('#include <opaque_fragment>',(mega?`
+    float phase=mergeTime;
+    float band=rest53.y+.18*rest53.z;
+    if(phase<5. && band>(phase-3.5)*.72) discard;
+    float panel=5.12+.69*rest53.y+.35*(.6-rest53.z)+step(0.,rest53.x)*.13;
+    float lit=smoothstep(panel,panel+.09,phase);
+    float cyan=smoothstep(.06,.23,min(diffuseColor.b,diffuseColor.g)-diffuseColor.r);
+    float eye=step(.62,rest53.z)*step(.47,rest53.y);
+    float power=mix(lit,smoothstep(6.24,6.36,phase),eye);
+    outgoingLight=mix(vec3(.018,.048,.084),outgoingLight,lit);
+    outgoingLight=mix(outgoingLight,vec3(.04,1.55,2.6)*power,cyan);
+    outgoingLight+=vec3(.02,.88,1.6)*(1.-smoothstep(4.7,5.4,phase))*(.48+1.-abs(normal.z));
+   `:`
+    outgoingLight+=vec3(.05,1.27,2.2)*smoothstep(3.45,4.15,mergeTime)*(1.-step(5.,mergeTime));
+   `)+'\n#include <opaque_fragment>')
+  }
+ }
+ // Fly actual sections of the skinned shell onto a dark energy silhouette.
+ // The overlay shares the skeleton, skin weights and UVs with the final model.
+ function armor(mesh){
+  const g=mesh.geometry,p=g.attributes.position,groups=Array.from({length:8},()=>[]);
+  for(let i=0;i<g.index.count;i+=3){
+   const a=g.index.getX(i),b=g.index.getX(i+1),c=g.index.getX(i+2);
+   const x=p.getX(a),y=p.getY(a),z=p.getZ(a);
+   if(y<.12||z<-.29||z>.66||Math.abs(x)<.13&&y<.56)continue;
+   groups[(x>0?1:0)+(z<.18?2:0)+(y>.39?4:0)].push(a,b,c)
+  }
+  return groups.map((indices,i)=>{
+   const geo=new T.BufferGeometry();
+   for(const k in g.attributes)geo.setAttribute(k,g.attributes[k]);
+   geo.setIndex(indices);
+   const side=i%2?1:-1,fly={value:1},mat=new T.MeshStandardMaterial({color:0xffb639,metalness:.54,roughness:.29,emissive:0x7c3406,side:T.DoubleSide});
+   mat.onBeforeCompile=s=>{
+    s.uniforms.flight=fly;
+    s.vertexShader='uniform float flight;\n'+s.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
+     float a=flight*1.6;
+     transformed.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*transformed.xy+vec2(.55*flight,.24*abs(flight));`)
+   };
+   const plate=mesh.clone(false);plate.geometry=geo;plate.material=mat;plate.visible=false;mesh.parent.add(plate);
+   return t=>{const d=5.26+i*.123-t;plate.visible=d>0&&d<.29;fly.value=side*(d/.29)**2}
+  })
+ }
+ function make(g,mega){
+  const root=new T.Group(),model=window.T3X.SkeletonUtils.clone(g.scene),mix=new T.AnimationMixer(model),actions={},feet=[];
+  let skin;
+  model.traverse(n=>{
+   if(n.isSkinnedMesh){skin=n;n.frustumCulled=false;n.castShadow=mega;n.receiveShadow=true;finish(n.material,mega)}
+  });
+  for(const clip of g.animations)actions[clip.name]=mix.clipAction(clip);
+  const p=skin.geometry.attributes.position;
+  for(let i=0;i<p.count;i++)if(p.getY(i)<.034&&i%4===0)feet.push(i);
+  root.name=mega?'megacougar':'cougar';root.visible=false;root.add(model);scene.add(root);
+  return {root,model,mix,skin,feet,actions,panels:mega?armor(skin):[],pt:new T.Vector3(),offset:pool.length*.13}
+ }
+ function play(v,clip,dt,rate){
+  const a=v.actions['cat_'+clip];
+  if(a!==v.active){
+   a.reset().play();a.time=v.offset%a.getClip().duration;
+   if(v.active)a.crossFadeFrom(v.active,.16,false);
+   v.active=a
+  }
+  v.mix.update(dt*rate);v.root.visible=true
+ }
+ function ground(v){
+  // The exports have different bind poses and some clips dip below zero.
+  v.model.updateWorldMatrix(true,true);
+  let h=Infinity;
+  for(const i of v.feet)h=Math.min(h,v.skin.applyBoneTransform(i,v.pt.fromBufferAttribute(v.skin.geometry.attributes.position,i)).y);
+  if(isFinite(h))v.model.position.y=-h*v.model.scale.y
+ }
+ function cub(i,x,y,z,yaw,clip,dt,size){
+  const v=pool[i]??=make(pack,false);
+  play(v,clip,dt,1);v.root.position.set(x,y,z);v.root.rotation.y=yaw;v.root.scale.setScalar(size);
+  ground(v)
+ }
+ function giant(B,t,dt){
+  const v=boss,spd=B.st==='walk'?B.spdNow:0;
+  play(v,spd>12?'run':spd>.6?'walk':'idle',dt,spd ? .46 : .74);
+  const pulse=(u,d)=>Math.sin(Math.PI*clamp(u/d,0,1));
+  const roar=B.st==='intro'?pulse(t-6.2,1):B.st==='roar'?pulse(B.at,2.2):0;
+  const down=B.st==='down'?clamp(B.at/1.1,0,1):0;
+  v.root.position.set(B.x,B.y,B.z);v.root.rotation.y=B.yaw;v.root.scale.setScalar(B.K*B.sc);
+  v.model.scale.set(10,11.7*(1-.55*down-.19*clamp((6.7-t)*2,0,1)),9.6);v.model.position.z=-4.4;
+  const lift=B.st==='intro'?pulse(t-6.91,.46):B.st==='stomp'?pulse(B.at,.68):0;
+  for(const side of [-1,1]){
+   const arm=v.model.getObjectByName(side===1?'frontUprL':'frontUprR');
+   const reach=B.st==='swipe'&&B.side===side?pulse(B.at,1.1):B.st==='throw'&&side===1?pulse(B.at,1.2):0;
+   arm.rotateX(-1.1*reach-(side===1 ? .86 : 0)*lift)
+  }
+  v.model.getObjectByName('head').rotateX(-.42*roar);
+  ground(v);
+  for(const panel of v.panels)panel(t)
+ }
+ function stadium(t){
+  const active=t>2.5&&t<3.55;
+  if(active&&!lamps){
+   lamps=new T.Group();scene.add(lamps);
+   for(const u of [-1,1])for(const w of [-1,1]){
+    const face=new T.Mesh(new T.BoxGeometry(6.55,3.55,.08),new T.MeshBasicMaterial());
+    face.position.set(STAD[0]+43.44*u,CGT.gy+41,STAD[1]+57.44*w);face.rotation.y=Math.atan2(-u,-w);lamps.add(face)
+   }
+  }
+  if(lamps)lamps.visible=active;
+  if(active)lamps.children.forEach((m,i)=>m.material.color.setScalar(Math.sin(t*41+i*1.3)>0?4:.008))
+ }
+ function step(dt){
+  if(!scene)return;
+  const cut=CUT==='cougar',B=BOSS,t=clock.value=cut?CGT.t:9;
+  const mountain=state==='play'&&!B.on&&!CUBS.length&&nearY(),enabled=S.gfx!=='low'&&!SPACE.on;
+  for(const v of pool)v.root.visible=false;
+  if(boss)boss.root.visible=false;
+  stadium(enabled?t:9);
+  if(enabled&&(mountain||CUBS.length||cut))request('cougar');
+  if(enabled&&(B.on||cut))request('megacougar');
+  if(mountain&&enabled&&pack){
+   for(let i=0;i<5;i++){
+    const [x,z]=YF.pt((i-2)*5,Math.sin(time*.43+i)*4);
+    cub(i,x,H(x,z),z,Math.cos(time*.43+i)>0?3.3:.15,'walk',dt,4.3)
+   }
+  }
+  CUBS.forEach((c,i)=>{
+   c.n.vis=!(enabled&&pack);
+   if(!c.n.vis)cub(i,c.x,c.y,c.z,c.yaw,c.st==='stack'?'idle':'run',dt,4.3*(c.size??1))
+  });
+  if(B.on||cut&&CGT.merged){
+   B.m.root.vis=!(enabled&&boss);
+   if(!B.m.root.vis)giant(B,t,dt)
+  }
+ }
+ return {install:(three,world)=>{T=three;scene=world},step}
+})();
+
 const GLBA=(()=>{
  const cache=new Map(),G={shown:null};
  let T,scene;
@@ -3365,7 +3515,7 @@ function animate(dt){time+=dt;
  F.hull.vis=!P.sub;F.sub.vis=!!P.sub;foldParts(F,F.list);morphFX(F.list,P.mode,P.prev,t,t0,P.x,P.y,P.z,true);GLBR.step(dt,t);animFriends(dt);stepSpace(dt);if(P.mode===5)animAnimal(dt);
  if(P.mode===4&&P.sub){F.boat.p[1]=0;F.boat.r[0]=-clamp(P.vy/14,-.35,.35);F.boat.r[2]=P.steer*.12}
  else if(P.mode===4){const w=H(P.x,P.z)<-.6;F.boat.p[1]=w?Math.sin(time*2.2+P.x*.05)*.15:0;F.boat.r[0]=w?Math.sin(time*1.7)*.04-clamp(P.spd/40,0,.08):0;F.boat.r[2]=w?Math.sin(time*1.3)*.04+P.steer*.06:0}
- GLBV.step(dt,t);GLBA.step(t);
+ GLBV.step(dt,t);GLBA.step(t);CougarGLB.step(dt);
  const g2=act&&act.m.goal(act);arrow.vis=!!g2&&state!=='title';
  if(g2){arrow.p=[P.x,P.y+HGT()+2.6+Math.sin(time*3)*.25,P.z];const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);arrow.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.6,Math.atan2(dx,dz),0]}
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('show')}
@@ -4131,7 +4281,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
- BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);GLBA.install(TH,scene);
+ BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);GLBA.install(TH,scene);CougarGLB.install(TH,scene);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
