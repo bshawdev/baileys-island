@@ -1561,6 +1561,28 @@ const GLBR=(()=>{
    const k=Math.min(1,armK*1.2);cannon.scale.setScalar(.6+.4*k)}};
  G.dbg=()=>({names:Object.keys(bones).join(','),sh:bones.RightArm&&bones.RightArm.getWorldPosition(new TH.Vector3()).toArray(),hd:bones.RightHand&&bones.RightHand.getWorldPosition(new TH.Vector3()).toArray(),tip:l2w(-.84,2.08,2.1),P:[P.x,P.y,P.z],ry:root&&root.rotation.y,vis:root&&root.visible,shown:G.shown,arm:armK,cv:cannon&&cannon.visible,cp:cannon&&cannon.position.toArray()});
  return G})();
+// ===== Missionaries as Meshy models (v51) =====
+// assets/models/missionary1.glb and missionary2.glb (helmet), made in Meshy from ChatGPT's
+// townspeople sheet and rigged with Walking, Idle and Wave moves. Only one pair is ever out,
+// so two models are enough. Three.js renderer only; otherwise the old blocky pair shows.
+const MISSG=(()=>{
+ const G={ready:0,inst:false};let TH=null,scene=null;const M=[];
+ const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+ G.install=(T,sc)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;scene=sc;G.inst=true;const L=new X.GLTFLoader();
+  ['missionary1','missionary2'].forEach((k,i)=>{const ok=g=>{try{M[i]=mk(g)}catch(e){console.warn(k,e)}G.ready=M.filter(Boolean).length},bad=e=>console.warn(k,e);
+   const emb=window.GLB_B64&&window.GLB_B64[k];if(emb){L.parse(b64(emb),'',ok,bad);try{delete window.GLB_B64[k]}catch(e){}}else L.load('assets/models/'+k+'.glb',ok,undefined,bad)})};
+ function mk(g){const root=new TH.Group(),m=g.scene,box=new TH.Box3().setFromObject(m),h=(box.max.y-box.min.y)||1.9,s=1.86/h;
+  m.scale.setScalar(s);m.position.y=-box.min.y*s;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
+  root.add(m);root.visible=false;scene.add(root);const mixer=new TH.AnimationMixer(m),acts={};
+  for(const c of g.animations){const n=c.name,k=/wave/i.test(n)?'wave':/idle/i.test(n)?'idle':/walk/i.test(n)?'walk':/run/i.test(n)?'run':n;if(!acts[k])acts[k]=mixer.clipAction(c)}
+  return{root,mixer,acts,cur:null}}
+ function play(p,k,f){const a=p.acts[k];if(!a||p.cur===a)return;a.reset();a.play();if(p.cur)a.crossFadeFrom(p.cur,f,false);p.cur=a}
+ G.hide=()=>{for(const p of M)if(p)p.root.visible=false};
+ // put person j (0 or 1) of the pair that is out; returns false if that model isn't loaded
+ G.put=(j,x,y,z,yaw,wave,spd,dt)=>{const p=M[j];if(!p||S.gfx==='low')return false;p.root.visible=true;p.root.position.set(x,y,z);p.root.rotation.set(0,yaw,0);
+  if(wave)play(p,'wave',.2);else if(spd>.1){play(p,'walk',.3);if(p.acts.walk)p.acts.walk.timeScale=Math.min(1.5,Math.max(.7,spd/1.3))}else play(p,'idle',.3);
+  p.mixer.update(dt);return true};
+ return G})();
 const BFX=(()=>{
  const F={inst:false};
  let TH=null,atlas=null,A=null,N=null,light=null;const RINGS=[],LT={k:0,t:9};
@@ -3782,7 +3804,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
- BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);
+ BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);MISSG.install(TH,scene);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
@@ -5549,8 +5571,8 @@ function missSched(dt){MSCH.t-=dt;if(MSCH.t>0)return;const seen=m=>m&&!SPACE.on&
 function missShield(){if(state!=='play')return;SHLD.hits=5;SHLD.t=600;SHLD.cd=90;if(SHX.inst)SHX.give();
  tone(523,1046,.5,'sine',.05);tone(659,1318,.5,'sine',.04,.12);tone(784,1568,.6,'sine',.035,.24);
  toast('🛡️ The missionaries gave you a shield! It blocks the next 5 hits.',4.5)}
-function stepMissionaries(dt){missSched(dt);SHLD.cd-=dt;if(SHLD.t>0){SHLD.t-=dt;if(SHLD.t<=0)SHLD.hits=0}
- for(const m of MISS){const vis=MISS.indexOf(m)===MSCH.on&&!SPACE.on&&dist2(m.cx,m.cz,eye[0],eye[2])<280;m.people.forEach(p=>p.root.vis=vis);m.bikes.forEach(b=>b.vis=vis);if(!vis)continue;
+function stepMissionaries(dt){missSched(dt);if(MISSG.inst)MISSG.hide();SHLD.cd-=dt;if(SHLD.t>0){SHLD.t-=dt;if(SHLD.t<=0)SHLD.hits=0}
+ for(const m of MISS){if(MISSG.ready>1&&m.k==='ride'){m.k='bike';m.spd=1.3;m.people.forEach(p=>{p.helmet.vis=false;p.book.vis=true})}const vis=MISS.indexOf(m)===MSCH.on&&!SPACE.on&&dist2(m.cx,m.cz,eye[0],eye[2])<280;m.people.forEach(p=>p.root.vis=vis);m.bikes.forEach(b=>b.vis=vis);if(!vis)continue;
  m.cool-=dt;const c0=pedPos(m);const dP=dist2(P.x,P.z,c0[0],c0[1]);
  if(dP<16&&P.y<WALK+10&&m.cool<=0&&state==='play'){if(m.wave<=0){tone(660,880,.12,'triangle',.06);tone(880,660,.14,'triangle',.05,.15);if(SHLD.cd<=0)m.give=.55}m.wave=Math.max(m.wave,.6)}
  if(m.give>0){m.give-=dt;if(m.give<=0)missShield()}
@@ -5564,7 +5586,8 @@ function stepMissionaries(dt){missSched(dt);SHLD.cd-=dt;if(SHLD.t>0){SHLD.t-=dt;
    p.legL.r[0]=wv?0:-.9+Math.sin(m.walk*2)*.5;p.legR.r[0]=wv?.2:-.9-Math.sin(m.walk*2)*.5;p.armL.r[0]=-1.1;p.armR.r[0]=wv?-2.7:-1.1}
   else{p.root.p=[bx,WALK,bz];p.legL.r[0]=sw;p.legR.r[0]=-sw;p.armL.r[0]=-.9;p.armR.r[0]=wv?-2.7:(m.k==='bike'?-.7:sw*.8);
    if(m.k==='bike'){const b=m.bikes[j],c=Math.cos(yaw),s=Math.sin(yaw);b.p=[bx-c*.6,WALK,bz+s*.6];b.r=[0,yaw,0]}}
-  p.armR.r[2]=wv?Math.sin(time*9+j)*.35:0})}}
+  p.armR.r[2]=wv?Math.sin(time*9+j)*.35:0;
+  if(MISSG.ready&&MISSG.put(j,p.root.p[0],WALK,p.root.p[2],p.root.r[1],wv,m.wave>0?0:m.spd,dt))p.root.vis=false})}}
 
 // ---------------- robot animal transformations ----------------
 const ANIM={
@@ -6593,7 +6616,7 @@ function stepKO(dt){KO.t+=dt;const t=KO.t;
 
 // ---------- the Galaxy Beam: held fire, everything in front is gone, the game keeps going ----------
 const GALC=[[.16,.34,1],[.3,.55,1],[.55,.32,1],[.8,.88,1],[1,1,1],[.95,.55,1],[.1,.2,.7]];
-const GALM1=build(g=>g.add(CYL20,col(0xf4fbff,1),Z3,[1,1,1],[Math.PI/2,0,0])),GALM2=build(g=>g.add(CYL20,col(0x2b62ff,1),Z3,[1,1,1],[Math.PI/2,0,0])),GALM3=build(g=>g.add(CYL20,col(0x8a4dff,1),Z3,[1,1,1],[Math.PI/2,0,0])),GALF=build(g=>g.add(cylP(1,.12,20),col(0x3f74ff,1),Z3,[1,1,1],[Math.PI/2,0,0]));
+const GALM1=build(g=>g.add(CYL20,col(0xd8c6ff,1),Z3,[1,1,1],[Math.PI/2,0,0])),GALM2=build(g=>g.add(CYL20,col(0x2b62ff,1),Z3,[1,1,1],[Math.PI/2,0,0])),GALM3=build(g=>g.add(CYL20,col(0x8a4dff,1),Z3,[1,1,1],[Math.PI/2,0,0])),GALF=build(g=>g.add(cylP(1,.12,20),col(0x3f74ff,1),Z3,[1,1,1],[Math.PI/2,0,0]));
 const GAL={on:false,t:0,n:null,b:null,c:null,f:null,flushT:0,passT:0,lx:1e9,lz:1e9,lyaw:1e9,dirty:false};let galA=null;
 function galSnd(on){if(!AC)return;try{if(on&&!galA){const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();
   o1.type='sawtooth';o1.frequency.value=58;o2.type='triangle';o2.frequency.value=232;f.type='lowpass';f.frequency.value=900;l.frequency.value=7;lg.gain.value=420;l.connect(lg);lg.connect(f.frequency);
@@ -6607,7 +6630,7 @@ function galCarve(x,z,R,yb){let ch=false;for(const t of terrains){const pa=t.pa;
   const tg=Math.min(g0-2.5,yb-6),f=1-sstep(R*.5,R,d),v=g0+(tg-g0)*f;if(v<pa.g[k]-.05){if(!pa.g0)pa.g0=pa.g.slice();pa.g[k]=v;digMark(pa,k);t.dirty=true;ch=true}}}return ch}
 function stepGalaxy(dt){const want=state==='play'&&P.mode===0&&P.cannon&&S.cannon==='galaxy'&&inp.a1&&P.cannonT>.35&&!SPACE.on&&!KO.on;
  if(want&&!GAL.on)galStart();else if(!want&&GAL.on)galStop();if(!GAL.on)return;
- GAL.t+=dt;const tip=l2w(-.84,2.08,2.1),f=fwd(0),Lb=2900,yb=tip[1],gr=Math.min(1,GAL.t/.3),w=(5+.6*Math.sin(time*41))*gr;
+ GAL.t+=dt;const tip=l2w(-.84,2.08,2.1),f=fwd(0),Lb=2900,yb=tip[1],gr=Math.min(1,GAL.t/.3),w=(2.3+.35*Math.sin(time*41))*gr;
  const R0=[0,P.yaw,0],FL=34,mid=(a,L)=>[tip[0]+f[0]*(a+L/2),yb,tip[2]+f[2]*(a+L/2)];GAL.n.p=mid(0,Lb);GAL.n.r=R0;GAL.n.s=[w,w,Lb];
  const pb=(10+1.2*Math.sin(time*23))*gr,po=(16+2*Math.sin(time*9))*gr;GAL.b.p=mid(FL,Lb-FL);GAL.b.r=R0;GAL.b.s=[pb,pb,Lb-FL];GAL.c.p=mid(FL,Lb-FL);GAL.c.r=R0;GAL.c.s=[po,po*(1+.08*Math.cos(time*7)),Lb-FL];GAL.c.alpha=.17+.07*Math.sin(time*13);
  GAL.f.p=mid(0,FL);GAL.f.r=R0;GAL.f.s=[po*.8,po*.8,FL];
@@ -7470,5 +7493,5 @@ if(/[?&]studio/.test(location.search)){(()=>{
   const w=(new URLSearchParams(location.search).get('studio')||'');show(FR[w]?w:'z_lion');ST.ready=true},1200);
 })()}
 
-window.__bi={GLBR,SHLD,MSCH,SHX,missShield,missShow:i=>{MSCH.on=i;MSCH.t=999},MISS,rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
+window.__bi={MISSG,GLBR,SHLD,MSCH,SHX,missShield,missShow:i=>{MSCH.on=i;MSCH.t=999},MISS,rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
 })();
