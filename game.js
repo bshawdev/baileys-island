@@ -5531,19 +5531,282 @@ const CREW=[
   jokes:['Why did the robot go on vacation? It needed to recharge! ...I’ll be here all week.','What’s a robot’s favorite snack? Micro-chips!','Why was the plane sent to its room? Bad altitude!','Knock knock. Who’s there? Gear. Gear who? Gear we go, next mission!','Why did the helicopter do so well in school? It always had the right propeller answer!','What do you call a robot that takes the long way? R2-Detour! Ha!','Why don’t robots ever get scared? They have nerves of steel!','How does a boat say hello? It just waves!']},
  {id:'slipstream',name:'Slipstream',role:'CEO and Owner',room:'office',style:'m',scale:1.12,c:{main:0x1e2a4a,second:0xd4a017,trim:0xc0c7cf,eyes:0x67f0ff},
   lines:['Welcome to B.A.S Robotics, Bolt. Everyone here matters to me. My door is always open.','My job is simple: help everyone, and bring every one of you home safe. Whatever it takes.','Coins can be replaced. Robots can’t. Never take a risk you don’t need to.','I’d give up my own wings before I let anyone on this team get hurt.','Check in with Genfer after a tough mission. That’s an order. A kind one.']}];
-for(const c of CREW){const rm=roomOf(c.room),t=robotTree(c.c,c.style),root=addRoot(t.root);c.t=t;c.root=root;c.x=rm.cx+(c.id==='genfer'?-6:0);c.z=rm.fz+5;root.p=[c.x,rm.y+.15,c.z];root.r=[0,Math.PI,0];if(c.scale)root.s=[c.scale,c.scale,c.scale];
- const acc=ownMesh(g=>{if(c.id==='frang'){g.add(RB(.7,.18,.7,.06),col(0x1d4ed8),[0,.62,.06]);g.add(BOX,col(0x1d4ed8),[0,.56,.42],[.6,.06,.34])}
-  if(c.id==='genfer'){g.add(RB(.5,.22,.36,.06),col(0xffffff),[0,.64,0]);g.add(BOX,col(0xd62828,1),[0,.66,.19],[.16,.05,.02]);g.add(BOX,col(0xd62828,1),[0,.66,.19],[.05,.16,.02])}
-  if(c.id==='jermole'){g.add(TOR,col(0x2b2f36),[0,.4,0],[.38,.38,.38],[0,0,Math.PI/2]);g.add(SPHL,col(0x2b2f36),[.38,.3,.12],[.08,.1,.08])}
-  if(c.id==='shauncie'){g.add(BOX,col(0xffd166),[0,.65,-.1],[.1,.12,.4])}},PANEL);kid(t.head,acc);
- if(c.id==='frang')kid(t.armR,build(g=>{g.add(BOX,col(0xc0c7cf),[0,-1.25,.25],[.12,.12,.7]);g.add(TOR,col(0xc0c7cf),[0,-1.25,.62],[.14,.14,.14])}));
- if(c.id==='shauncie')kid(t.armL,build(g=>{g.add(BOX,col(0x8a5a33),[0,-1.1,.3],[.05,.6,.45]);g.add(BOX,col(0xffffff),[.03,-1.08,.3],[.02,.5,.38])}));
- if(c.id==='slipstream')kid(t.root,ownMesh(g=>{for(const s of [-1,1])g.add(BOX,col(0xd4a017),[s*.9,2.1,-.5],[1.4,.1,.6],[0,s*.4,s*.35])},PANEL));
- if(c.id==='genfer')kid(t.armL,build(g=>g.add(BOX,col(0xff9ec7),[0,-1.15,.2],[.3,.2,.3])));
- solids.push({x:c.x,z:c.z,r:.9,top:rm.y+3,plane:false})}
-function stepCrew(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<320&&!SPACE.on;for(const c of CREW){c.root.vis=near;if(!near)continue;const t=c.t,d=dist2(P.x,P.z,c.x,c.z);
+// HQ figures. Sculpt in one coordinate system, then move each merged mesh
+// into its joint frame. Positive X is the character's left.
+function crewRobot(id){
+ const mech=id==='frang',mgr=id==='shauncie',chef=id==='genfer',boss=id==='slipstream',mission=id==='jermole';
+ const [height,shell,accent,hip,shoulder,sy,hy,hw]={
+  frang:[3.25,0xff790c,0x596078,.37,.69,1.89,2.37,.92],
+  shauncie:[3.4,0x9850e7,0xd9b4ff,.138,.34,2.28,2.89,.75],
+  genfer:[3.3,0xff4e99,0xffedf6,.39,.55,2.17,2.7,.83],
+  jermole:[3.4,0x299644,0xffc313,.38,.595,2.21,2.84,.91],
+  slipstream:[3.8,0x20316c,0xffbf4d,.245,.46,2.83,3.4,.8]
+ }[id];
+ const black=0x0c1023,metal=0x33374e,silver=0xb3b9cd,white=0xfff3fb,led=0x22faff,
+  pink=0xff4694,gold=0xffc252,leather=0x8a5035;
+ const root=node(),t={root},sides=[-1,1],fine=sphP(24,14);
+ let g,peak=0;
+ function joint(name,p,draw){
+  g=new GB();draw();
+  for(let i=0;i<g.a.length;i+=FL){
+   peak=Math.max(peak,g.a[i+1]);
+   for(let k=0;k<3;k++)g.a[i+k]-=p[k]
+  }
+  const part=kid(root,meshOf(g),p);part.zoo=true;t[name]=part
+ }
+ const paint=c=>col(c,c===led?1:c===black?0:c===metal?.018:.082);
+ const orb=(c,x,y,z,w,h=w,d=w,r=0)=>g.add(w>.23?fine:w<.135?SPHM:SPH,paint(c),[x,y,z],[w,h,d],[0,0,r]);
+ const pad=(c,x,y,z,w,h,d,r=0,e=3.2)=>g.add(zarm(w,h,d,{e,m:w>.45?14:w<.26?6:8,n:w>.45?28:w<.26?12:16}),paint(c),[x,y,z],O3,[0,0,r]);
+ const wire=(c,points,r,sub=3)=>ztube(g,paint(c),points,typeof r==='number'?points.map(()=>r):r,{seg:typeof r==='number'&&r<.06?7:10,sub});
+ const bar=(c,a,b,r)=>wire(c,[a,b],r,1);
+ // Vertical loft rings are [height, half-width, half-depth, x, z].
+ const shellPart=(c,rows)=>g.add(loftP(rows.map(([y,w,d,x=0,z=0])=>[y,x,-z,w,d,2.65]),26),paint(c),Z3,O3,[-Math.PI/2,0,0]);
+ const disc=(c,x,y,z,r,h,side=false)=>g.add(CYL20,paint(c),[x,y,z],[r,h,r],side?[0,0,Math.PI/2]:[Math.PI/2,0,0]);
+
+ const cross=(x,y,z)=>{pad(led,x,y,z,.177,.059,.04);pad(led,x,y,z,.059,.177,.04)};
+ function face(){
+  const h=hw*.76;
+  pad(white,0,hy,0,hw,h,.69,0,2.55);
+  orb(shell,0,hy+h*.17,-.043,hw*.515,h*.52,.371);
+  pad(metal,0,hy+.006,.209,hw*.934,h*.734,.392,0,2.6);
+  pad(black,0,hy+.008,.233,hw*.898,h*.68,.395,0,2.66);
+  for(const s of sides){
+   const x=hw*.49*s;
+   disc(black,x,hy,0,.185,.133,true);disc(mission?accent:silver,x+s*.047,hy,0,.162,.12,true);
+   disc(shell,x+s*.112,hy,0,.131,.05,true);disc(led,x+s*.14,hy,0,.103,.022,true);
+   const u=s*hw*.197;
+   if(mgr||chef){
+    orb(led,u,hy+.044,.425,.067,.079,.022);
+    if(mgr)for(const dy of [0,.036])bar(led,[u+s*.04,hy+.06+dy,.422],[u+s*.093,hy+.079+dy,.415],.009)
+   }else{
+    const bend=mech?-.042:mission?.062:.027;
+    wire(led,[[u-.078,hy+.056,.414],[u,hy+.056+bend,.433],[u+.078,hy+.056,.414]],mission?.024:.018)
+   }
+  }
+  if(mission)wire(led,[[-.122,hy-.023,.427],[0,hy-.107,.439],[.122,hy-.023,.427]],[.012,.049,.012],6);
+  else wire(led,[[-.076,hy-.06,.431],[0,hy-(boss?.083:.103),.433],[.076,hy-.06,.431]],.014)
+ }
+ joint('head',[0,hy-.275,0],()=>{
+  face();
+  if(mech){
+   pad(black,0,2.635,.146,.93,.095,.5);
+   for(const s of sides){
+    const x=.212*s;
+    pad(metal,x,2.767,.21,.392,.237,.31,-s*.23);
+    pad(silver,x,2.77,.34,.372,.204,.12,-s*.23);
+    pad(black,x,2.779,.393,.317,.147,.082,-s*.23);
+    pad(led,x,2.754,.433,.233,.051,.022,-s*.23)
+   }
+  }else if(mgr){
+   for(let i=0;i<5;i++){
+    const z=-.21+i*.052,x=-.89+i*.074,y=3.29-i*.158;
+    wire(i%2?shell:0x58239a,[[.02,3.18,z],[-.14,3.42-i*.089,z],[-.55,3.52-i*.13,z],[x-.04,y+.17,z],[x,y,z+.09]],.047,6);
+    orb(silver,x,y,z+.09,.078);orb(led,x+.017,y-.045,z+.123,.064)
+   }
+   pad(led,0,3.151,.283,.112,.126,.051)
+  }else if(chef){
+   shellPart(white,[[2.94,.33,.31],[3.15,.38,.335],[3.27,.36,.31]]);
+   for(const s of [-2,-1,0,1,2])orb(white,s*.16,3.382-.04*Math.abs(s),.05-.051*Math.abs(s),.203,.201,.246);
+   pad(shell,0,3.005,.16,.745,.117,.42);disc(pink,0,3.17,.339,.143,.07);cross(0,3.17,.389)
+  }else if(mission){
+   orb(shell,0,3.073,.018,.444,.348,.415);
+   wire(accent,[[-.35,3.21,.25],[0,3.419,.23],[.35,3.21,.25]],.047,7);
+   orb(accent,0,3.106,.338,.422,.064,.315);
+   pad(led,0,3.217,.387,.19,.066,.035);
+   wire(metal,[[.534,2.82,0],[.51,2.714,.277],[.309,2.629,.425]],.026);
+   pad(black,.269,2.63,.45,.16,.091,.092)
+  }else{
+   orb(shell,0,3.65,-.069,.414,.354,.425);
+   for(const s of sides){
+    wire(gold,[[s*.288,3.483,.22],[s*.513,3.528,.09],[s*.681,3.727,-.03]],[.113,.085,.004],6);
+    wire(gold,[[0,3.521,.415],[s*.176,3.611,.355],[s*.404,3.58,.214]],.023);
+    disc(gold,s*.48,3.4,0,.143,.046,true);disc(led,s*.508,3.4,0,.107,.014,true)
+   }
+   shellPart(gold,[[3.49,.014,.02,0,.423],[3.75,.106,.061,0,.37],[3.976,.143,.115,0,.226],[4.026,.085,.12,0,.117]]);
+   pad(led,0,3.851,.397,.127,.226,.042)
+  }
+ });
+ function belt(){
+  pad(black,0,1.25,0,1.21,.252,.819);
+  pad(silver,0,1.25,.42,.324,.225,.087);pad(metal,0,1.25,.472,.186,.12,.045);
+  for(const s of sides){
+   const x=s*.425;
+   pad(leather,x,1.138,.39,.36,.306,.212);
+   pad(0xb67447,x,1.213,.485,.345,.118,.054);
+   orb(gold,x,1.196,.529,.034);
+   for(let j=-1;j<2;j++)bar([gold,metal,0xe43a38][j+1],[x+j*.069,1.218,.397],[x+j*.092,1.411-.047*j,.415],.036)
+  }
+  pad(led,.43,1.087,.499,.127,.04,.02)
+ }
+ function apron(){
+  shellPart(shell,[[.946,.566,.37],[1.04,.759,.433],[1.48,.7,.39],[1.837,.502,.31],[2.014,.447,.27]]);
+  shellPart(white,[[1.006,.424,.049,0,.39],[1.061,.501,.079,0,.39],[1.761,.366,.077,0,.322],[1.94,.32,.062,0,.291]]);
+  pad(pink,0,1.855,.366,.938,.117,.102);
+  for(const s of sides){
+   const x=s*.154;
+   orb(gold,s*.38,1.85,.439,.048);
+   pad(white,x,1.257,.483,.286,.319,.072);
+   bar(metal,[x,1.398,.492],[x,1.604,.483],.023)
+  }
+  for(const w of [.049,.1])for(const s of sides)wire(metal,[[-.154,1.432,.5],[-.154+s*w,1.618,.5],[-.154,1.719,.5]],.009);
+  pad(pink,.154,1.621,.491,.189,.207,.058);
+  for(const x of [.104,.154,.204])pad(white,x,1.646,.524,.019,.124,.013)
+ }
+ function missionMap(){
+  pad(accent,0,1.987,.308,.873,.622,.24);
+  pad(iceBlue,0,1.987,.439,.731,.46,.059);
+  for(const s of sides)orb(0x4dbe56,s*.123,1.987,.473,.178,.135,.021,s*.35);
+  wire(white,[[-.215,1.877,.512],[-.021,2.01,.512],[.131,1.99,.512],[.207,2.109,.512]],.013);
+  disc(pink,.209,2.089,.51,.082,.046);disc(white,.209,2.089,.541,.036,.017);
+  disc(led,-.228,1.877,.515,.049,.018)
+ }
+ const iceBlue=0x128fd1;
+ joint('body',[0,0,0],()=>{
+  const w=mech?.58:chef?.505:mgr?.268:boss?.384:.483;
+  pad(black,0,hy-.359,0,.346,.291,.366);
+  pad(metal,0,sy-.524,0,w*1.69,.74,.56);
+  shellPart(chef?white:shell,[[sy-.417,w*.74,.275],[sy-.271,w,.36],[sy-.037,w*1.07,.376],[sy+.127,w*.8,.264],[sy+.167,w*.46,.212]]);
+  if(mech){
+   pad(black,0,1.788,.382,.36,.144,.073);pad(led,0,1.788,.426,.291,.095,.042);
+   for(const s of sides)pad(silver,s*.323,1.56,.324,.197,.17,.144,-s*.7);
+   belt()
+  }else if(mgr){
+   for(const s of sides)orb(led,s*.047,2.291,.38,.065,.094,.021,-s*.63);
+   orb(led,0,2.229,.385,.054,.054,.019)
+  }else if(chef){
+   apron();disc(0x485873,0,2.154,.38,.145,.036);cross(0,2.154,.411)
+  }else if(mission){
+   missionMap();
+   for(const s of sides)pad(accent,s*.337,1.563,.264,.25,.166,.153,-s*.258);
+   pad(metal,.592,1.454,0,.183,.48,.36,.18);pad(accent,.644,1.458,.18,.135,.325,.071,.18)
+  }else{
+   shellPart(shell,[[2.075,.236,.246],[2.413,.232,.254],[2.68,.376,.314]]);
+   for(const s of sides){
+    const line=[[s*.191,2.323,-.087],[s*.437,1.859,-.107],[s*.635,1.014,-.188],[s*.489,.712,-.326]];
+    wire(shell,line,[[.157,.21],[.243,.253],[.116,.206],[.026,.031]],6);
+    wire(gold,line.map(([x,y,z],i)=>[x+s*[.12,.209,.114,0][i],y,z+.09]),.036,6);
+    wire(gold,[[0,2.201,.261],[s*.056,2.505,.346],[s*.184,2.781,.375],[s*.314,2.909,.241]],.036);
+    bar(gold,[0,2.137,.277],[s*.24,2.291,.222],.032)
+   }
+   pad(gold,0,2.862,.381,.241,.241,.057,Math.PI/4);
+   pad(led,0,2.862,.419,.136,.136,.036,Math.PI/4)
+  }
+ });
+ function tablet(){
+  pad(0x1fabc7,.29,2.024,.681,.592,.47,.043,-.036);
+  for(const y of [1.8,2.246])bar(led,[.016,y,.71],[.562,y,.71],.013);
+  for(let j=0;j<3;j++){
+   const u=.133+j*.15;
+   disc(led,u,2.106,.711,.047,.016);pad(led,u,2.021,.711,.132,.06,.022);
+   bar(led,[u-.047,1.93,.712],[u+.043,1.93,.712],.008)
+  }
+ }
+ for(const s of sides){
+  const side=s>0?'L':'R',x=s*hip;
+  joint('leg'+side,[x,sy-.56,0],()=>{
+   const w=mech?.302:mgr?.165:chef?.327:mission?.331:.237;
+   const knee=mech?.824:mgr?1.099:boss?1.162:.938;
+   const foot=x+s*(mgr?.038:.036);
+   bar(black,[x,knee-.19,0],[x,sy-.531,0],w*.64);
+   wire(mech?metal:chef?black:shell,[[x,knee+.107,0],[x,sy-.598,0]],[w*.69,w*.91]);
+   orb(black,x,knee,.045,w*.797,w*.806,w*.8);
+   pad(mech?silver:white,x,knee,w*.835+.032,w*1.065,.253,.157);
+   shellPart(chef?white:shell,[[.187,w*.86,w*.96,foot],[.313,w*1.06,w*1.12,foot],[knee-.236,w*.85,w*.91,x],[knee-.113,w*.61,w*.701,x]]);
+   if(mission)pad(accent,x,.494,.295,.257,.307,.092);
+   if(boss)bar(led,[x,.511,.287],[x,.979,.188],.027);
+   else pad(led,foot,.475,w*.973,w*.5,.237,.067);
+   const boot=mech?metal:chef||mission?white:shell;
+   shellPart(boot,[[.04,w,.487,foot,.14],[.146,w,.46,foot,.13],[.235,w*.937,.395,foot,.114],[.372,w*.709,.239,x,.012]]);
+   shellPart(boss?gold:mech?black:shell,[[0,w*1.016,.497,foot,.14],[.108,w*1.018,.497,foot,.14],[.145,w,.473,foot,.14]]);
+   if(boss)wire(gold,[[x-.23,.241,.169],[x,.485,.328],[x+.23,.241,.169]],.044);
+   if(mgr||mission)disc(led,x+s*w*.963,.534,.015,w*.55,.069,true)
+  });
+  joint('arm'+side,[s*shoulder,sy,0],()=>{
+   const x=s*shoulder,w=mech?.263:mgr?.137:chef?.203:boss?.172:.219;
+   const elbow=[x+s*(mgr?.116:.147),sy-(boss?.426:.365),.044];
+   const thumb=mission&&s===1;
+   const hand=mech?[s*.821,.942,.244]:mgr?[s<0?.022:.537,1.914,.647]:
+    chef?[s*.77,1.891,.541]:boss?[s*.069,1.982,.548]:thumb?[.782,2.333,.552]:[-.599,1.449,.389];
+   const mix=t=>elbow.map((a,i)=>a+(hand[i]-a)*t);
+   bar(metal,[x,sy,0],elbow,w*.737);
+   orb(silver,x+s*.087,sy-.192,0,w*.789,w*.107+.065,w*.801);
+   orb(black,...elbow,w*.856);
+   orb(boss?gold:metal,x,sy,0,w*1.09,w*1.02,w*1.08);
+   orb(mission?accent:shell,x,sy+.061,.047,w*1.125,w*.966,w*1.146,-s*.45);
+   if(boss)wire(gold,[[x-s*.191,sy-.058,.155],[x,sy+.107,.195],[x+s*.207,sy+.136,0]],.035);
+   bar(metal,elbow,hand,w*.58);
+   wire(shell,[mix(.18),mix(.46),mix(.687)],[w*.86,w*1.046,w*.829]);
+   bar(boss?gold:mission?accent:mech?metal:silver,mix(.645),mix(.718),w*.859);
+   const [u,v,z]=hand;
+   if(mech&&s<0){
+    bar(silver,[u,v+.29,z],[u,v+.067,z],.086);
+    const arc=Array.from({length:11},(_,i)=>[u+.175*Math.cos(-.7+i*.451),v-.131+.183*Math.sin(-.7+i*.451),z+.117]);
+    wire(silver,arc,.081,2);return
+   }
+   const glove=boss?white:metal;
+   pad(glove,u,v,z,w*1.35,w*1.561,w*1.216);
+   for(let k=-1;k<=1;k++)pad(glove,u,v+k*w*.413,z+w*.514,w*1.303,w*.393,w*.61,-.07*s);
+   if(thumb)bar(metal,[u-.04,v+.132,z],[u-.066,v+.303,z],.064);
+   else orb(glove,u-s*w*.614,v+.056,z+.076,w*.349,w*.51,w*.432,-s*.4);
+   if(mgr&&s>0)tablet();
+   if(chef){
+    const a=u+s*.059;
+    bar(silver,[u-s*.019,v-.199,z+.035],[a,v+.38,z+.024],.041);
+    if(s<0){
+     orb(silver,a-.041,v+.521,z+.043,.18,.178,.151);
+     orb(metal,a-.041,v+.484,z+.117,.147,.126,.101)
+    }else{
+     pad(white,a,v+.409,z,.442,.266,.294);
+     pad(pink,a,v+.409,z+.128,.299,.214,.123);
+     disc(black,a,v+.409,z+.199,.1,.042);disc(led,a,v+.409,z+.227,.068,.031)
+    }
+   }
+  })
+ }
+ const scale=height/peak;
+ root.s=[scale,scale,scale];
+ return t
+}
+for(const c of CREW){
+ const rm=roomOf(c.room),t=crewRobot(c.id),root=addRoot(t.root);
+ c.t=t;c.root=root;c.x=rm.cx+(c.id==='genfer'?-6:0);c.z=rm.fz+5;
+ root.p=[c.x,rm.y+.15,c.z];root.r=[0,Math.PI,0];
+ solids.push({x:c.x,z:c.z,r:.9,top:rm.y+3,plane:false})
+}
+
+// Register before the first people55 batch is built. These actors are purely
+// decorative and never enter the pedestrian, collision or conversation lists.
+const baseStaff=[
+ ['garage','frang',5,9],['friends','shauncie',-9,-4],
+ ['kitchen','genfer',5,10],['hospital','genfer',-8,-2],
+ ['missions','jermole',6,10],['office','slipstream',-9,-5]
+].map(([room,look,left,right],i)=>{
+ const rm=roomOf(room),t=people55.create(look);
+ addRoot(t.root);t.root.s=[1.03,1.03,1.03];t.root.vis=false;
+ return {rm,t,left,right,phase:i*2.17}
+});
+function stepBaseStaff(dt,near){
+ for(const a of baseStaff){
+  const {rm,t,left,right}=a;
+  t.root.vis=near&&dist2(P.x,P.z,rm.cx,rm.cz)<85;
+  if(!t.root.vis)continue;
+  // Walk between workstations and turn to the counter during each pause.
+  const travel=(right-left)/1.13,half=travel+2.8;
+  a.phase=(a.phase+dt)%(half*2);
+  const dir=a.phase<half?1:-1,u=a.phase%half,k=Math.min(1,u/travel);
+  const stride=Math.min(1,u*4,Math.max(0,(travel-u)*4));
+  t.root.p=[rm.cx+lerp(left,right,dir>0?k:1-k),rm.y+.2,rm.fz+10+.62*Math.sin(k*Math.PI)];
+  const yaw=u<travel?Math.atan2(dir,.36*Math.cos(k*Math.PI)):.08*Math.sin(time);
+  t.root.r[1]=angLerp(t.root.r[1],yaw,Math.min(1,dt*6));
+  const sw=stride*Math.sin(u*5.9)*.46;
+  t.legL.r[0]=sw;t.legR.r[0]=-sw;t.armL.r[0]=-sw*.8;
+  t.armR.r[0]=sw*.8-(1-stride)*(.61+.23*Math.sin(time*3+a.phase))
+ }
+}
+function stepCrew(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<320&&!SPACE.on;stepBaseStaff(dt,near);for(const c of CREW){c.root.vis=near;if(!near)continue;const t=c.t,d=dist2(P.x,P.z,c.x,c.z);
+ for(const part of c.root.kids)part.noShadow=d>26;
  const face=d<14?Math.atan2(P.x-c.x,P.z-c.z):Math.PI;c.root.r[1]=angLerp(c.root.r[1],face,Math.min(1,dt*4));
- const ph=time+c.x;t.armL.r[0]=Math.sin(ph*1.3)*.15;t.armR.r[0]=Math.sin(ph*1.1)*.15;t.legL.r[0]=t.legR.r[0]=0;t.cannon.vis=false;t.head.r[0]=0;t.head.r[2]=0;
+ const ph=time+c.x;t.armL.r[0]=Math.sin(ph*1.3)*.15;t.armR.r[0]=Math.sin(ph*1.1)*.15;t.legL.r[0]=t.legR.r[0]=0;t.head.r[0]=0;t.head.r[2]=0;
  if(c.id==='frang'&&(time%9)<1.6){t.head.r[0]=-.35;t.armR.r[0]=-2.4;t.armL.r[0]=-2.4}
  if(d<7&&c.talkT>0){t.armR.r[0]=-2.6;t.armR.r[2]=Math.sin(time*9)*.3}else t.armR.r[2]=0;c.talkT=(c.talkT||0)-dt;
  if(d<9&&!c.greeted){c.greeted=true;c.talkT=2}if(d>20)c.greeted=false}}
