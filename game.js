@@ -1827,7 +1827,7 @@ const MISSG=(()=>{
  G.install=(T,sc)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;scene=sc;G.inst=true;const L=new X.GLTFLoader();
   ['missionary1','missionary2'].forEach((k,i)=>{const ok=g=>{try{M[i]=mk(g)}catch(e){console.warn(k,e)}G.ready=M.filter(Boolean).length},bad=e=>console.warn(k,e);
    const emb=window.GLB_B64&&window.GLB_B64[k];if(emb){L.parse(b64(emb),'',ok,bad);try{delete window.GLB_B64[k]}catch(e){}}else L.load('assets/models/'+k+'.glb',ok,undefined,bad)})};
- function mk(g){const root=new TH.Group(),m=g.scene,box=new TH.Box3().setFromObject(m),h=(box.max.y-box.min.y)||1.9,s=1.86/h;
+ function mk(g){const root=new TH.Group(),m=g.scene,box=new TH.Box3().setFromObject(m),h=(box.max.y-box.min.y)||1.9,s=2.1/h;
   m.scale.setScalar(s);m.position.y=-box.min.y*s;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
   root.add(m);root.visible=false;scene.add(root);const mixer=new TH.AnimationMixer(m),acts={};
   for(const c of g.animations){const n=c.name,k=/wave/i.test(n)?'wave':/idle/i.test(n)?'idle':/walk/i.test(n)?'walk':/run/i.test(n)?'run':n;if(!acts[k])acts[k]=mixer.clipAction(c)}
@@ -2991,11 +2991,11 @@ function personParts(sk,hr,sh,pa,o){o=o||{};const S=col(sk),H=col(hr),SH=col(sh)
 const people55=(()=>{
  const navy=0x243052,ink=0x191d37,red=0xe43743,teal=0x18a9bb,white=0xfffbf4,cyan=0x52f7ff;
  const looks={
-  frang:     [0xd9915a,0x3b2324,red,navy,navy,1.51],
-  shauncie:  [0xa76140,0x341e2b,navy,navy,white,1.49],
-  genfer:    [0xffc590,0x452333,0x50b9bc,0x56bfc0,white,1.48],
-  jermole:   [0xf5ad77,0x42232a,navy,navy,navy,1.52],
-  slipstream:[0xe7a274,0xdedce3,white,ink,0x232337,1.53],
+  frang:     [0xd9915a,0x3b2324,red,navy,navy,1.01],
+  shauncie:  [0xa76140,0x341e2b,navy,navy,white,.98],
+  genfer:    [0xffc590,0x452333,0x50b9bc,0x56bfc0,white,.97],
+  jermole:   [0xf5ad77,0x42232a,navy,navy,navy,1],
+  slipstream:[0xe7a274,0xdedce3,white,ink,0x232337,1.02],
   kid:       [0xbf7749,0x39202a,0xffbf20,navy,0x285494,.82],
   parent:    [0xffba88,0x66312a,0x995dc1,0x48699e,0x9871b6,1],
   elder:     [0xbb7949,0xdedce3,0x30694d,0xc59560,0x4a3132,.98],
@@ -3346,7 +3346,7 @@ for(let i=0;i<22;i++){
  // the crew sheet's five human designs are city folk now; the real HQ crew are robots
  const t=people55.create(['kid','frang','parent','shauncie','elder','genfer','jogger','jermole','slipstream'][i%9]),root=addRoot(t.root);
  const p={cx,cz,s:R()*152,dir:R()<.5?1:-1,spd:1.1+R()*.8,pause:0,vy:0,jy:0,off:0,cool:0,walk:R()*6,root,legL:t.legL,legR:t.legR,armL:t.armL,armR:t.armR,x:cx,z:cz};
- root.s=[1.05,1.05,1.05];peds.push(p)}
+ root.s=[1.03,1.03,1.03];peds.push(p)}
 function pedPos(p){const h=19,per=8*h;const s=((p.s%per)+per)%per,seg=Math.floor(s/(2*h)),f=(s-seg*2*h)/(2*h);const C=[[-h,-h],[h,-h],[h,h],[-h,h]];const A=C[seg],B=C[(seg+1)%4];
  return[p.cx+A[0]+(B[0]-A[0])*f,p.cz+A[1]+(B[1]-A[1])*f,Math.atan2((B[0]-A[0])*p.dir,(B[1]-A[1])*p.dir)]}
 // ambient life: sailboats on the sea, birds in the sky
@@ -6724,10 +6724,10 @@ const MISS=[];
  kinds.forEach((k,i)=>{const[cx,cz]=BLOCKS[(i*5+3)%16];const pair={k,cx,cz,s:i*24,dir:i%2?1:-1,spd:k==='ride'?4.2:1.3,people:[],bikes:[],wave:0,cool:0,walk:0};
   for(let j=0;j<2;j++){const sk=skins[(i+j)%4],hr=hairs[(i*2+j)%4],tie=[0x1e3a8a,0x7f1d1d,0x14532d][(i+j)%3];
    const pp=personParts(sk,hr,0xffffff,0x23262b,{shoe:0x111111,extra:g=>{g.add(BOX,col(tie),[0,1.36,.112],[.045,.3,.012]);g.add(BOX,col(tie),[0,1.5,.11],[.06,.05,.014]);
-    g.add(BOX,col(0x111111),[.09,1.4,.118],[.11,.035,.006]);g.add(BOX,col(0xffffff),[.09,1.4,.122],[.075,.006,.002])}});const root=addRoot(node(pp.body)),legM=pp.leg,armM=pp.arm;
+    g.add(BOX,col(0x111111),[.09,1.4,.118],[.11,.035,.006]);g.add(BOX,col(0xffffff),[.09,1.4,.122],[.075,.006,.002])}});const root=addRoot(node(pp.body)),legM=pp.leg,armM=pp.arm;root.s=[1.14,1.14,1.14];
    const p={root,legL:kid(root,legM,[.09,.92,0]),legR:kid(root,legM,[-.09,.92,0]),armL:kid(root,armM,[.21,1.48,0]),armR:kid(root,armM,[-.21,1.48,0])};p.book=kid(p.armL,bookM,[0,-.6,.08]);
    p.helmet=kid(root,build(g=>g.add(SPHM,col(0xf4f6f8),[0,1.83,-.01],[.135,.1,.15])));p.helmet.vis=k==='ride';if(k==='ride')p.book.vis=false;pair.people.push(p);
-   if(k!=='walk'){const b=addRoot(node(bikeM));pair.bikes.push(b)}}
+   if(k!=='walk'){const b=addRoot(node(bikeM));b.s=[1.14,1.14,1.14];pair.bikes.push(b)}}
   MISS.push(pair)})})();
 // v51: only one pair is out at a time, and sometimes none, so meeting them is a treat.
 // They never appear or leave while the player can see them.
