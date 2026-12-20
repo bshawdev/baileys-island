@@ -5421,7 +5421,485 @@ function spawnFriends(){const want=S.out.slice(0,maxOut());
  for(const f of FRS.slice())if(!want.includes(f.d.id)){removeRoot(f.root);freeTree(f.root);FRS.splice(FRS.indexOf(f),1)}
  want.forEach((id,i)=>{let f=FRS.find(q=>q.d.id===id);if(!f){const d=FRIENDS.find(q=>q.id===id);if(!d)return;f=makeFriend(d,P.x,P.y,P.z);FRS.push(f);f.slot=i;f.mode=fForm(f);f.prev=f.mode;f.set.list.forEach((n,j)=>{n.vis=j===f.mode});const o=slotSpot(f);f.x=o[0];f.y=o[1];f.z=o[2];f.tx=o[0];f.ty=o[1];f.tz=o[2]}f.slot=i});
  refreshBaseFriends();refreshHelpers()}
-function makeFriend(d,x,y,z){const root=addRoot(node());root.ol=true;const set=makeFormSet(d.c,{root,style:d.style,car:d.car,own:{jet:d.air==='jet'}});
+// Friend shells. Each rigid pivot owns one merged buffer, including its lamps and trim.
+// Work in model coordinates, then bake to the pivot so the existing fold and gait still apply.
+function friendShell(d,vehicle){
+ const id=d.id,turbo=id==='turbo',dash=id==='dash',rock=id==='boulder',sun=id==='sunny',
+  rum=id==='rumble',nova=id==='nova',fire=id==='blaze',bus=id==='scoop',pilot=id==='winch',sky=id==='skye';
+ const heavy=rock||rum,jet=dash||sky,slim=jet||nova;
+ const white=0xfff9f3,steel=0xa8b8cd,black=0x111827,rubber=0x232536,gun=0x475069,
+  gold=0xffb600,lemon=0xffde39,pink=0xff388d,blue=0x347edf,navy=0x183467,glass=0x44cbff,
+  led=col(0x04edff,1),lamp=col(0xffd245,1),red=0xef1734;
+ const main={turbo:0xff720c,dash:0x8a36dc,boulder:0xffac08,sunny:0xff529e,rumble:0x91e70d,
+  nova:navy,blaze:0xe91536,scoop:0xffc20a,winch:0x13b5b4,skye:0xf6f7ff}[id];
+ const trim=dash?0xcea1ff:rum?black:sky?blue:rock?gun:sun?0x55eddd:white;
+ const root=node(),st={root,wheels:[],rotors:[]},Q=Math.PI/2,sides=[-1,1];
+ let g,origin,top=0;
+ const color=c=>typeof c==='number'?col(c):c;
+ function part(x,y,z,paint){
+  origin=[x,y,z];g=new GB(ZPL);paint();
+  for(let i=0;i<g.a.length;i+=FL){
+   top=Math.max(top,g.a[i+1]);
+   g.a[i]-=x;g.a[i+1]-=y;g.a[i+2]-=z
+  }
+  const n=kid(root,meshOf(g),origin);n.mesh.own=true;n.zoo=true;return n
+ }
+ function add(p,c,x,y,z,w,h,l,r){g.add(p,color(c),[x,y,z],[w,h,l],r)}
+ function box(c,x,y,z,w,h,l,b=.045,r){add(RB(w,h,l,b),c,x,y,z,1,1,1,r)}
+ function oval(c,x,y,z,w,h=w,l=w,r){add(SPHM,c,x,y,z,w,h,l,r)}
+ function shell(c,x,y,z,w,h,l,r,o){add(zarm(w,h,l,{m:8,n:16,...o}),c,x,y,z,1,1,1,r)}
+ function disc(c,x,y,z,a,h,r=[Q,0,0]){add(CYL20,c,x,y,z,a,h,a,r)}
+ function tube(c,pts,r){ztube(g,color(c),pts,pts.map(()=>r),{seg:7,sub:2,cap:1})}
+ function fin(c,pts,z,depth=.1,r,x=0,y=0){
+  let area=0;pts.forEach(([u,v],i)=>{const [a,b]=pts[(i+1)%pts.length];area+=u*b-v*a});
+  add(zplate(area<0?pts.reverse():pts,depth,.024),c,x,y,z,1,1,1,r)
+ }
+ function wheel(x,y,z,r,w,s,rim,tread){
+  const ax=[0,0,Q],out=x+s*w*.5;
+  disc(rubber,x,y,z,r*.955,w,ax);
+  for(const k of sides)add(TORF,black,x+k*w*.37,y,z,r*.81,r*.81,Math.min(w*.73,r*.9),[0,Q,0]);
+  if(tread)for(let j=0;j<14;j++){
+   const a=j*Math.PI/7;
+   for(const k of sides)box(0x343348,x+k*w*.234,y+Math.cos(a)*r*.932,z+Math.sin(a)*r*.932,w*.54,r*.14,r*.34,.024,[a,k*.32,0])
+  }
+  disc(rim,out,y,z,r*.61,.055,ax);disc(gun,out+s*.033,y,z,r*.47,.04,ax);
+  disc(black,out+s*.058,y,z,r*.34,.025,ax);disc(heavy?rim:led,out+s*.075,y,z,r*.225,.025,ax)
+ }
+ function face(y,z,w){
+  const ox=(x,v,u)=>[x*w,y+v*w,z+u*w],arc=(pts,r)=>tube(led,pts.map(([x,v])=>ox(x,v,.022)),r*w);
+  box(steel,0,y,z-.165*w,1.09*w,.61*w,.3*w,.14*w);
+  box(0x071321,0,y,z-.124*w,w,.54*w,.27*w,.13*w);
+  for(const s of sides){
+   const x=s*.205;
+   if(sun||bus||vehicle&&pilot||s===1&&(rum||pilot))arc([[x-.094,0],[x-.058,.065],[x,.084],[x+.06,.065],[x+.094,0]],.026);
+   else if(sky&&!vehicle)arc([[x-s*.1,.02],[x,-.027],[x+s*.107,.01]],.024);
+   else if(rum||pilot){
+    add(TORF,led,...ox(x,.04,.026),.091*w,.115*w,.11*w);
+   }else if(rock||dash||turbo||sky){
+    fin(led,[[x-s*.126,.005],[x+s*.14,.108],[x+s*.115,.002],[x+s*.05,-.042],[x-s*.06,-.045]].map(([a,b])=>[a*w,y+b*w]),z+.024*w,.026*w)
+   }else oval(led,...ox(x,.035,.025),.072*w,.106*w,.024*w);
+  }
+  const a=rock?-1:1;
+  arc([[-.117,-.11+.025*a],[-.07,-.11-.017*a],[0,-.11-.03*a],[.07,-.11-.017*a],[.117,-.11+.025*a]],.015);
+  if(rum)oval(led,...ox(0,-.163,.024),.043*w,.048*w,.02*w)
+ }
+ function swirl(y,z,k){
+  const pts=[];
+  for(let j=0;j<=32;j++){
+   const t=j/32,a=t*17,r=(1-t)*.48;
+   pts.push([k*r*Math.cos(a),y+k*(.12+.6*t),z+k*r*Math.sin(a)])
+  }
+  tube(white,pts,.146*k);
+  for(let j=0;j<16;j++){
+   const [x,h,l]=pts[2*j];
+   oval([pink,gold,glass][j%3],x*1.32,h+.053*k,z+(l-z)*1.32,.062*k,.027*k,.039*k,[0,j,j*.5])
+  }
+  oval(red,.065*k,y+.79*k,z,.146*k);
+  tube(0x703131,[[.07*k,y+.88*k,z],[.13*k,y+1.04*k,z],[.22*k,y+1.08*k,z]],.016*k)
+ }
+ function badge(y,z,k){
+  for(const [c,f,o] of [[gold,1,0],[led,.71,.035]])fin(c,[[-.16,.12],[0,.19],[.16,.12],[.13,-.08],[0,-.175],[-.13,-.08]].map(([x,v])=>[x*k*f,y+v*k*f]),z+o,.06)
+ }
+ function crown(y,z,k){
+  if(turbo||dash||sky){
+   for(const s of sides)fin(dash?gold:white,[[0,-.16],[s*.51,.12],[s*.6,.29],[s*.5,.31],[0,.055]].map(([x,v])=>[x*k,y+v*k]),z,.08);
+   if(!turbo)shell(dash?main:blue,0,y+.165*k,z-.28*k,.235*k,.24*k,.85*k,[dash?.73:.48,0,0],{tb:.1,hb:.22,tf:.6});
+  }else if(fire){
+   oval(main,0,y,.0,.58*k,.42*k,.54*k);
+   oval(main,0,y-.02*k,z-.48*k,.72*k,.084*k,.68*k);
+   for(const s of sides)oval(red,s*.19*k,y+.06*k,z-.49*k,.052*k,.38*k,.52*k);
+   badge(y+.167*k,z+.03*k,k)
+  }else if(pilot){
+   for(const s of sides){
+    box(gold,s*.234*k,y,z-.14*k,.45*k,.266*k,.2*k,.09*k,[.32,0,-s*.21]);
+    box(navy,s*.234*k,y,z-.046*k,.365*k,.19*k,.08*k,.04*k,[.32,0,-s*.21]);
+    oval(glass,s*.234*k,y+.02*k,z-.001*k,.13*k,.061*k,.02*k,[.32,0,-s*.21])
+   }
+  }else if(sun)swirl(y-.09*k,z-.49*k,k);
+  else if(nova){
+   disc(gun,0,y+.106*k,0,.11*k,.28*k,Z3);
+   for(const s of sides){
+    shell(navy,s*.74*k,y+.207*k,0,.27*k,.074*k,1.36*k,[0,s*Q,0],{tf:.48});
+    box(led,s*1.19*k,y+.207*k,0,.044*k,.08*k,.19*k)
+   }
+  }else{
+   box(heavy?black:main,0,y,z-.19*k,1.03*k,.23*k,.38*k,.097*k);
+   for(const s of sides)for(const a of [.124,.36])
+    disc(rum||rock&&a>.2?led:lamp,s*a*k,y,z+.024*k,(rum?.107:.074)*k,.069*k)
+  }
+ }
+ function grille(y,z,w,h){
+  box(steel,0,y,z,w,h,.14,.06);box(black,0,y,z+.055,w*.83,h*.8,.072);
+  for(const j of [-1,0,1])box(gun,0,y+j*h*.21,z+.095,w*.79,h*.071,.035)
+ }
+ function fan(x,y,z,k){
+  disc(steel,x,y,z,k,.13);disc(black,x,y,z+.066,k*.85,.06);
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6;
+   box(gun,x+Math.sin(a)*k*.55,y+Math.cos(a)*k*.55,z+.103,k*.106,k*.58,.04,.015,[0,0,.27-a])
+  }
+  disc(led,x,y,z+.117,k*.29,.04)
+ }
+ function prop(y,z,k){
+  for(let j=0;j<3;j++){
+   const a=2*j*Math.PI/3+.27;
+   oval(lemon,Math.sin(a)*k*.5,y+Math.cos(a)*k*.5,z,.114*k,k*.47,.059*k,[0,0,-a])
+  }
+  oval(steel,0,y,z+.04,k*.19)
+ }
+ function awning(y,z,k){
+  for(let j=-3;j<=3;j++){
+   const c=j%2?white:pink;
+   box(c,j*.18*k,y,z,.184*k,.109*k,.47*k,.053*k,[.38,0,0]);
+   oval(c,j*.18*k,y-.075*k,z+.196*k,.092*k,.111*k,.071*k)
+  }
+ }
+ function ladder(x,y,z,len,upright){
+  for(const s of sides){
+   box(steel,x+s*.228,y,z,.075,upright?len:.19,upright?.19:len);
+   for(let j=0;j<8;j++){
+    const t=len*((j+.5)/8-.5);
+    box(gun,x+s*.228,y+(upright?t:0),z+(upright?0:t),.07,.078,len/6,.018,[upright?Q+.68*(j%2?1:-1):.72*(j%2?1:-1),0,0])
+   }
+  }
+  for(let j=0;j<9;j++){
+   const t=len*(j/8-.5);
+   box(steel,x,y+(upright?t:0),z+(upright?0:t),.51,.065,.067)
+  }
+ }
+ function bed(y,z,w,h,l){
+  box(gold,0,y-h*.43,z,w,.15,l);
+  for(const s of sides){
+   box(main,s*w*.455,y,z,w*.108,h,l,.065,[0,0,-s*.17]);
+   box(gold,s*w*.497,y+h*.48,z,w*.13,.13,l+.12);
+   for(let i=-2;i<=2;i++)box(gold,s*w*.51,y,z+i*l*.18,.091,h,.085,.024,[0,0,-s*.17]);
+   box(main,0,y,z+s*l*.46,w,h,.15)
+  }
+ }
+ function spring(x,y,z,k){
+  const pts=[];for(let j=0;j<37;j++)pts.push([x+.106*k*Math.cos(j*.73),y+k*(j-18)*.015,z+.11*k*Math.sin(j*.73)]);
+  tube(gold,pts,k*.033)
+ }
+ function helmet(){
+  const k=rock?1.03:bus?1.07:slim?.87:.93,y=2.79;
+  shell(turbo||nova?white:main,0,y,0,1.205*k,.88*k,1.02*k,null,{e:bus||heavy?4:2.5});
+  face(y,.53*k,k);
+  for(const s of sides){
+   disc(black,s*.575*k,y,0,.223*k,.118,[0,0,Q]);
+   disc(trim,s*.636*k,y,0,.176*k,.105,[0,0,Q]);
+   disc(led,s*.694*k,y,0,.114*k,.035,[0,0,Q]);
+   if(turbo||dash||sky)fin(turbo?main:sky?blue:main,[[0,3],[s*.48,3.18],[s*.57,3.38],[0,3.17]],.352,.17)
+  }
+  if(bus)box(main,0,2.95,-.17,1.265,.69,1.14,.174);
+  if(nova)oval(navy,0,3.02,-.02,.495,.233,.454);
+  crown(y+(jet||turbo?.274:.355)*k,.53*k,k)
+ }
+ function torso(){
+  const w=rock?1.59:rum?1.33:slim?.88:pilot?1.2:1.15;
+  shell(gun,0,1.55,0,w*.72,.51,.61);
+  shell(black,0,2.31,0,.42,.65,.4);
+  shell(main,0,2,0,w,.859,.91,null,{e:slim?2.4:4,tf:.86});
+  if(turbo){
+   shell(main,0,2.04,.22,1.31,.64,1.04,[.21,0,0],{tf:.72});
+   for(const s of sides)box(white,s*.114,2.08,.638,.143,.49,.28,.046,[.41,0,0]);
+   grille(1.855,.715,.542,.206)
+  }else if(jet){
+   fin(white,[[-.491,2.32],[0,2.11],[.491,2.32],[.33,1.93],[0,1.63],[-.33,1.93]],.34,.25);
+   fin(dash?gold:blue,[[-.31,2.32],[0,2.17],[.31,2.32],[0,1.872]],.49,.135);
+   oval(led,0,2.127,.565,.065,.092,.022);
+   for(const s of sides){
+    const top=dash?3.15:1.96,tip=dash?1.255:.91;
+    fin(main,[[s*.23,2.3],[s*tip,top],[s*1.5,top],[s*.86,1.46],[s*.51,1.73]],-.362,.21);
+    fin(dash?gold:blue,[[s*.63,2.34],[s*1.47,top],[s*1.345,top-.334]],-.24,.083)
+   }
+  }else if(nova){
+   oval(white,0,2,.183,.51,.412,.442);
+   shell(blue,0,2.03,.48,.752,.485,.493);
+   shell(glass,0,2.06,.525,.68,.384,.441)
+  }else if(pilot){
+   fan(0,2,.44,.479);prop(2,.661,.602)
+  }else if(sun||bus||fire){
+   box(fire?white:main,0,2.058,.243,1.178,.891,.595,.135);
+   for(const s of sides){
+    box(navy,s*.259,2.205,.535,.486,.324,.081);
+    box(glass,s*.259,2.205,.558,.439,.269,.077,.036,[-.086,0,0])
+   }
+   box(main,0,1.882,.529,1.199,.354,.272,.085);
+   if(sun)awning(2.413,.526,.976);
+   if(fire){ladder(.521,2.38,-.551,1.907,true);grille(1.88,.667,.458,.344)}
+   else tube(gun,[[-.135,1.927,.673],[0,1.887,.677],[.135,1.927,.673]],.014);
+   if(bus){
+    box(main,0,2.32,-.58,1.31,1.12,.8,.121);
+    for(const s of sides)for(const z of [-.794,-.52,-.246])box(navy,s*.654,2.478,z,.04,.42,.205)
+   }
+  }else{
+   if(rock){
+    bed(2.758,-.635,1.853,.997,.736);
+    for(const s of sides)box(main,s*.883,2.863,-.375,.49,.877,.323,.068,[0,0,-s*.39])
+   }
+   box(main,0,2,.35,w,.619,.515,.112);grille(1.992,.613,w*.47,.5)
+  }
+  if(!slim&&!pilot)for(const s of sides){
+   const x=s*w*.362,z=turbo?.574:heavy?.63:.682;
+   box(gun,x,1.933,z,.261,.237,.08);
+   box(rock||fire?lamp:led,x,1.933,z+.045,.185,.161,.065,.033)
+  }
+ }
+ function leg(s,x){
+  const k=heavy?1.19:slim?.81:1;
+  disc(gun,x,.93,0,.141*k,.84,Z3);
+  shell(heavy?main:trim,x,1.121,0,.42*k,.49,.453,[0,0,-s*.095]);
+  disc(black,x,.831,0,.187*k,.398*k,[0,0,Q]);
+  box(steel,x,.818,.191,.243*k,.225,.122);
+  if(rum)spring(x,.968,.215,1.04);
+  shell(main,x,.479,0,.59*k,.748,.679,null,{e:3.7});
+  shell(trim,x,.319,.056,.621*k,.232,.681);
+  shell(heavy||bus?gun:main,x,.184,.125,.57*k,.356,.877,null,{tf:.85});
+  box(black,x,.055,.12,.532*k,.11,.751,.052);
+  box(led,x,.268,.505,.229*k,.048,.049);
+  if(heavy||turbo||fire||pilot||bus)wheel(x+s*.298*k,heavy?.441:.485,heavy?.224:0,heavy?.441:.307,heavy?.414:.159,s,rum?main:gun,heavy);
+  else{
+   disc(trim,x+s*.235,.474,0,.196,.128,[0,0,Q]);
+   disc(led,x+s*.307,.474,0,.13,.045,[0,0,Q])
+  }
+  if(nova||dash)fin(main,[[x,.766],[x+s*.464,.328],[x+s*.356,.666],[x,1.1]],0,.125)
+ }
+ function arm(s,x,cannon){
+  const k=heavy?1.21:slim?.75:1,xx=x+s*(sky?-.216:.164),y=2.228;
+  tube(gun,[[x-s*.231,y,0],[x,y,0],[xx,1.686,0],[xx,1.201,.172]],.122*k);
+  oval(black,xx,1.726,0,.161*k);
+  if(rum)wheel(x+s*.124,y,0,.433,.478,s,main,true);
+  else{
+   shell(slim?trim:main,x,y,0,.577*k,.49*k,.703,[0,0,-s*.382]);
+   if(dash)fan(x,y,.345,.258);
+   else if(turbo){
+    box(gun,x,y,.337,.414,.259,.117,.059,[0,0,s*.3]);
+    oval(led,x,y,.398,.166,.092,.037,[0,0,s*.3])
+   }else if(pilot||sky){
+    const l=sky?-.947:.188;
+    fin(main,[[x-s*.1,y+.153],[x+s*.871,y+l+.156],[x+s*.821,y+l-.13],[x,y-.22]],-.115,.191);
+    oval(lemon,x+s*.823,y+l,-.119,.104,.144,.106)
+   }else disc(fire?lamp:led,x,y,.356,.077*k,.058)
+  }
+  if(cannon){
+   disc(gun,x,1.324,0,.194,1.569,Z3);
+   for(let i=0;i<3;i++)disc(i===1?led:main,x,.517+i*.117,0,.262,.093,Z3);
+   disc(led,x,.443,0,.166,.077,Z3);return
+  }
+  shell(main,xx,1.456,.083,.513*k,.553,.543*k,[-.346,0,s*.15]);
+  shell(fire?gold:trim,xx,1.389,.123,.523*k,.093,.559*k,[-.346,0,s*.15]);
+  oval(black,xx,1.153,.212,.207*k,.209*k,.197*k);
+  for(let j=-1;j<=1;j++)box(gun,xx+j*.102*k,1.123,.356*k,.093*k,.175*k,.102*k,.041);
+  oval(rubber,xx-s*.158*k,1.195,.319,.081*k,.131*k,.079*k)
+ }
+ if(!vehicle){
+  part(0,2,0,torso);
+  st.head=part(0,2.79,0,helmet);
+  for(const s of sides){
+   const x=s*(heavy?.941:slim?.616:.777),u=s*(heavy?.422:slim?.242:.314);
+   st[s>0?'legL':'legR']=part(u,1.331,0,()=>leg(s,u));
+   st[s>0?'armL':'armR']=part(x,2.228,0,()=>arm(s,x,false));
+   if(s<0)st.cannon=part(x,2.228,0,()=>arm(s,x,true))
+  }
+  const scale=(rock?4.3:rum?3.91:fire?3.84:sun?3.82:3.53)/top;
+  for(const n of root.kids){n.p=n.p.map(v=>v*scale);n.s=[scale,scale,scale]}
+  st.head.by=st.head.p[1];st.cannon.vis=false;
+  return st
+ }
+ // Road bodies use separate steering pivots. Keep the cab, roof and chassis
+ // as distinct assembly panels, with all the surface details baked in.
+ function chassis(){
+  const y=rum?1.56:rock?1.36:.914,w=heavy?2.14:1.984;
+  box(black,0,y-.332,0,w*.93,.37,3.74,.125);
+  shell(main,0,y,0,w,.803,4.028,null,{e:4,p:6});
+  if(turbo){
+   shell(main,0,.813,.39,2.154,.743,3.84,[.061,0,0],{e:4,p:4,tf:.84,hf:.747});
+   box(black,0,.544,2.245,1.88,.27,.184,.086);
+   grille(.572,2.332,.863,.286);
+   for(const s of sides){
+    box(white,s*.147,.988,1.613,.212,.089,1.434,.035,[.223,0,0]);
+    box(white,s*.147,.771,2.292,.212,.179,.076,.021,[.273,0,0]);
+    box(gun,s*.726,.869,2.101,.49,.285,.278,.116,[0,s*.33,s*.34]);
+    for(const j of [0,1])oval(led,s*(.634+j*.168),.887+j*.066,2.247-.067*j,.077+j*.016,.079,.044);
+    box(black,s*.79,1.327,-1.568,.098,.499,.192);
+    box(main,s*1.042,1.592,-1.59,.085,.273,.51)
+   }
+   box(main,0,1.561,-1.59,2.112,.107,.444,.047,[-.141,0,0]);return
+  }
+  const h=rock?1.596:rum?1.625:1.09;
+  box(main,0,h,1.504,w,.794,1.19,.177);
+  box(steel,0,h-.385,2.044,w+.09,.239,.31,.104);
+  for(const s of sides){
+   box(heavy?gun:trim,s*.709,h,2.088,.461,.416,.191,.089);
+   box(fire||rock?lamp:led,s*.709,h,2.198,.296,.259,.125,.061);
+   box(sun?led:gold,s*.71,h-.393,2.21,.229,.079,.042);
+   box(black,s*.595,h+.514,1.31,.11,.49,.069);
+   if(rum)for(const j of sides)spring(s*.714,.985,j*1.604,1.58)
+  }
+  if(sun||bus)tube(gun,[[-.244,h+.03,2.112],[-.131,h-.04,2.112],[0,h-.065,2.112],[.131,h-.04,2.112],[.244,h+.03,2.112]],.019);
+  else grille(h,2.13,1.011,.711)
+ }
+ function cab(){
+  if(turbo){
+   shell(black,0,1.319,-.184,1.739,.908,2.303,[.076,0,0]);
+   shell(main,0,1.595,-.18,1.684,.566,1.958,null,{tf:.82});
+   face(1.493,.941,1.412);crown(1.905,.955,1.295);return
+  }
+  const y=rock?2.355:rum?2.296:1.904,z=heavy?1.513:bus?1.21:1.695;
+  box(sun||fire?white:main,0,y,z-.823,1.99,1.29,1.602,.24);
+  for(const s of sides){
+   box(navy,s*.968,y,z-.773,.096,.74,.996,.047);
+   box(glass,s*1.015,y,z-.773,.051,.61,.834);
+   box(main,s*1.007,y,z-.701,.066,.791,.088);
+   box(gun,s*1.055,y,z-.135,.203,.383,.15,.067)
+  }
+  face(y,z,1.675);
+  if(sun)awning(y+.489,z-.021,1.68);
+  else if(fire){
+   shell(red,0,y+.564,z-.662,2.133,.444,1.625);
+   box(main,0,y+.432,z-.364,2.204,.124,1.117);
+   badge(y+.599,z+.146,1.754)
+  }else if(bus){
+   shell(main,0,y+.456,z-.423,2.094,.602,1.079);
+   for(const s of sides)for(const x of [.528,.753]){
+    disc(black,s*x,y+.543,z+.091,.114,.11);
+    disc(lamp,s*x,y+.543,z+.153,.076,.051)
+   }
+  }else crown(y+.578,z-.156,1.504)
+ }
+ function rear(){
+  if(rock){bed(2.443,-.944,2.437,1.6,2.67);box(gold,0,3.242,.061,2.43,.124,1.79);return}
+  if(rum){
+   box(main,0,1.946,-1.036,2.058,.49,1.784,.144);
+   for(const s of sides)box(main,s*.794,2.35,-.78,.162,1.536,.184,.065,[.88,0,0]);
+   return
+  }
+  box(main,0,1.831,-.958,2.011,1.53,2.318,.163);
+  box(sun?white:bus?main:steel,0,2.512,-.952,2.062,.291,2.426,.141);
+  for(const s of sides){
+   box(sun?trim:fire?gold:black,s*1.013,1.375,-.831,.072,.123,2.437);
+   if(bus)for(let j=0;j<5;j++){
+    const z=-1.836+j*.428;
+    box(navy,s*1.012,2.012,z,.065,.784,.368);
+    box(glass,s*1.043,2.042,z,.041,.646,.295)
+   }
+   if(fire){
+    box(steel,s*1.01,1.941,-.97,.104,.871,1.737);
+    for(let j=-2;j<=2;j++)box(gun,s*1.067,1.939+.14*j,-.97,.033,.027,1.628)
+   }
+   if(sun){
+    box(black,s*1.009,2,-.92,.094,.882,1.96);
+    box(white,s*1.147,1.593,-.92,.337,.123,1.99);
+    for(let j=-3;j<=3;j++)box(j%2?pink:white,s*1.102,2.44,-.92+j*.31,.498,.23,.311,.09,[0,0,-s*.33]);
+    for(let j=-1;j<=1;j++){
+     add(cylP(1,.24,12),gold,s*1.127,1.79,-.91+j*.489,.115,.274,.115);
+     oval([trim,pink,white][j+1],s*1.127,1.991,-.91+j*.489,.134)
+    }
+   }
+  }
+  if(fire)ladder(0,2.827,-.59,3.192,false);
+  if(sun)swirl(2.599,-.227,1.514)
+ }
+ if(!d.air){
+  part(0,1,1,chassis);part(0,2,.698,cab);
+  if(!turbo)part(0,1.85,-1,rear);
+  const r=rum?.787:rock?.707:turbo?.479:.497;
+  for(const j of [1,-1])for(const s of sides){
+   const x=s*(heavy?1.181:1.019),z=j*(turbo?1.377:1.25);
+   const w=part(x,r,z,()=>wheel(x,r,z,r,heavy?.647:.347,s,main,heavy));
+   w.wr=r;st.wheels.push(w)
+  }
+ }else{
+  const y=1.468;
+  part(0,y,0,()=>{
+   if(jet){
+    shell(main,0,y,0,1.825,1.12,6.571,null,{tf:.058,hf:.095,tb:.698,hb:.655,yf:-.562});
+    shell(dash?gold:white,0,y-.217,2.717,.579,.434,1.222,null,{tf:.04,hf:.04,yf:-.654});
+    for(const s of sides){
+     shell(dash?trim:blue,s*.677,y-.136,-.817,.7,.68,4.437,null,{tf:.27});
+     disc(gun,s*.669,y-.127,-3.01,.312,.18);
+     disc(led,s*.669,y-.127,-3.106,.213,.047)
+    }
+   }else{
+    shell(main,0,y,0,1.938,1.731,4.028,null,{tb:.24,hb:.217,tf:.862,yb:.51});
+    shell(nova?white:main,0,y+.179,-2.237,.691,.695,3.51,null,{tb:.37,yb:.756});
+    shell(main,0,y+.697,-3.477,.218,1.397,.721,[-.456,0,0]);
+    if(nova){
+     shell(white,0,1.203,.218,1.973,1.313,3.866,null,{tb:.212});
+     for(const s of sides){
+      tube(gun,[[s*.784,.109,-1.578],[s*.784,.109,1.25],[s*.784,.246,1.582]],.082);
+      for(const j of sides)box(gun,s*.718,.477,j*.821,.124,.79,.142,.042,[0,0,s*.247]);
+      oval(led,s*.611,1.044,1.878,.116,.097,.088)
+     }
+    }else{
+     disc(white,0,y,1.762,.83,.451);fan(0,y,1.999,.739);
+     for(const s of sides){
+      tube(gun,[[s*.447,1,.615],[s*.925,.346,.627]],.062);
+      wheel(s*.923,.335,.627,.335,.197,s,gold,false)
+     }
+     wheel(0,.265,-1.685,.264,.177,1,gold,false);
+     box(gun,0,.781,-1.685,.1,1.052,.1)
+    }
+   }
+  });
+  part(0,y+.51,1,()=>{
+   const h=nova?1.724:pilot?2.414:2.016,z=nova?1.945:pilot?1.142:1.597;
+   shell(nova?white:main,0,h,z-.901,1.646,1.164,2.069,[.088,0,0],{tb:.48,hb:.412});
+   face(h,z+.068,1.386);
+   if(!nova)crown(h+.44,z+.086,1.356)
+  });
+  if(nova){
+   st.rotors.push(part(0,2.732,0,()=>{
+    disc(steel,0,2.425,0,.096,.652,Z3);oval(navy,0,2.768,0,.336,.166,.336);
+    for(let j=0;j<4;j++){
+     const a=j*Q+.422;
+     shell(navy,1.733*Math.sin(a),2.73,1.733*Math.cos(a),.468,.083,3.313,[0,a,0]);
+     box(led,2.943*Math.sin(a),2.73,2.943*Math.cos(a),.451,.086,.079,.028,[0,a,0])
+    }
+   }));
+   st.tailRotor=part(0,2.005,-3.58,()=>{
+    for(const s of sides)disc(led,s*.221,2.005,-3.58,.219,.087,[0,0,Q]);
+    box(gun,0,2.005,-3.58,.444,.13,1.373)
+   })
+  }else for(const s of sides)part(s*1.552,y,0,()=>{
+   if(pilot){
+    shell(main,s*1.864,y-.118,.269,2.756,.494,1.266);
+    oval(gold,s*3.113,y-.118,.269,.302,.201,.488);
+    shell(gold,s*.69,y+.464,-3.183,1.279,.153,.653)
+   }else{
+    const wing=(c,p,h,t)=>fin(c,p.map(([a,b])=>[s*a,b]),-.013,t,[Q,0,0],0,h);
+    wing(main,[[.421,1.189],[3.689,-1.513],[3.408,-1.931],[.471,-1.432]],y,.267);
+    wing(dash?gold:blue,[[1.473,.413],[3.667,-1.507],[3.411,-1.855],[2.954,-1.757]],y+.116,.097);
+    wing(gold,[[3.045,-1.004],[3.707,-1.506],[3.404,-1.953],[3.116,-1.903]],y+.157,.104);
+    shell(main,s*1.228,y+.175,-.538,.882,.923,2.89);
+    fan(s*1.228,y+.175,.899,.435);
+    fin(dash?main:blue,[[-.646,0],[.731,0],[.881,1.227],[.526,1.227]],-2.161,.168,[0,Q,0],s*.655,y+.233);
+    box(gold,s*.655,y+1.441,-2.85,.173,.096,.392)
+   }
+  });
+  if(pilot)st.prop=part(0,y,2.258,()=>prop(y,2.258,1.283))
+ }
+
+ return st
+}
+function friendSet(d,root){
+ const st=makeFormSet(d.c,{root,style:d.style,car:d.car,own:{jet:d.air==='jet'}});
+ const robot=friendShell(d,false),veh=friendShell(d,true);
+ function replace(i,name,model){
+  freeTree(st.list[i]);root.kids[i]=st.list[i]=st[name]=model.root;
+  for(const key of Object.keys(model))if(key!=='root')st[key]=model[key];
+  panelize(model.root,st)
+ }
+ replace(0,'robot',robot);
+ if(veh.root.kids.length){
+  if(d.air==='heli')replace(2,'heli',veh);
+  else if(d.air)replace(3,'plane',veh);
+  else replace(1,'car',veh)
+ }
+ return st
+}
+
+function makeFriend(d,x,y,z){const root=addRoot(node());root.ol=true;const set=friendSet(d,root);
  return{d,root,set,x,y,z,tx:x,ty:y,tz:z,vx:0,vz:0,yaw:P.yaw,mode:0,prev:0,tr:0,spd:0,walk:0,tdel:0,bank:0,fireT:1+Math.random()*2,idleT:Math.random()*8,trick:0,slot:0}}
 // smooth, calm movement toward a (smoothed) spot; no jitter, no crowding
 function moveFriend(f,t,dt,maxS,free){const m=f.mode;f.tx+=(t[0]-f.tx)*Math.min(1,dt*1.6);f.ty+=(t[1]-f.ty)*Math.min(1,dt*1.6);f.tz+=(t[2]-f.tz)*Math.min(1,dt*1.6);
@@ -5512,7 +5990,7 @@ const baseF={};
 function friendRoom(id){const i=FRIENDS.findIndex(f=>f.id===id);return roomOf(BASE_ROOMS[(i*3+1)%BASE_ROOMS.length])}
 function refreshBaseFriends(){for(const id in baseF)if(S.out.includes(id)||!S.friends.includes(id)||isHelper(id)){removeRoot(baseF[id].root);freeTree(baseF[id].root);delete baseF[id]}
  S.friends.forEach(id=>{if(S.out.includes(id)||baseF[id]||isHelper(id))return;const d=FRIENDS.find(f=>f.id===id);if(!d)return;const rm=friendRoom(id),k=FRIENDS.indexOf(d);
-  const t=robotTree(d.c,d.style),root=addRoot(t.root);const x=rm.cx+((k%3)-1)*5,z=(rm.fz+rm.bz)/2+(rm.id==='pad'||rm.id==='yard'?6:1.5);root.p=[x,rm.y+.15,z];root.r=[0,Math.PI,0];
+  const t=friendShell(d,false),root=addRoot(t.root);const x=rm.cx+((k%3)-1)*5,z=(rm.fz+rm.bz)/2+(rm.id==='pad'||rm.id==='yard'?6:1.5);root.p=[x,rm.y+.15,z];root.r=[0,Math.PI,0];
   baseF[id]={t,root,x0:x,z0:z,ph:k*1.7,room:rm}})}
 function stepBaseFriends(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<320&&!SPACE.on;for(const id in baseF){const b=baseF[id];b.root.vis=near;if(!near)continue;b.ph+=dt;
  const walk=Math.sin(b.ph*.35),x=b.x0+walk*3.5;b.root.p[0]=x;b.root.r[1]=Math.cos(b.ph*.35)>0?Math.PI/2:-Math.PI/2;if(Math.abs(Math.cos(b.ph*.35))<.25)b.root.r[1]=Math.PI;
