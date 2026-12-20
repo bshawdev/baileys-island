@@ -1827,6 +1827,13 @@ const GLBA=(()=>{
     const axis=axes[key]=new T.Group(),piece=new T.Mesh(cut,src.material);
     axis.name=key;axis.position.set(sign*x,y,z);piece.position.copy(axis.position).negate();
     axis.add(piece);
+    if(name==='hind'||name==='front'){
+     // Track heel and toe contacts without scanning vertices during play.
+     const ids=bins[key],bottom=ids.reduce((h,k)=>Math.min(h,p.getY(k)),Infinity);
+     const sole=ids.filter(k=>p.getY(k)<bottom+.018);
+     axis.sole=[1,-1].map(d=>new T.Vector3().fromBufferAttribute(p,
+      sole.reduce((a,b)=>d*p.getZ(a)>d*p.getZ(b)?a:b)).sub(axis.position))
+    }
     if(name==='jaw'||name==='trunk'){axis.position.sub(axes.head.position);axes.head.add(axis)}
     else src.add(axis)
    }
@@ -1858,6 +1865,16 @@ const GLBA=(()=>{
    const spread=P.onG?0:1-clamp(o[I.WS]/88,0,.92);
    j[i?'wingR':'wingL'].rotation.set(0,-s*1.4*spread,s*(P.onG?0:o[I.WE]*ZD),'ZXY')
   });
+  if(P.onG&&id!=='shark'){
+   model.updateMatrix();model.children.forEach(n=>n.updateMatrix());
+   let low=Infinity;
+   for(const axis of Object.values(j))if(axis.sole){
+    axis.updateMatrix();
+    for(const pt of axis.sole)low=Math.min(low,v.contact.copy(pt).applyMatrix4(axis.matrix)
+     .applyMatrix4(axis.parent.matrix).applyMatrix4(model.matrix).y)
+   }
+   if(isFinite(low))model.position.y+=Math.max(-low,0)
+  }
   if(g.fins)g.fins.forEach(({f,s},i)=>j[i?'finR':'finL'].rotation.set(0,f.r[1]-s*28*ZD,f.r[2]+s*12*ZD));
  }
  function request(id){
@@ -1870,7 +1887,7 @@ const GLBA=(()=>{
    root.name='r_'+id;root.visible=false;root.add(model);
    model.scale.setScalar(scale);model.position.y=-box.min.y*scale;
    const {axes,light}=articulate(model,id);
-   cache.set(id,{root,model,light,axes,base:model.position.y});scene.add(root)
+   cache.set(id,{root,model,light,axes,contact:new T.Vector3(),base:model.position.y});scene.add(root)
   })
  }
  G.step=t=>{
