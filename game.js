@@ -7348,9 +7348,9 @@ function stepCougarCut(dt){
    for(let j=0;j<64;j++)mergeGlow(...p,j,12,false)
   }
  }
- const orbit=CGT.yaw-2.48+1.53*ease(0,4.95)+.65*ease(5,7)-.92*pull;
+ const orbit=CGT.yaw-2.48+1.53*ease(0,4.95)+.45*ease(5,7)-.72*pull;
  const d=28-6*ease(0,2)+135*grow-34*ease(5.9,7.1)+96*pull;
- camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+44*grow+86*pull,z+Math.cos(orbit)*d,
+ camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+44*grow+27*ease(5.72,6.52)+59*pull,z+Math.cos(orbit)*d,
         x,y+2+2*ease(1,2.5)+39*grow+16*ease(6,7)-23*pull,z];
  if(t>=8){CUT='';cine(false);camOv=null;state='play';B.sc=1;bossFight()}
 }
