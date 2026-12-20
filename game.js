@@ -1742,8 +1742,6 @@ const GLBV=(()=>{
  return V
 })();
 
-// Only request an animal when Bolt actually enters its mode. Keep the
-// original panel rig running for assembly, action timing and effect sockets.
 // Cosmetic layer only. The original boss rig still locates gameplay targets.
 const CougarGLB=(()=>{
  let T,scene,boss,pack,lamps;
@@ -1894,6 +1892,8 @@ const CougarGLB=(()=>{
  return {install:(three,world)=>{T=three;scene=world},step}
 })();
 
+// Only request an animal when Bolt actually enters its mode. Keep the
+// original panel rig running for assembly, action timing and effect sockets.
 const GLBA=(()=>{
  const cache=new Map(),G={shown:null};
  let T,scene;
@@ -7274,30 +7274,78 @@ function stepHearts(dt){for(let i=HEARTS.length-1;i>=0;i--){const h=HEARTS[i];h.
   if(Math.hypot(P.x-h.x,P.y+1.5-h.y,P.z-h.z)<8){HPS.hp=Math.min(HPS.max,HPS.hp+35);SFX.heal();emit(h.x,h.y,h.z,24,[[1,.4,.5],[1,1,1]],6,.5,.7,0);removeRoot(h.n);HEARTS.splice(i,1);hpUI()}
   else if(h.t>40){removeRoot(h.n);HEARTS.splice(i,1)}}}
 
-// ---------- the cutscene: cougars pour down the mountain, stack up in the stadium, become the Mega Cougar ----------
-const CGT={t:0,G:null,gy:0,eye:null,look:null,merged:false};
-function cougarStart(){if(state!=='play')return;galStop();releaseAll();state='cutscene';CUT='cougar';cine(true);CGT.t=0;CGT.merged=false;CGT.G=[STAD[0],STAD[1]];CGT.gy=H(STAD[0],STAD[1]);CGT.eye=null;
+// ---------- Eight-second stadium merge ----------
+const CGT={t:0,gy:0,yaw:0,merged:false};
+function cougarStart(){
+ if(state!=='play')return;
+ galStop();releaseAll();state='cutscene';CUT='cougar';cine(true);
+ const [x,z]=STAD;
+ Object.assign(CGT,{t:0,merged:false,gy:H(x,z),yaw:Math.atan2(P.x-x,P.z-z)});
  for(const c of CUBS.splice(0))removeRoot(c.n);
- for(let i=0;i<16;i++){const[x,z]=YF.pt((Math.random()-.5)*20,(Math.random()-.5)*28),c=makeCub(x,z);c.st='run';c.delay=i*.11+Math.random()*.25;c.k=i;const a=i/16*Math.PI*2;c.rx=CGT.G[0]+Math.cos(a)*11;c.rz=CGT.G[1]+Math.sin(a)*11;c.leap=7.2+i*.27}
- SFX.roar();setTimeout(()=>SFX.mew(),500);setTimeout(()=>SFX.mew(),1100)}
-function stepCougarCut(dt){CGT.t+=dt;const t=CGT.t,G=CGT.G,gy=CGT.gy;YG.vis=true;
- for(const c of CUBS){if(c.st==='run'){if(t<c.delay){cubPose(c,0,false);continue}if(runTo(c,c.rx,c.rz,32,dt))c.st='wait';cubPose(c,dt,true)}
-  else if(c.st==='wait'){c.yaw=Math.atan2(G[0]-c.x,G[1]-c.z);cubPose(c,dt,false);if(t>=c.leap){c.st='leap';c.t=0;c.sx=c.x;c.sz=c.z;c.sy=c.y}}
-  else if(c.st==='leap'){c.t+=dt;const k=Math.min(1,c.t/.45),ty=gy+c.k*2.3;c.x=lerp(c.sx,G[0],k);c.z=lerp(c.sz,G[1],k);c.y=lerp(c.sy,ty,k)+Math.sin(k*Math.PI)*5;cubPose(c,dt,true);if(k>=1){c.st='stack';c.yaw=c.k*1.9;SFX.hop()}}
-  else if(c.st==='stack'){c.x=G[0]+Math.sin(time*3+c.k)*.15*c.k*.1;c.z=G[1];c.y=gy+c.k*2.3;cubPose(c,dt,false)}}
- if(!CGT.merged&&t>=12.2){CGT.merged=true;for(const c of CUBS.splice(0))removeRoot(c.n);fade(.95,'#fff','');setTimeout(()=>fade(0,'#fff',''),420);
-  const B=BOSS;if(!B.m)B.m=makeMega();B.m.root.vis=true;B.x=G[0];B.z=G[1];B.y=gy;B.yaw=Math.atan2(P.x-G[0],P.z-G[1]);B.sc=.25;B.st='intro';B.at=-1.2;B.ph=0;B.spdNow=0;
-  emit(G[0],gy+10,G[1],80,DUST,26,3.4,1.8,3,10);emit(G[0],gy+20,G[1],60,[[1,1,1],[1,.85,.5]],22,1.4,1.2,0,4);SFX.boom()}
- if(CGT.merged){const B=BOSS;B.at+=dt;B.sc=Math.min(1,B.sc+dt*.55);if(B.at>=0&&!B.did){B.did=true;SFX.roar();CAMKICK=1}bossPose(dt)}
- // camera
- const Y=YF.c,d=YF.dir;let e,l;
- if(t<2.4){e=[Y[0]+d[0]*80+YF.per[0]*20,Y[1]+30,Y[2]+d[2]*80+YF.per[2]*20];l=[Y[0],Y[1]+4,Y[2]]}
- else if(t<6.6){let cx=0,cz=0,cy=0,n=0;for(const c of CUBS){cx+=c.x;cz+=c.z;cy+=c.y;n++}n=n||1;cx/=n;cz/=n;cy/=n;e=[cx+d[0]*60+YF.per[0]*32,cy+28,cz+d[2]*60+YF.per[2]*32];l=[cx,cy+2,cz]}
- else if(!CGT.merged){e=[G[0]+20,gy+20,G[1]+66];l=[G[0],gy+15,G[1]]}
- else{const k=Math.min(1,(t-12.1)/2.4);e=[G[0]+lerp(30,70,k),gy+lerp(26,62,k),G[1]+lerp(80,200,k)];l=[G[0],gy+lerp(24,52,k),G[1]]}
- if(!CGT.eye){CGT.eye=e.slice();CGT.look=l.slice()}const kk=1-Math.exp(-dt*2.2);for(let i=0;i<3;i++){CGT.eye[i]+=(e[i]-CGT.eye[i])*kk;CGT.look[i]+=(l[i]-CGT.look[i])*kk}
- camOv=[CGT.eye[0],CGT.eye[1],CGT.eye[2],CGT.look[0],CGT.look[1],CGT.look[2]];
- if(t>16.4){CUT='';cine(false);camOv=null;state='play';BOSS.sc=1;bossFight()}}
+ for(let i=0;i<16;i++){
+  const a=i*Math.PI/8,c=makeCub(x+28*Math.sin(a),z+28*Math.cos(a));
+  // Permute the order so successive jumps come from opposite stands.
+  c.k=i*7%16;c.a=a
+ }
+ SFX.mew()
+}
+function mergeGlow(x,y,z,a,size,gold){
+ if(!BFX.ok())return;
+ const c=BFX.C(gold?0xffb64a:0x18deff,2);
+ BFX.P({x,y,z,vx:-Math.sin(a)*size,vy:size,vz:Math.cos(a)*size,L:.32,s0:size,s1:0,c0:c,a:.78,f:0});
+ BFX.P({x,y,z,vx:Math.cos(a)*size*4,vy:size*3,vz:Math.sin(a)*size*4,L:.42,s0:size*.47,s1:0,c0:c,a:1,f:4})
+}
+function stepCougarCut(dt){
+ const prev=CGT.t,t=CGT.t+=dt,[x,z]=STAD,y=CGT.gy,B=BOSS;
+ const beat=u=>prev<u&&t>=u;
+ const ease=(a,b)=>{const k=clamp((t-a)/(b-a),0,1);return k*k*(3-2*k)};
+ const grow=ease(3.5,5),pull=ease(7.18,8);
+ YG.vis=true;
+ for(const c of CUBS){
+  const k=c.k,h=k<8?0:k<13?1:2,start=1+.058*k,jump=ease(start,start+.61);
+  const melt=ease(3.5+.021*k,4.47+.021*k),a=c.a+1.8*melt;
+  const radius=lerp(28-18*Math.min(t,1),5.8-h*2.14,jump)*(1-melt);
+  c.x=x+Math.sin(a)*radius;c.z=z+Math.cos(a)*radius;
+  c.y=y+jump*h*2.48+Math.sin(jump*Math.PI)*(4+h)+melt*(5+4*h);
+  c.yaw=a+Math.PI*(1-jump);c.st=jump===1?'stack':'run';c.size=1-.995*melt;
+  c.n.s.fill(2.3*c.size);cubPose(c,dt,c.st==='run');
+  if(melt>0&&melt<1)mergeGlow(c.x,c.y+1,c.z,a,2,false)
+ }
+ if(t>=2.5&&t<5){
+  for(let i=0;i<24;i++){
+   const u=i/24,a=t*6+u*12.57,r=(8-3*u)*(1+grow*6);
+   mergeGlow(x+Math.cos(a)*r,y+u*(11+grow*59),z+Math.sin(a)*r,a,2+grow*6,false)
+  }
+  if(Math.floor(t*9)!==Math.floor(prev*9))BFX.flash(x,y+6,z,0x22deff,4)
+ }
+ if(!CGT.merged&&t>=3.5){
+  CGT.merged=true;
+  if(!B.m)B.m=makeMega();
+  Object.assign(B,{x,y,z,yaw:CGT.yaw,st:'intro',ph:0,spdNow:0,did:false});
+  B.m.root.vis=true;SFX.boom()
+ }
+ if(beat(4.84))for(const c of CUBS.splice(0))removeRoot(c.n);
+ if(CGT.merged){
+  B.sc=.14+.86*grow;B.at=t-6.2;bossPose(dt);
+  for(let i=0;i<8;i++)if(beat(5.26+i*.123)){
+   const p=bossLocal(i%2?2.4:-2.4,i<4?2:5.6,i&2?-5:.4);
+   BFX.flash(...p,0xffb84d,3);
+   for(let j=0;j<20;j++)mergeGlow(...p,j,6,true)
+  }
+  if(beat(6.32)){SFX.roar();CAMKICK=1;BFX.flash(...bossLocal(0,7.2,3),0x54faff,4)}
+  if(beat(7.37)){
+   const p=bossLocal(2.4,.16,1.3);
+   SFX.boom();CAMKICK=1.4;
+   if(BFX.ok())BFX.ring(...p,0,1,0,2,158,.88,BFX.C(0x12deff,3),1.45,.085,true);
+   for(let j=0;j<64;j++)mergeGlow(...p,j,12,false)
+  }
+ }
+ const orbit=CGT.yaw-1.75+2.36*ease(0,4.95)-.38*ease(5,7)+.46*pull;
+ const d=28-6*ease(0,2)+127*grow-37*ease(5.9,7.1)+132*pull;
+ camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+33*grow+59*pull,z+Math.cos(orbit)*d,
+        x,y+2+2*ease(1,2.5)+39*grow+16*ease(6,7)-23*pull,z];
+ if(t>=8){CUT='';cine(false);camOv=null;state='play';B.sc=1;bossFight()}
+}
 
 // ---------- the volcano and the islands it makes ----------
 const VOL={er:null,smT:0,rimY:H(VOLC[0]+17,VOLC[1]),floorY:H(VOLC[0],VOLC[1])};
