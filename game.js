@@ -1595,6 +1595,65 @@ const GLBR=(()=>{
 const GLBV=(()=>{
  const names=['','car','heli','plane','boat'],models=[];
  const V={shown:0,get ready(){return names.slice(1).every((_,i)=>models[i+1])}};
+ // The exports are welded. Partition indexed triangles once, sharing all
+ // attributes (including the original UVs, tangents and normals).
+ function partition(T,model,pivots,part){
+  const mesh=model.getObjectByProperty('isMesh',true),geo=mesh.geometry;
+  const pos=geo.attributes.position,index=geo.index,bins=[[],...pivots.map(()=>[])];
+  const center=new T.Vector3(),point=new T.Vector3();
+  for(let j=0;j<index.count;j+=3){
+   const a=index.getX(j),b=index.getX(j+1),c=index.getX(j+2);
+   center.fromBufferAttribute(pos,a).add(point.fromBufferAttribute(pos,b))
+    .add(point.fromBufferAttribute(pos,c)).multiplyScalar(1/3);
+   bins[part(center)].push(a,b,c)
+  }
+  if(bins.some(b=>!b.length))throw Error('Unrecognized vehicle geometry');
+  const joints=pivots.map(([name,x,y,z],k)=>{
+   const cut=new T.BufferGeometry();
+   for(const attr in geo.attributes)cut.setAttribute(attr,geo.attributes[attr]);
+   cut.setIndex(bins[k+1]);
+   const pivot=new T.Group(),piece=new T.Mesh(cut,mesh.material);
+   pivot.name=name;pivot.position.set(x,y,z);piece.position.copy(pivot.position).negate();
+   pivot.add(piece);mesh.add(pivot);return pivot
+  });
+  geo.setIndex(bins[0]);
+  return joints
+ }
+ function carParts(T,model){
+  // Measured in unrotated GLB space. The wheel axis is Z before the
+  // quarter turn. Steer the axle first, then roll about its local axis.
+  const front=-.422,rear=.398,y=-.174,r=.221;
+  const pivots=[front,rear].flatMap(x=>[-1,1].map(s=>[
+   (x<0?'front':'rear')+(s<0?'Right':'Left'),x,y,s*.47]));
+  const wheels=partition(T,model,pivots,({x,y:py,z})=>{
+   const dx=x-(x<0?front:rear),dy=py-y;
+   if(Math.abs(z)<.345||dx*dx+dy*dy>.224**2)return 0;
+   return (x<0?1:3)+(z>0?1:0)
+  });
+  let spin=0;
+  return dt=>{
+   spin=(spin+P.spd*dt/(r*model.scale.x))%(2*Math.PI);
+   wheels.forEach((w,k)=>{
+    w.rotation.set(0,k<2?-P.steer*.45:0,spin,'YXZ');
+    const leg=F.wheels.find(n=>n.p[0]*w.position.z>0&&n.p[2]*w.position.x<0);
+    w.position.y=y+(leg?.sus||0)/model.scale.x
+   })
+  }
+ }
+ function helicopterParts(T,model){
+  const [main,tail]=partition(T,model,[['mainRotor',-.16,.335,0],['tailRotor',.797,.015,0]],
+   ({x,y})=>y>.298?1:(x-.797)**2+(y-.015)**2<.109**2?2:0);
+  // Fade in the swept area as the rotor spools up. Leave the hub clear.
+  const haze=new T.Mesh(new T.RingGeometry(.115,.79,80),new T.MeshBasicMaterial({
+   color:0xb0dbff,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false}));
+  haze.rotation.x=-Math.PI/2;main.add(haze);
+  let rpm=0;
+  return dt=>{
+   rpm=Math.min(1,rpm+dt*2.4);
+   main.rotation.y+=26*dt*rpm;tail.rotation.z+=30*dt*rpm;
+   haze.material.opacity=.115*rpm*rpm
+  }
+ }
  V.install=(T,scene)=>{
   if(!window.T3X?.GLTFLoader)return;
   names.forEach((name,i)=>{
@@ -1604,6 +1663,7 @@ const GLBV=(()=>{
     const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     model.rotation.y=Math.PI/2; // Meshy nose -X to game +Z
     root.visible=false;root.name='Bolt '+name;root.add(model);
+    const move=i===1?carParts(T,model):i===2?helicopterParts(T,model):null;
     const light=BoltGLB.paint(T,model);
     let key=null;
     function fit(){
@@ -1618,7 +1678,7 @@ const GLBV=(()=>{
      model.scale.setScalar(scale);
      model.position.set(-center.z*scale,base-box.min.y*scale,center.x*scale-(i===2?1.25:0))
     }
-    models[i]={root,fit,light};scene.add(root)
+    models[i]={root,fit,light,move};scene.add(root)
    })
   })
  };
@@ -1628,10 +1688,20 @@ const GLBV=(()=>{
   if(V.shown)models[V.shown].root.visible=false;
   BoltGLB.swap(V,show);
   if(!show)return;
-  form.vis=false;v.fit();v.light();
+  form.vis=false;v.fit();v.light();v.move?.(dt);
   const root=v.root;root.visible=true;
   root.position.set(P.x,P.y+form.p[1],P.z);
   root.rotation.set(form.r[0],P.yaw,form.r[2],'YXZ')
+ };
+ // Draw the existing animated accessories under the hidden form's pose.
+ // The panel wrappers have identity transforms at full deployment.
+ V.accessories=(op,tr)=>{
+  const i=V.shown;
+  if(i!==2&&!(i===3&&F.flame))return;
+  const form=F.list[i];
+  compose(form.L,...form.p,...form.r,...form.s);mul(form.W,player.W,form.L);
+  if(i===2){walk(F.gunMount,form.W,op,tr);walk(F.gunSpin,form.W,op,tr)}
+  else walk(F.flame,form.W,op,tr)
  };
  return V
 })();
@@ -2119,7 +2189,7 @@ function makeFormSet0(c,o){const R0=o.root||node(),Fs={root:R0},M=c.main,S2=c.se
   const rm=ownMesh(g=>{g.add(SPHL,col(DK),Z3,[.3,.2,.3]);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;g.add(BOX,col(0x39424e),[Math.cos(a)*2.8,0,Math.sin(a)*2.8],[5.6,.06,.4],[0,-a,0]);g.add(BOX,col(S2),[Math.cos(a)*5.4,.02,Math.sin(a)*5.4],[.6,.07,.42],[0,-a,0])}});
   kid(heli,ownMesh(g=>{g.add(CYL,col(M),[0,2.5,-5.3],[.5,4.2,.5],[Math.PI/2,0,0]);g.add(CYL,col(S2),[0,2.5,-5.3],[.52,.5,.52],[Math.PI/2,0,0]);g.add(BOX,col(S2),[0,3.5,-7.2],[.16,2,1.2],[-.25,0,0]);
    g.add(BOX,col(M),[0,2.5,-7],[2.6,.12,.8]);for(const s of [-1,1])g.add(BOX,col(S2),[s*1.3,2.75,-7],[.1,.6,.7])},PANEL));
-  Fs.rotors.push(kid(heli,rm,[0,3.75,2.0]),kid(heli,rm,[0,3.75,-2.5]));kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.34,.3,.34]);g.add(BOX,col(0x39424e),[0,.22,0],[.3,.2,.5])},PANEL),[0,.88,2.75]);Fs.gunSpin=kid(heli,gunMesh(3,1.3,.1),[0,.78,2.85]);Fs.tailRotor=kid(heli,ownMesh(g=>{g.add(BOX,col(0x39424e),Z3,[.06,1.8,.2]);g.add(BOX,col(0x39424e),Z3,[.06,.2,1.8])}),[.25,3.6,-7.4])}
+  Fs.rotors.push(kid(heli,rm,[0,3.75,2.0]),kid(heli,rm,[0,3.75,-2.5]));Fs.gunMount=kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.34,.3,.34]);g.add(BOX,col(0x39424e),[0,.22,0],[.3,.2,.5])},PANEL),[0,.88,2.75]);Fs.gunSpin=kid(heli,gunMesh(3,1.3,.1),[0,.78,2.85]);Fs.tailRotor=kid(heli,ownMesh(g=>{g.add(BOX,col(0x39424e),Z3,[.06,1.8,.2]);g.add(BOX,col(0x39424e),Z3,[.06,.2,1.8])}),[.25,3.6,-7.4])}
  else{kid(heli,ownMesh(g=>{const DM=col(0x2c3138),GLH={t:20,r:1};
    g.add(loftP([[-1.5,0,1.6,.5,.5,2.6],[-.8,0,1.62,.86,.86,2.8],[0,0,1.64,.96,.96,3],[1,0,1.56,.92,.88,2.8],[1.8,0,1.42,.74,.7,2.5],[2.4,0,1.3,.44,.44,2.2],[2.7,0,1.24,.08,.08,2]],22),col(M),Z3,O3,Z3,PAINT);
    g.add(loftP([[.5,0,1.95,.72,.45,2.4],[1.5,0,1.84,.76,.5,2.4],[2.3,0,1.56,.52,.36,2.2],[2.62,0,1.38,.12,.08,2]],18),col(0x1b2430),Z3,O3,Z3,GLH);
@@ -2134,7 +2204,7 @@ function makeFormSet0(c,o){const R0=o.root||node(),Fs={root:R0},M=c.main,S2=c.se
   Fs.rotors.push(kid(heli,ownMesh(g=>{g.add(CYL20,col(0x2c3138),Z3,[.32,.22,.32],0,CHROME);for(let i=0;i<4;i++){const a=i/4*Math.PI*2;
     g.add(BOX,col(0x30353c),[Math.cos(a)*2.8,0,Math.sin(a)*2.8],[5.3,.05,.32],[0,-a,.04]);g.add(BOX,col(S2),[Math.cos(a)*5.3,.01,Math.sin(a)*5.3],[.35,.055,.33],[0,-a,0])}}),[0,3.3,-.3]));
   Fs.tailRotor=kid(heli,ownMesh(g=>{g.add(CYL7,col(0x2c3138),Z3,[.08,.1,.08],[0,0,Math.PI/2]);g.add(BOX,col(0x30353c),Z3,[.05,1.3,.16]);g.add(BOX,col(0x30353c),Z3,[.05,.16,1.3])}),[.2,2.4,-5.65]);
-  kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.3,.26,.3]);g.add(BOX,col(0x39424e),[0,.2,0],[.26,.18,.42])},PANEL),[0,.92,1.9]);Fs.gunSpin=kid(heli,gunMesh(3,1.1,.09),[0,.84,2.0])}
+  Fs.gunMount=kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.3,.26,.3]);g.add(BOX,col(0x39424e),[0,.2,0],[.26,.18,.42])},PANEL),[0,.92,1.9]);Fs.gunSpin=kid(heli,gunMesh(3,1.1,.09),[0,.84,2.0])}
  const plane=kid(R0);Fs.plane=plane;Fs.prop=null;Fs.flame=null;
  if(own.jet){kid(plane,ownMesh(g=>{const GL={t:20,r:1},DM=col(0x2c3138);
    g.add(loftP([[-4.1,0,1.25,.44,.4,2.4],[-3.5,0,1.3,.66,.5,3],[-2,0,1.36,.8,.58,3.2],[0,0,1.38,.76,.62,3],[1.6,0,1.36,.6,.56,2.6],[2.8,0,1.32,.42,.42,2.2],[3.8,0,1.28,.2,.22,2],[4.5,0,1.26,.03,.04,2]],24),col(M),Z3,O3,Z3,PAINT);
@@ -3880,7 +3950,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  render3=function(){
   const boostF=(P.mode===1&&P.boostT>0||inp.boost&&P.mode>0&&Math.abs(P.spd)>6)?.09:0;FOVY=SPACE.fov||clamp(1.25-W_/H_*.15,.82,1.15)+boostF;
   for(const r of ROOTS)if(r.bill)r.r[1]=Math.atan2(eye[0]-r.p[0],eye[2]-r.p[2])+(r.billF?Math.PI:0);
-  opq.length=0;trn.length=0;SKQ.length=0;const olF=stamp+1;for(const r of ROOTS)if(!r.noWalk&&(SPACE.on?(r.space||r===player):!r.space)){const a=opq.length;walk(r,IDENT,opq,trn);if(SBART&&(r===player||r.ol))for(let i=a;i<opq.length;i++)opq[i].olF=olF}skinStep();
+  opq.length=0;trn.length=0;SKQ.length=0;const olF=stamp+1;for(const r of ROOTS)if(!r.noWalk&&(SPACE.on?(r.space||r===player):!r.space)){const a=opq.length;walk(r,IDENT,opq,trn);if(r===player)GLBV.accessories(opq,trn);if(SBART&&(r===player||r.ol))for(let i=a;i<opq.length;i++)opq[i].olF=olF}skinStep();
   if(SBART){const wpx=Math.max(1.8,3.4*H_/1080);HULL.uniforms.uPx.value.set(2*wpx/W_,2*wpx/H_)}
   const UW=!SPACE.on&&eye[1]<-.3&&H(eye[0],eye[2])<eye[1];FOGC=SPACE.on?[0,0,0]:UW?[.03,.19,.28]:ENV.fog;FOGR=SPACE.on?[20000,40000]:UW?[3,80]:OM.on?[900,4200]:S.gfx==='low'?[170,760]:[320,1500];if(SBART&&!UW&&!SPACE.on&&!OM.on){const k=1+1.8*ENV.night;FOGR=[FOGR[0]*k,FOGR[1]*k]}
   camera.fov=FOVY*180/Math.PI;camera.aspect=W_/H_;camera.near=NEAR;camera.far=SPACE.on?42000:OM.on?FAR:S.gfx==='low'?FAR_LOW:FAR;camera.position.set(eye[0],eye[1],eye[2]);camera.lookAt(tgt[0],tgt[1],tgt[2]);camera.updateProjectionMatrix();camera.updateMatrixWorld();
