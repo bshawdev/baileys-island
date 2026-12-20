@@ -1742,6 +1742,40 @@ const GLBV=(()=>{
  return V
 })();
 
+// Only request an animal when Bolt actually enters its mode. Keep the
+// original panel rig running for assembly, action timing and effect sockets.
+const GLBA=(()=>{
+ const cache=new Map(),G={shown:null};
+ let T,scene;
+ G.install=(three,world)=>{T=three;scene=world};
+ function request(id){
+  cache.set(id,null);
+  BoltGLB.load('r_'+id,asset=>{
+   const root=new T.Group(),model=asset.scene,box=new T.Box3().setFromObject(model);
+   const a=ANIM[id],size=box.getSize(new T.Vector3());
+   // All seven exports face +Z. Limit the long silhouettes by the gameplay radius.
+   const scale=Math.min(a.h/size.y,Math.max(3.8*a.r,1.6*a.h)/size.z);
+   root.name='r_'+id;root.visible=false;root.add(model);
+   model.scale.setScalar(scale);model.position.y=-box.min.y*scale;
+   const light=BoltGLB.paint(T,model);
+   cache.set(id,{root,model,light});scene.add(root)
+  })
+ }
+ G.step=t=>{
+  const g=P.mode===5&&ANI?.rg,id=g?.id;
+  const enabled=id&&scene&&window.T3X?.GLTFLoader&&S.gfx!=='low'&&player.vis&&!player.noWalk;
+  if(enabled&&!cache.has(id))request(id);
+  const v=enabled&&t>=1&&F.animal.vis&&cache.get(id);
+  if(G.shown&&G.shown!==id||G.shown&&!v)cache.get(G.shown).root.visible=false;
+  BoltGLB.swap(G,v?id:null);
+  if(!v)return;
+  F.animal.vis=false;
+  v.root.visible=true;v.root.position.set(P.x,P.y,P.z);v.root.rotation.y=P.yaw;
+  v.light()
+ };
+ return G
+})();
+
 const BFX=(()=>{
  const F={inst:false};
  let TH=null,atlas=null,A=null,N=null,light=null;const RINGS=[],LT={k:0,t:9};
@@ -3198,7 +3232,7 @@ function animate(dt){time+=dt;
  F.hull.vis=!P.sub;F.sub.vis=!!P.sub;foldParts(F,F.list);morphFX(F.list,P.mode,P.prev,t,t0,P.x,P.y,P.z,true);GLBR.step(dt,t);animFriends(dt);stepSpace(dt);if(P.mode===5)animAnimal(dt);
  if(P.mode===4&&P.sub){F.boat.p[1]=0;F.boat.r[0]=-clamp(P.vy/14,-.35,.35);F.boat.r[2]=P.steer*.12}
  else if(P.mode===4){const w=H(P.x,P.z)<-.6;F.boat.p[1]=w?Math.sin(time*2.2+P.x*.05)*.15:0;F.boat.r[0]=w?Math.sin(time*1.7)*.04-clamp(P.spd/40,0,.08):0;F.boat.r[2]=w?Math.sin(time*1.3)*.04+P.steer*.06:0}
- GLBV.step(dt,t);
+ GLBV.step(dt,t);GLBA.step(t);
  const g2=act&&act.m.goal(act);arrow.vis=!!g2&&state!=='title';
  if(g2){arrow.p=[P.x,P.y+HGT()+2.6+Math.sin(time*3)*.25,P.z];const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);arrow.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.6,Math.atan2(dx,dz),0]}
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('show')}
@@ -3964,7 +3998,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
- BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);
+ BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);GLBA.install(TH,scene);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
