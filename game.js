@@ -1825,7 +1825,7 @@ const CougarGLB=(()=>{
  }
  function ground(v){
   // The exports have different bind poses and some clips dip below zero.
-  v.model.updateWorldMatrix(true,true);
+  v.root.updateMatrixWorld(true);
   let h=Infinity;
   for(const i of v.feet)h=Math.min(h,v.skin.applyBoneTransform(i,v.pt.fromBufferAttribute(v.skin.geometry.attributes.position,i)).y);
   if(isFinite(h))v.model.position.y=-h*v.model.scale.y
@@ -7340,9 +7340,9 @@ function stepCougarCut(dt){
    for(let j=0;j<64;j++)mergeGlow(...p,j,12,false)
   }
  }
- const orbit=CGT.yaw-1.75+2.36*ease(0,4.95)-.38*ease(5,7)+.46*pull;
- const d=28-6*ease(0,2)+127*grow-37*ease(5.9,7.1)+132*pull;
- camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+33*grow+59*pull,z+Math.cos(orbit)*d,
+ const orbit=CGT.yaw-1.75+2.36*ease(0,4.95)-.38*ease(5,7)-.44*pull;
+ const d=28-6*ease(0,2)+127*grow-37*ease(5.9,7.1)+96*pull;
+ camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+33*grow+86*pull,z+Math.cos(orbit)*d,
         x,y+2+2*ease(1,2.5)+39*grow+16*ease(6,7)-23*pull,z];
  if(t>=8){CUT='';cine(false);camOv=null;state='play';B.sc=1;bossFight()}
 }
