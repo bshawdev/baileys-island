@@ -1748,6 +1748,118 @@ const GLBA=(()=>{
  const cache=new Map(),G={shown:null};
  let T,scene;
  G.install=(three,world)=>{T=three;scene=world};
+ // Measured in the seven Meshy exports, +Z toward the nose. Each bearing
+ // is [lateral offset, height, distance forward, socket radius].
+ const joints={
+  bear:{head:[0,.19,.39,.226],front:[.29,-.02,.09,.18],hind:[.285,-.095,-.67,.15]},
+  cheetah:{head:[0,.145,.49,.115],front:[.15,.078,.37,.11],hind:[.135,.045,-.17,.115],tail:[0,.17,-.36,.061]},
+  elephant:{head:[0,.18,.245,.269],front:[.303,-.13,.205,.185],hind:[.31,-.15,-.49,.175],tail:[0,.128,-.75,.058],trunk:[0,.036,.77,.101]},
+  kangaroo:{head:[0,.43,.39,.14],hind:[.2,-.22,.18,.172],arm:[.215,.14,.433,.087],tail:[0,-.32,-.051,.145]},
+  trex:{head:[0,.235,.312,.199],jaw:[0,.293,.517,.099],hind:[.23,-.15,.04,.165],arm:[.192,.005,.37,.078],tail:[0,-.13,-.314,.147]},
+  shark:{head:[0,-.012,.31,.17],jaw:[0,-.072,.414,.088],fin:[.175,-.074,.203,.095],tail:[0,-.069,-.31,.108]},
+  eagle:{head:[0,.197,.39,.159],wing:[.235,.078,.274,.139],hind:[.115,-.253,.11,.09],tail:[0,-.116,-.284,.078]}
+ };
+ function classify(id,x,y,z){
+  const side=x>0?'L':'R',a=Math.abs(x);
+  switch(id){
+   case 'bear':
+    if(z>.39&&y>-.052)return 'head';
+    if(y<-.16||a>.235&&y<.045)return (z<-.305?'hind':'front')+side;
+    break;
+   case 'cheetah':
+    if(z>.489&&y>.02)return 'head';
+    if(z<-.375&&y>-.145)return 'tail';
+    if(y<-.028||a>.134&&y<.116&&(z>.193||z<-.025))return (z<.108?'hind':'front')+side;
+    break;
+   case 'elephant':
+    if(z>.641&&y<.05&&a<.155)return 'trunk';
+    if(z>.383&&y>-.115||z>.52||z>.092&&y>.045&&a>.29)return 'head';
+    if(z<-.791&&y>-.19)return 'tail';
+    if(y<-.232||a>.24&&y<-.088)return (z<-.153?'hind':'front')+side;
+    break;
+   case 'kangaroo':
+    if(y>.405)return 'head';
+    if(y>-.31&&z>.437&&a>.103&&y<.23)return 'arm'+side;
+    if(z<-.055&&y<-.204)return 'tail';
+    if(y<-.417||y<-.108&&a>.123)return 'hind'+side;
+    break;
+   case 'trex':
+    if(z>.475&&y<.289-.17*(z-.475)&&y>.104)return 'jaw';
+    if(y>.297||z>.33&&y>.141)return 'head';
+    if(z>.35&&y>-.24)return 'arm'+side;
+    if(z<-.319)return 'tail';
+    if(y<-.291||y<-.02&&a>.139)return 'hind'+side;
+    break;
+   case 'eagle':
+    if(a>.215&&z<.422&&y>-.23)return 'wing'+side;
+    if(z>.379&&y>.112)return 'head';
+    if(y<-.234&&z>-.115)return 'hind'+side;
+    if(z<-.302)return 'tail';
+    break;
+   case 'shark':
+    if(z<-.32)return 'tail';
+    if(a>.172&&y<-.054&&z<.38)return 'fin'+side;
+    if(z>.399&&y<-.064-.1*(z-.4))return 'jaw';
+    if(z>.31)return 'head';
+  }
+  return 'body'
+ }
+ let socket,metal;
+ function articulate(model,id){
+  const src=model.getObjectByProperty('isMesh',true),geo=src.geometry,p=geo.attributes.position;
+  const bins={},axes={},pt=new T.Vector3(),tmp=new T.Vector3();
+  for(let i=0;i<geo.index.count;i+=3){
+   const a=geo.index.getX(i),b=geo.index.getX(i+1),c=geo.index.getX(i+2);
+   pt.fromBufferAttribute(p,a).add(tmp.fromBufferAttribute(p,b)).add(tmp.fromBufferAttribute(p,c)).multiplyScalar(1/3);
+   const key=classify(id,pt.x,pt.y,pt.z);
+   (bins[key]??=[]).push(a,b,c)
+  }
+  // Nested jaw and trunk pivots follow the head. Share all of the source
+  // attributes, changing only indices. Dark ball joints back the cuts.
+  socket??=new T.SphereGeometry(1,16,10);
+  metal??=new T.MeshStandardMaterial({color:0x23344a,roughness:.42,metalness:.55});
+  for(const [name,[x,y,z,r]] of Object.entries(joints[id])){
+   for(const sign of x?[1,-1]:[1]){
+    const key=name+(x?sign>0?'L':'R':''),cut=new T.BufferGeometry();
+    if(!bins[key])throw Error('Missing '+id+' '+key);
+    for(const attr in geo.attributes)cut.setAttribute(attr,geo.attributes[attr]);
+    cut.setIndex(bins[key]);
+    const axis=axes[key]=new T.Group(),piece=new T.Mesh(cut,src.material);
+    axis.name=key;axis.position.set(sign*x,y,z);piece.position.copy(axis.position).negate();
+    axis.add(piece);
+    if(name==='jaw'||name==='trunk'){axis.position.sub(axes.head.position);axes.head.add(axis)}
+    else src.add(axis)
+   }
+  }
+  geo.setIndex(bins.body);
+  const light=BoltGLB.paint(T,model);
+  for(const [key,axis] of Object.entries(axes)){
+   const ball=new T.Mesh(socket,metal);
+   ball.scale.setScalar(joints[id][key.replace(/[LR]$/,'')][3]);axis.add(ball)
+  }
+  return {axes,light}
+ }
+ function pose(v,g){
+  const {axes:j,model}=v,o=ANI.o,I=ZCI,id=g.id;
+  const delta=n=>n.r[0]-n.r0[0],cap=x=>clamp(x,-.72,.72);
+  model.rotation.set(cap(g.root.r[0]-g.q.vr*ZD),g.root.r[1],g.root.r[2],'YXZ');
+  model.position.y=v.base+o[I.B]*g.S;
+  j.head.rotation.set(cap(delta(g.head)+(g.neck[0]?delta(g.neck[0])*.55:0)),g.head.r[1]*.75,0);
+  if(j.jaw)j.jaw.rotation.x=cap(delta(g.jaw)*.85);
+  if(j.trunk)j.trunk.rotation.set(-o[I.K1]*ZD,o[I.TY]*ZD,0);
+  if(j.tail)j.tail.rotation.set(delta(g.tail[0]),cap(g.tail[0].r[1]+(g.tail[1]?.r[1]||0)*.58),0);
+  g.legs.forEach((l,i)=>{
+   const pivot=j[(g.legs.length===4&&i<2?'front':'hind')+(i%2?'R':'L')];
+   const swipe=id==='bear'&&i===1&&ANI.spT!=null;
+   pivot.rotation.set(clamp(delta(l.hip)+.2*delta(l.knee),swipe?-1.32:-.69,.69),l.hip.r[1],l.hip.r[2],'YXZ')
+  });
+  g.arms.forEach((a,i)=>{j[i?'armR':'armL'].rotation.x=cap(delta(a.sh)+.4*delta(a.el))});
+  if(g.wings)g.wings.forEach(({s},i)=>{
+   const spread=P.onG?0:1-clamp(o[I.WS]/88,0,.92);
+   j[i?'wingR':'wingL'].rotation.set(0,-s*1.4*spread,s*(P.onG?0:o[I.WE]*ZD),'ZXY')
+  });
+  if(g.fins)g.fins.forEach(({f,s},i)=>j[i?'finR':'finL'].rotation.set(0,f.r[1]-s*28*ZD,f.r[2]+s*12*ZD));
+ }
  function request(id){
   cache.set(id,null);
   BoltGLB.load('r_'+id,asset=>{
@@ -1757,8 +1869,8 @@ const GLBA=(()=>{
    const scale=Math.min(a.h/size.y,Math.max(3.8*a.r,1.6*a.h)/size.z);
    root.name='r_'+id;root.visible=false;root.add(model);
    model.scale.setScalar(scale);model.position.y=-box.min.y*scale;
-   const light=BoltGLB.paint(T,model);
-   cache.set(id,{root,model,light});scene.add(root)
+   const {axes,light}=articulate(model,id);
+   cache.set(id,{root,model,light,axes,base:model.position.y});scene.add(root)
   })
  }
  G.step=t=>{
@@ -1766,10 +1878,14 @@ const GLBA=(()=>{
   const enabled=id&&scene&&window.T3X?.GLTFLoader&&S.gfx!=='low'&&player.vis&&!player.noWalk;
   if(enabled&&!cache.has(id))request(id);
   const v=enabled&&t>=1&&F.animal.vis&&cache.get(id);
-  if(G.shown&&G.shown!==id||G.shown&&!v)cache.get(G.shown).root.visible=false;
+  if(G.shown&&(!v||G.shown!==id))cache.get(G.shown).root.visible=false;
   BoltGLB.swap(G,v?id:null);
   if(!v)return;
+  // Keep procedural socket matrices current for roar, spray and swipe.
+  compose(player.W,P.x,P.y,P.z,0,P.yaw,0,1,1,1);
+  walk(F.animal,player.W,[],[]);
   F.animal.vis=false;
+  pose(v,g);
   v.root.visible=true;v.root.position.set(P.x,P.y,P.z);v.root.rotation.y=P.yaw;
   v.light()
  };
