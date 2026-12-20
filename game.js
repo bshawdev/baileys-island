@@ -1764,15 +1764,17 @@ const CougarGLB=(()=>{
     float phase=mergeTime;
     float band=rest53.y+.18*rest53.z;
     if(phase<5. && band>(phase-3.5)*.72) discard;
-    float panel=5.12+.69*rest53.y+.35*(.6-rest53.z)+step(0.,rest53.x)*.13;
+    float region=step(0.,rest53.x)+2.*step(rest53.z,.18)+4.*step(.39,rest53.y);
+    float panel=5.26+region*.123;
     float lit=smoothstep(panel,panel+.09,phase);
     float cyan=smoothstep(.06,.23,min(diffuseColor.b,diffuseColor.g)-diffuseColor.r);
     float eye=step(.62,rest53.z)*step(.47,rest53.y);
     float power=mix(lit,smoothstep(6.24,6.36,phase),eye);
-    outgoingLight=mix(vec3(.018,.048,.084),outgoingLight,lit);
+    outgoingLight=mix(vec3(.018,.048,.084),outgoingLight+diffuseColor.rgb*vec3(.52,.49,.34)*(.21+.79*max(0.,dot(normal,vec3(-.45,.58,.67)))),lit);
     outgoingLight=mix(outgoingLight,vec3(.04,1.55,2.6)*power,cyan);
     outgoingLight+=vec3(.02,.88,1.6)*(1.-smoothstep(4.7,5.4,phase))*(.48+1.-abs(normal.z));
    `:`
+    outgoingLight+=diffuseColor.rgb*vec3(.47,.52,.61)*(.22+.78*max(0.,dot(normal,vec3(-.45,.58,.67))));
     outgoingLight+=vec3(.05,1.27,2.2)*smoothstep(3.45,4.15,mergeTime)*(1.-step(5.,mergeTime));
    `)+'\n#include <opaque_fragment>')
   }
@@ -1796,7 +1798,7 @@ const CougarGLB=(()=>{
     s.uniforms.flight=fly;
     s.vertexShader='uniform float flight;\n'+s.vertexShader.replace('#include <skinning_vertex>',`#include <skinning_vertex>
      float a=flight*1.6;
-     transformed.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*transformed.xy+vec2(.55*flight,.24*abs(flight));`)
+     transformed.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*transformed.xy+vec2(.79*flight,.24*abs(flight));`)
    };
    const plate=mesh.clone(false);plate.geometry=geo;plate.material=mat;plate.visible=false;mesh.parent.add(plate);
    return t=>{const d=5.26+i*.123-t;plate.visible=d>0&&d<.29;fly.value=side*(d/.29)**2}
@@ -1837,7 +1839,13 @@ const CougarGLB=(()=>{
  }
  function giant(B,t,dt){
   const v=boss,spd=B.st==='walk'?B.spdNow:0;
+  // Remove additive poses even if the mixer skips an unchanged track.
+  if(!v.bones)v.bones=['head','frontUprL','frontUprR'].map(name=>{
+   const bone=v.model.getObjectByName(name);return {bone,rest:bone.quaternion.clone()}
+  });
+  for(const {bone,rest} of v.bones)bone.quaternion.copy(rest);
   play(v,spd>12?'run':spd>.6?'walk':'idle',dt,spd ? .46 : .74);
+  for(const {bone,rest} of v.bones)rest.copy(bone.quaternion);
   const pulse=(u,d)=>Math.sin(Math.PI*clamp(u/d,0,1));
   const roar=B.st==='intro'?pulse(t-6.2,1):B.st==='roar'?pulse(B.at,2.2):0;
   const down=B.st==='down'?clamp(B.at/1.1,0,1):0;
@@ -1845,11 +1853,11 @@ const CougarGLB=(()=>{
   v.model.scale.set(10,11.7*(1-.55*down-.19*clamp((6.7-t)*2,0,1)),9.6);v.model.position.z=-4.4;
   const lift=B.st==='intro'?pulse(t-6.91,.46):B.st==='stomp'?pulse(B.at,.68):0;
   for(const side of [-1,1]){
-   const arm=v.model.getObjectByName(side===1?'frontUprL':'frontUprR');
+   const arm=v.bones[side===1?1:2].bone;
    const reach=B.st==='swipe'&&B.side===side?pulse(B.at,1.1):B.st==='throw'&&side===1?pulse(B.at,1.2):0;
    arm.rotateX(-1.1*reach-(side===1 ? .86 : 0)*lift)
   }
-  v.model.getObjectByName('head').rotateX(-.42*roar);
+  v.bones[0].bone.rotateX(-.42*roar);
   ground(v);
   for(const panel of v.panels)panel(t)
  }
@@ -7340,9 +7348,9 @@ function stepCougarCut(dt){
    for(let j=0;j<64;j++)mergeGlow(...p,j,12,false)
   }
  }
- const orbit=CGT.yaw-1.75+2.36*ease(0,4.95)-.38*ease(5,7)-.44*pull;
- const d=28-6*ease(0,2)+127*grow-37*ease(5.9,7.1)+96*pull;
- camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+33*grow+86*pull,z+Math.cos(orbit)*d,
+ const orbit=CGT.yaw-2.48+1.53*ease(0,4.95)+.65*ease(5,7)-.92*pull;
+ const d=28-6*ease(0,2)+135*grow-34*ease(5.9,7.1)+96*pull;
+ camOv=[x+Math.sin(orbit)*d,y+5+9*ease(.5,2.65)+44*grow+86*pull,z+Math.cos(orbit)*d,
         x,y+2+2*ease(1,2.5)+39*grow+16*ease(6,7)-23*pull,z];
  if(t>=8){CUT='';cine(false);camOv=null;state='play';B.sc=1;bossFight()}
 }
