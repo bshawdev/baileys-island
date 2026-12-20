@@ -5423,6 +5423,7 @@ function spawnFriends(){const want=S.out.slice(0,maxOut());
  refreshBaseFriends();refreshHelpers()}
 // Friend shells. Each rigid pivot owns one merged buffer, including its lamps and trim.
 // Work in model coordinates, then bake to the pivot so the existing fold and gait still apply.
+const friendSidewall=torP(.2,20,5);
 function friendShell(d,vehicle){
  const id=d.id,turbo=id==='turbo',dash=id==='dash',rock=id==='boulder',sun=id==='sunny',
   rum=id==='rumble',nova=id==='nova',fire=id==='blaze',bus=id==='scoop',pilot=id==='winch',sky=id==='skye';
@@ -5433,16 +5434,16 @@ function friendShell(d,vehicle){
  const main={turbo:0xff720c,dash:0x8a36dc,boulder:0xffac08,sunny:0xff529e,rumble:0x91e70d,
   nova:navy,blaze:0xe91536,scoop:0xffc20a,winch:0x13b5b4,skye:0xf6f7ff}[id];
  const trim=dash?0xcea1ff:rum?black:sky?blue:rock?gun:sun?0x55eddd:white;
- const root=node(),st={root,wheels:[],rotors:[]},Q=Math.PI/2,sides=[-1,1];
- let g,origin,top=0;
+ const root=node(),st={root},Q=Math.PI/2,sides=[-1,1];
+ let g,top=0;
  const color=c=>typeof c==='number'?col(c):c;
  function part(x,y,z,paint){
-  origin=[x,y,z];g=new GB(ZPL);paint();
+  g=new GB(ZPL);paint();
   for(let i=0;i<g.a.length;i+=FL){
    top=Math.max(top,g.a[i+1]);
    g.a[i]-=x;g.a[i+1]-=y;g.a[i+2]-=z
   }
-  const n=kid(root,meshOf(g),origin);n.mesh.own=true;n.zoo=true;return n
+  const n=kid(root,meshOf(g),[x,y,z]);n.mesh.own=true;n.zoo=true;return n
  }
  function add(p,c,x,y,z,w,h,l,r){g.add(p,color(c),[x,y,z],[w,h,l],r)}
  function box(c,x,y,z,w,h,l,b=.045,r){add(RB(w,h,l,b),c,x,y,z,1,1,1,r)}
@@ -5457,21 +5458,25 @@ function friendShell(d,vehicle){
  function wheel(x,y,z,r,w,s,rim,tread){
   const ax=[0,0,Q],out=x+s*w*.5;
   disc(rubber,x,y,z,r*.955,w,ax);
-  for(const k of sides)add(TORF,black,x+k*w*.37,y,z,r*.81,r*.81,Math.min(w*.73,r*.9),[0,Q,0]);
+  for(const k of sides)add(friendSidewall,black,x+k*w*.37,y,z,r*.81,r*.81,Math.min(w*.73,r*.9),[0,Q,0]);
   if(tread)for(let j=0;j<14;j++){
    const a=j*Math.PI/7;
-   for(const k of sides)box(0x343348,x+k*w*.234,y+Math.cos(a)*r*.932,z+Math.sin(a)*r*.932,w*.54,r*.14,r*.34,.024,[a,k*.32,0])
+   for(const k of sides)add(BOX,0x343348,x+k*w*.234,y+Math.cos(a)*r*.932,z+Math.sin(a)*r*.932,w*.54,r*.14,r*.34,[a,k*.32,0])
   }
   disc(rim,out,y,z,r*.61,.055,ax);disc(gun,out+s*.033,y,z,r*.47,.04,ax);
   disc(black,out+s*.058,y,z,r*.34,.025,ax);disc(heavy?rim:led,out+s*.075,y,z,r*.225,.025,ax)
  }
  function face(y,z,w){
   const ox=(x,v,u)=>[x*w,y+v*w,z+u*w],arc=(pts,r)=>tube(led,pts.map(([x,v])=>ox(x,v,.022)),r*w);
-  box(steel,0,y,z-.165*w,1.09*w,.61*w,.3*w,.14*w);
-  box(0x071321,0,y,z-.124*w,w,.54*w,.27*w,.13*w);
+  // A recessed, rounded screen with a polished retaining lip and a flat LED plane.
+  const e=heavy||bus||fire?4.3:2.65;
+  const visor=loftP([[-.277,0,0,.48,.26,e],[-.137,0,0,.548,.318,e],
+   [-.054,0,0,.534,.305,e],[-.019,0,0,.49,.274,e],[0,0,0,.424,.224,e]],32);
+  add(visor,vehicle||heavy?gun:white,0,y,z-.033*w,1.07*w,1.05*w,w);
+  add(visor,0x071321,0,y,z+.012*w,.962*w,.954*w,w);
   for(const s of sides){
    const x=s*.205;
-   if(sun||bus||vehicle&&pilot||s===1&&(rum||pilot))arc([[x-.094,0],[x-.058,.065],[x,.084],[x+.06,.065],[x+.094,0]],.026);
+   if(sun||bus||vehicle&&pilot||s===-1&&(rum||pilot))arc([[x-.094,0],[x-.058,.065],[x,.084],[x+.06,.065],[x+.094,0]],.026);
    else if(sky&&!vehicle)arc([[x-s*.1,.02],[x,-.027],[x+s*.107,.01]],.024);
    else if(rum||pilot){
     add(TORF,led,...ox(x,.04,.026),.091*w,.115*w,.11*w);
@@ -5501,9 +5506,16 @@ function friendShell(d,vehicle){
   for(const [c,f,o] of [[gold,1,0],[led,.71,.035]])fin(c,[[-.16,.12],[0,.19],[.16,.12],[.13,-.08],[0,-.175],[-.13,-.08]].map(([x,v])=>[x*k*f,y+v*k*f]),z+o,.06)
  }
  function crown(y,z,k){
-  if(turbo||dash||sky){
+  if(sky){
+   shell(blue,0,y+.067*k,z-.3*k,.261*k,.28*k,.78*k,[.77,0,0]);
+   oval(led,0,y-.012*k,z+.027*k,.053*k,.069*k,.029*k)
+  }else if(turbo||dash){
    for(const s of sides)fin(dash?gold:white,[[0,-.16],[s*.51,.12],[s*.6,.29],[s*.5,.31],[0,.055]].map(([x,v])=>[x*k,y+v*k]),z,.08);
-   if(!turbo)shell(dash?main:blue,0,y+.165*k,z-.28*k,.235*k,.24*k,.85*k,[dash?.73:.48,0,0],{tb:.1,hb:.22,tf:.6});
+   if(dash){
+    fin(0xb165ff,[[-.13,.04],[-.033,.655],[.083,.49],[.154,.09],[0,-.06]].map(([x,v])=>[x*k,y+v*k]),z-.15*k,.29*k);
+    fin(trim,[[-.035,.091],[-.031,.542],[.06,.12]].map(([x,v])=>[x*k,y+v*k]),z+.003*k,.041*k)
+   }
+   if(dash)shell(main,0,y+.165*k,z-.28*k,.235*k,.24*k,.85*k,[.73,0,0],{tb:.1,hb:.22,tf:.6});
   }else if(fire){
    oval(main,0,y,.0,.58*k,.42*k,.54*k);
    oval(main,0,y-.02*k,z-.48*k,.72*k,.084*k,.68*k);
@@ -5588,9 +5600,16 @@ function friendShell(d,vehicle){
    disc(black,s*.575*k,y,0,.223*k,.118,[0,0,Q]);
    disc(trim,s*.636*k,y,0,.176*k,.105,[0,0,Q]);
    disc(led,s*.694*k,y,0,.114*k,.035,[0,0,Q]);
-   if(turbo||dash||sky)fin(turbo?main:sky?blue:main,[[0,3],[s*.48,3.18],[s*.57,3.38],[0,3.17]],.352,.17)
+   if(turbo||dash)fin(main,[[0,3],[s*.48,3.18],[s*.57,3.38],[0,3.17]],.352,.17)
   }
-  if(bus)box(main,0,2.95,-.17,1.265,.69,1.14,.174);
+  if(turbo){
+   shell(main,0,3.042,-.021,.943,.384,.911);
+   for(const s of sides)box(white,s*.074,3.177,.035,.101,.081,.542,.036)
+  }
+  if(bus){
+   box(main,0,2.95,-.28,1.265,.69,1.18,.174);
+   for(const s of sides)for(const j of [-.659,-.415])box(navy,s*.63,2.96,j,.066,.371,.203)
+  }
   if(nova)oval(navy,0,3.02,-.02,.495,.233,.454);
   crown(y+(jet||turbo?.274:.355)*k,.53*k,k)
  }
@@ -5626,7 +5645,7 @@ function friendShell(d,vehicle){
    }
    box(main,0,1.882,.529,1.199,.354,.272,.085);
    if(sun)awning(2.413,.526,.976);
-   if(fire){ladder(.521,2.38,-.551,1.907,true);grille(1.88,.667,.458,.344)}
+   if(fire){ladder(.623,2.467,-.551,2.137,true);grille(1.88,.667,.458,.344)}
    else tube(gun,[[-.135,1.927,.673],[0,1.887,.677],[.135,1.927,.673]],.014);
    if(bus){
     box(main,0,2.32,-.58,1.31,1.12,.8,.121);
@@ -5639,6 +5658,10 @@ function friendShell(d,vehicle){
    }
    box(main,0,2,.35,w,.619,.515,.112);grille(1.992,.613,w*.47,.5)
   }
+  if(rock||fire||bus||turbo){
+   box(gun,0,1.559,.304,w*.775,.132,.219);
+   for(const s of sides)box(steel,s*w*.31,1.565,.399,.147,.106,.068)
+  }
   if(!slim&&!pilot)for(const s of sides){
    const x=s*w*.362,z=turbo?.574:heavy?.63:.682;
    box(gun,x,1.933,z,.261,.237,.08);
@@ -5646,18 +5669,20 @@ function friendShell(d,vehicle){
   }
  }
  function leg(s,x){
-  const k=heavy?1.19:slim?.81:1;
+  const k=heavy?1.19:slim?.764:1;
   disc(gun,x,.93,0,.141*k,.84,Z3);
-  shell(heavy?main:trim,x,1.121,0,.42*k,.49,.453,[0,0,-s*.095]);
+  shell(heavy?main:sun||pilot||slim?white:trim,x,1.121,0,.42*k,.49,.453,[0,0,-s*.095]);
   disc(black,x,.831,0,.187*k,.398*k,[0,0,Q]);
   box(steel,x,.818,.191,.243*k,.225,.122);
   if(rum)spring(x,.968,.215,1.04);
   shell(main,x,.479,0,.59*k,.748,.679,null,{e:3.7});
+  if(!heavy)fin(dash?trim:sun||pilot||turbo?white:fire?gold:sky?blue:steel,
+   [[x-.176*k,.379],[x-.115*k,.695],[x+.115*k,.695],[x+.176*k,.379]],.324,.055);
   shell(trim,x,.319,.056,.621*k,.232,.681);
   shell(heavy||bus?gun:main,x,.184,.125,.57*k,.356,.877,null,{tf:.85});
   box(black,x,.055,.12,.532*k,.11,.751,.052);
   box(led,x,.268,.505,.229*k,.048,.049);
-  if(heavy||turbo||fire||pilot||bus)wheel(x+s*.298*k,heavy?.441:.485,heavy?.224:0,heavy?.441:.307,heavy?.414:.159,s,rum?main:gun,heavy);
+  if(heavy||turbo||fire||pilot||bus)wheel(x+s*(heavy?.322:.313)*k,heavy?.47:.485,heavy?.27:.041,heavy?.47:.331,heavy?.507:.198,s,rum?main:gun,heavy);
   else{
    disc(trim,x+s*.235,.474,0,.196,.128,[0,0,Q]);
    disc(led,x+s*.307,.474,0,.13,.045,[0,0,Q])
@@ -5665,12 +5690,13 @@ function friendShell(d,vehicle){
   if(nova||dash)fin(main,[[x,.766],[x+s*.464,.328],[x+s*.356,.666],[x,1.1]],0,.125)
  }
  function arm(s,x,cannon){
-  const k=heavy?1.21:slim?.75:1,xx=x+s*(sky?-.216:.164),y=2.228;
+  const k=heavy?1.21:slim?.75:1,xx=x+s*(sky?-.098:.164),y=2.228;
   tube(gun,[[x-s*.231,y,0],[x,y,0],[xx,1.686,0],[xx,1.201,.172]],.122*k);
+  if(slim)shell(white,xx,1.907,.035,.236,.439,.247,[0,0,s*(sky?-.26:.31)]);
   oval(black,xx,1.726,0,.161*k);
-  if(rum)wheel(x+s*.124,y,0,.433,.478,s,main,true);
+  if(rum)wheel(x+s*.124,y,.098,.477,.554,s,main,true);
   else{
-   shell(slim?trim:main,x,y,0,.577*k,.49*k,.703,[0,0,-s*.382]);
+   shell(slim?trim:main,x,y,0,(rock?.716:.577)*k,.49*k,.703,[0,0,-s*.382]);
    if(dash)fan(x,y,.345,.258);
    else if(turbo){
     box(gun,x,y,.337,.414,.259,.117,.059,[0,0,s*.3]);
@@ -5709,15 +5735,23 @@ function friendShell(d,vehicle){
  // Road bodies use separate steering pivots. Keep the cab, roof and chassis
  // as distinct assembly panels, with all the surface details baked in.
  function chassis(){
-  const y=rum?1.56:rock?1.36:.914,w=heavy?2.14:1.984;
+  const y=rum?1.69:rock?1.36:.914,w=heavy?2.14:1.984;
   box(black,0,y-.332,0,w*.93,.37,3.74,.125);
-  shell(main,0,y,0,w,.803,4.028,null,{e:4,p:6});
+  for(const s of sides){
+   box(steel,s*.726,y-.251,-1.906,.424,.184,.239);
+   box(red,s*.726,y-.207,-2.02,.312,.138,.071)
+  }
+  shell(main,0,turbo?.714:y,0,w,turbo?.495:.803,4.028,null,{e:4,p:6});
   if(turbo){
    shell(main,0,.813,.39,2.154,.743,3.84,[.061,0,0],{e:4,p:4,tf:.84,hf:.747});
    box(black,0,.544,2.245,1.88,.27,.184,.086);
    grille(.572,2.332,.863,.286);
    for(const s of sides){
-    box(white,s*.147,.988,1.613,.212,.089,1.434,.035,[.223,0,0]);
+    box(white,s*.147,1.066,1.613,.212,.097,1.434,.035,[.237,0,0]);
+    shell(main,s*.847,.971,1.238,.553,.336,1.441,[.116,0,0],{tf:.694});
+    box(black,s*1.021,.488,0,.089,.127,1.99);
+    box(main,s*1.019,.605,0,.101,.127,1.99);
+    box(red,s*.688,.848,-1.991,.524,.137,.147);
     box(white,s*.147,.771,2.292,.212,.179,.076,.021,[.273,0,0]);
     box(gun,s*.726,.869,2.101,.49,.285,.278,.116,[0,s*.33,s*.34]);
     for(const j of [0,1])oval(led,s*(.634+j*.168),.887+j*.066,2.247-.067*j,.077+j*.016,.079,.044);
@@ -5726,7 +5760,7 @@ function friendShell(d,vehicle){
    }
    box(main,0,1.561,-1.59,2.112,.107,.444,.047,[-.141,0,0]);return
   }
-  const h=rock?1.596:rum?1.625:1.09;
+  const h=rock?1.596:rum?1.748:1.09;
   box(main,0,h,1.504,w,.794,1.19,.177);
   box(steel,0,h-.385,2.044,w+.09,.239,.31,.104);
   for(const s of sides){
@@ -5734,7 +5768,12 @@ function friendShell(d,vehicle){
    box(fire||rock?lamp:led,s*.709,h,2.198,.296,.259,.125,.061);
    box(sun?led:gold,s*.71,h-.393,2.21,.229,.079,.042);
    box(black,s*.595,h+.514,1.31,.11,.49,.069);
-   if(rum)for(const j of sides)spring(s*.714,.985,j*1.604,1.58)
+   if(!rum)for(const j of sides){
+    const x=s*(heavy?1.146:1.034),z=j*1.25,r=rock?.757:.543;
+    const arc=Array.from({length:11},(_,i)=>[x,r+.008+r*Math.sin(i*Math.PI/10),z+r*Math.cos(i*Math.PI/10)]);
+    tube(main,arc,.067)
+   }
+   if(rum)for(const j of sides)spring(s*.737,.859,j*1.862,1.58)
   }
   if(sun||bus)tube(gun,[[-.244,h+.03,2.112],[-.131,h-.04,2.112],[0,h-.065,2.112],[.131,h-.04,2.112],[.244,h+.03,2.112]],.019);
   else grille(h,2.13,1.011,.711)
@@ -5743,9 +5782,9 @@ function friendShell(d,vehicle){
   if(turbo){
    shell(black,0,1.319,-.184,1.739,.908,2.303,[.076,0,0]);
    shell(main,0,1.595,-.18,1.684,.566,1.958,null,{tf:.82});
-   face(1.493,.941,1.412);crown(1.905,.955,1.295);return
+   face(1.543,1.002,1.412);crown(1.935,1.032,1.295);return
   }
-  const y=rock?2.355:rum?2.296:1.904,z=heavy?1.513:bus?1.21:1.695;
+  const y=rock?2.355:rum?2.464:1.904,z=heavy?1.513:bus?1.21:1.695;
   box(sun||fire?white:main,0,y,z-.823,1.99,1.29,1.602,.24);
   for(const s of sides){
    box(navy,s*.968,y,z-.773,.096,.74,.996,.047);
@@ -5754,7 +5793,7 @@ function friendShell(d,vehicle){
    box(gun,s*1.055,y,z-.135,.203,.383,.15,.067)
   }
   face(y,z,1.675);
-  if(sun)awning(y+.489,z-.021,1.68);
+  if(sun)awning(y+.584,z-.021,1.68);
   else if(fire){
    shell(red,0,y+.564,z-.662,2.133,.444,1.625);
    box(main,0,y+.432,z-.364,2.204,.124,1.117);
@@ -5801,6 +5840,7 @@ function friendShell(d,vehicle){
   if(sun)swirl(2.599,-.227,1.514)
  }
  if(!d.air){
+  st.wheels=[];
   part(0,1,1,chassis);part(0,2,.698,cab);
   if(!turbo)part(0,1.85,-1,rear);
   const r=rum?.787:rock?.707:turbo?.479:.497;
@@ -5845,10 +5885,11 @@ function friendShell(d,vehicle){
   part(0,y+.51,1,()=>{
    const h=nova?1.724:pilot?2.414:2.016,z=nova?1.945:pilot?1.142:1.597;
    shell(nova?white:main,0,h,z-.901,1.646,1.164,2.069,[.088,0,0],{tb:.48,hb:.412});
-   face(h,z+.068,1.386);
+   face(h,z+.125,1.386);
    if(!nova)crown(h+.44,z+.086,1.356)
   });
   if(nova){
+   st.rotors=[];
    st.rotors.push(part(0,2.732,0,()=>{
     disc(steel,0,2.425,0,.096,.652,Z3);oval(navy,0,2.768,0,.336,.166,.336);
     for(let j=0;j<4;j++){
@@ -5883,19 +5924,21 @@ function friendShell(d,vehicle){
  return st
 }
 function friendSet(d,root){
+ // Keep the stock water/submersible and fallback forms. Swap only the two
+ // authored models before first render, leaving the shared form builder alone.
  const st=makeFormSet(d.c,{root,style:d.style,car:d.car,own:{jet:d.air==='jet'}});
- const robot=friendShell(d,false),veh=friendShell(d,true);
- function replace(i,name,model){
-  freeTree(st.list[i]);root.kids[i]=st.list[i]=st[name]=model.root;
+ function replace(name,model){
+  const old=st[name];
+  root.kids[root.kids.indexOf(old)]=model.root;
+  st.list[st.list.indexOf(old)]=model.root;
+  st[name]=model.root;
+  freeTree(old);
   for(const key of Object.keys(model))if(key!=='root')st[key]=model[key];
   panelize(model.root,st)
  }
- replace(0,'robot',robot);
- if(veh.root.kids.length){
-  if(d.air==='heli')replace(2,'heli',veh);
-  else if(d.air)replace(3,'plane',veh);
-  else replace(1,'car',veh)
- }
+ replace('robot',friendShell(d,false));
+ if(d.air&&d.air!=='heli')st.flame=null;
+ replace(d.air==='heli'?'heli':d.air?'plane':'car',friendShell(d,true));
  return st
 }
 
