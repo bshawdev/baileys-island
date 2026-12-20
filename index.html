@@ -302,12 +302,12 @@ button.big.danger{background:#dc2626!important;color:#fff!important}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 try{const THREE=await import('three');
- const [ec,rp,ub,op,sp,fx,re,ao]=await Promise.all(['postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','environments/RoomEnvironment.js','postprocessing/GTAOPass.js'].map(p=>import('three/addons/'+p)));
- window.THREE=THREE;window.T3X={EffectComposer:ec.EffectComposer,RenderPass:rp.RenderPass,UnrealBloomPass:ub.UnrealBloomPass,OutputPass:op.OutputPass,ShaderPass:sp.ShaderPass,FXAAShader:fx.FXAAShader,RoomEnvironment:re.RoomEnvironment,GTAOPass:ao.GTAOPass};
+ const [ec,rp,ub,op,sp,fx,re,ao,gl]=await Promise.all(['postprocessing/EffectComposer.js','postprocessing/RenderPass.js','postprocessing/UnrealBloomPass.js','postprocessing/OutputPass.js','postprocessing/ShaderPass.js','shaders/FXAAShader.js','environments/RoomEnvironment.js','postprocessing/GTAOPass.js','loaders/GLTFLoader.js'].map(p=>import('three/addons/'+p)));
+ window.THREE=THREE;window.T3X={EffectComposer:ec.EffectComposer,RenderPass:rp.RenderPass,UnrealBloomPass:ub.UnrealBloomPass,OutputPass:op.OutputPass,ShaderPass:sp.ShaderPass,FXAAShader:fx.FXAAShader,RoomEnvironment:re.RoomEnvironment,GTAOPass:ao.GTAOPass,GLTFLoader:gl.GLTFLoader};
 }catch(e){console.warn('three.js could not load, using the classic renderer',e)}
 try{if(window.KM_GZ&&window.DecompressionStream){const s=atob(window.KM_GZ),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);window.KM_BIN=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}}catch(e){console.warn('models off',e)}try{delete window.KM_GZ}catch(e){}
 if(window.TEX_JPG){window.TEXI={};try{await Promise.all(Object.entries(window.TEX_JPG).map(async([k,u])=>{const im=new Image();im.src=u;await im.decode();window.TEXI[k]=im}))}catch(e){console.warn('textures off',e)}}
-const g=document.createElement('script');g.src='game.js?v=32';document.body.appendChild(g);
+const g=document.createElement('script');g.src='game.js?v=33';document.body.appendChild(g);
 </script>
 </body>
 </html>

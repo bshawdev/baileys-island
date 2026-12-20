@@ -1435,6 +1435,132 @@ let FR=null,WIPED=false;const OM={on:false,fx:0},SPACE={on:false,L:[0,1,0],look:
 // rings and a light flash for Bolt's eight cannons and for explosions. Runs on
 // the three.js renderer only. Low graphics and the classic renderer keep the
 // simple round particles from emit().
+// ===== Missionary shield (v51) =====
+// When the missionaries wave, a glowing bubble drops over Bolt from the top
+// down, flashes once, then fades away. The shield itself stays on, invisible,
+// and blocks the next few hits; each blocked hit shows a quick shimmer.
+// Three.js renderer only; the classic renderer just shows the toast.
+const SHLD={hits:0,t:0,cd:0};
+const SHX=(()=>{
+ const X={inst:false,t:-1,b:-1,r:2.6};let TH=null,grp=null,sph=null,ring=null,mat=null,rmat=null;
+ const VS=`varying vec3 vN,vP,vV;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`;
+ const FS=`uniform float uCut,uA,uFlash,uT;varying vec3 vN,vP,vV;
+  float hexEdge(vec2 p){vec2 r=vec2(1.,1.7320508),h=r*.5;vec2 a=mod(p,r)-h,b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;vec2 q=abs(g);return .5-max(dot(q,vec2(.5,.8660254)),q.x);}
+  void main(){vec3 p=normalize(vP);if(p.y<uCut-.02)discard;
+   float u=atan(p.z,p.x)*2.5464791,v=acos(clamp(p.y,-1.,1.))*5.0929582;float e=hexEdge(vec2(u,v));
+   float line=smoothstep(.07,.0,e),fres=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.2);
+   float band=smoothstep(.16,.0,abs(p.y-uCut))*step(-1.05,uCut)*step(uCut,1.05);
+   float twinkle=.6+.4*sin(uT*7.+u*1.3+v*2.1);
+   vec3 cy=vec3(.35,.95,1.),gold=vec3(1.,.86,.5),wh=vec3(1.);
+   vec3 col=cy*(fres*1.1+line*.55*twinkle+.05)+gold*fres*fres*.5+wh*(band*1.6+uFlash*.35);
+   float a=uA*(fres*.85+line*.4*twinkle+.07)+band*1.2+uFlash*.45;
+   gl_FragColor=vec4(col*a,a);}`;
+ X.install=(T,scene)=>{TH=T;grp=new T.Group();grp.visible=false;scene.add(grp);
+  mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+   uniforms:{uCut:{value:1},uA:{value:0},uFlash:{value:0},uT:{value:0}},vertexShader:VS,fragmentShader:FS});
+  sph=new T.Mesh(new T.SphereGeometry(1,48,32),mat);sph.renderOrder=5;sph.frustumCulled=false;grp.add(sph);
+  rmat=new T.MeshBasicMaterial({color:0x9ff4ff,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending});
+  ring=new T.Mesh(new T.TorusGeometry(1,.035,8,64),rmat);ring.rotation.x=Math.PI/2;ring.renderOrder=6;grp.add(ring);X.inst=true};
+ // how big the bubble is for the form Bolt is in right now
+ function size(){if(P.mode===5){const a=ANIM[P.animal]||{};return Math.max(2.4,(a.h||3)*.62+.9)}return[2.5,2.7,3.6,4.2,3.8][P.mode]||2.6}
+ X.give=()=>{X.t=0;X.b=-1;X.r=size();if(typeof BFX!=='undefined'&&BFX.ok()){const c=BFX.C(0x8ff6ff,2.2);BFX.flash(P.x,P.y+X.r,P.z,0x9ff4ff,1.2);
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;BFX.P({x:P.x+Math.cos(a)*X.r*.4,y:P.y+X.r*1.9,z:P.z+Math.sin(a)*X.r*.4,vx:Math.cos(a)*.8,vy:-2.5,vz:Math.sin(a)*.8,L:1.1,s0:.5,s1:.15,c0:c,a:1,f:4,fi:.05})}}};
+ X.block=()=>{if(X.t>=0)return;X.b=0;X.r=size()};
+ const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+ X.step=dt=>{if(!X.inst)return;if(X.t<0&&X.b<0){grp.visible=false;return}
+  const R=X.r,u=mat.uniforms;u.uT.value+=dt;grp.visible=true;grp.position.set(P.x,P.y+R*.62,P.z);
+  let cut=-1.2,A=0,fl=0,sc=1,ro=0,ry=1;
+  if(X.t>=0){X.t+=dt;const t=X.t;
+   if(t<.25){cut=1;A=t/.25*.25;ro=t/.25;ry=1}
+   else if(t<1.25){const k=ease((t-.25)/1);cut=1-2.15*k;A=.25+.55*k;ro=1-Math.max(0,(k-.85)/.15);ry=cut}
+   else if(t<1.6){const k=(t-1.25)/.35;cut=-1.2;A=.8;fl=Math.sin(k*Math.PI);sc=1+.07*Math.sin(k*Math.PI);
+    if(t-dt<1.25&&typeof BFX!=='undefined'&&BFX.ok()){const c=BFX.C(0xffe39a,2);for(let i=0;i<22;i++){const q=BFX.rdir();BFX.P({x:P.x+q[0]*R,y:P.y+R*.62+q[1]*R,z:P.z+q[2]*R,vx:q[0]*1.5,vy:1.2+Math.random()*1.5,vz:q[2]*1.5,L:1.3,s0:.42,s1:.1,c0:c,a:1,f:4,fi:.04})}}}
+   else if(t<2.7){const k=(t-1.6)/1.1;cut=-1.2;A=.8*(1-k)*(1-k);sc=1+.04*k}
+   else{X.t=-1;grp.visible=X.b>=0;if(X.b<0)return}}
+  if(X.b>=0&&X.t<0){X.b+=dt;const k=X.b/.5;if(k>=1){X.b=-1;grp.visible=false;return}cut=-1.2;A=.75*(1-k);fl=(1-k)*.8;sc=1+.05*k}
+  u.uCut.value=cut;u.uA.value=A;u.uFlash.value=fl;sph.scale.setScalar(R*sc);
+  const rc=Math.max(-1,Math.min(1,ry)),rr=Math.sqrt(Math.max(0,1-rc*rc))*R*sc;ring.visible=ro>.01&&rr>.05;ring.position.y=rc*R*sc;ring.scale.set(rr,rr,R*.9);rmat.opacity=ro*.9};
+ return X})();
+// ===== Bolt as a real 3D model (v51) =====
+// Bolt's robot form is now a Meshy model made from ChatGPT's approved Bolt design
+// (assets/models/bolt.glb, rigged, with Idle, Walking, Running and Jump_Run moves).
+// The old built-from-parts robot still plays the Magnetic Assembly transform, then
+// hands off to the model with a flash. Three.js renderer only; the classic renderer
+// keeps the old robot. Paint-shop colours recolour the model in its shader.
+const GLBR=(()=>{
+ const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,mats=[],RU=null;
+ const acts={},bones={},H_ROBOT=3.25;let v1,v2,v3,q1,q2,YV,IDQ;
+ const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+ G.install=(T,scene)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;G.inst=true;root=new T.Group();root.visible=false;scene.add(root);
+  v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion();
+  const L=new X.GLTFLoader(),ok=g=>{try{setup(g)}catch(e){console.warn('bolt model',e)}},bad=e=>console.warn('bolt model',e);
+  const emb=window.GLB_B64&&window.GLB_B64.bolt;if(emb){L.parse(b64(emb),'',ok,bad);try{delete window.GLB_B64.bolt}catch(e){}}else L.load('assets/models/bolt.glb',ok,undefined,bad)};
+ // paint shop: swap red, navy, white and cyan for the chosen colours, keeping the shading
+ const RECOL=`
+  if(uRe>.5){vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=mx>1e-4?(mx-mn)/mx:0.,lum=dot(c,vec3(.2126,.7152,.0722));
+   float mR=step(.5,sat)*step(max(c.g,c.b)*2.2,c.r);
+   float mB=step(.35,sat)*step(c.r*1.5,c.b)*step(c.g*1.15,c.b);
+   float mC=step(c.r*2.,min(c.g,c.b))*step(.2,min(c.g,c.b));
+   float mW=step(sat,.16)*step(.3,lum);
+   vec3 n=c;n=mix(n,uMain*lum/uLum.x,mR);n=mix(n,uSecond*lum/uLum.y,mB*(1.-mC));n=mix(n,uTrim*lum/uLum.z,mW);n=mix(n,uEyes*lum/uLum.w,mC);diffuseColor.rgb=n;}`;
+ function setup(g){model=g.scene;const box=new TH.Box3().setFromObject(model),h=(box.max.y-box.min.y)||1.9,s=H_ROBOT/h;
+  model.scale.setScalar(s);model.position.y=-box.min.y*s;
+  const lin=hx=>new TH.Color().setHex(hx),lumOf=c=>.2126*c.r+.7152*c.g+.0722*c.b,D=DEF_COLORS;
+  RU={uRe:{value:0},uMain:{value:lin(D.main)},uSecond:{value:lin(D.second)},uTrim:{value:lin(D.trim)},uEyes:{value:lin(D.eyes)},uEyeK:{value:new TH.Color(1,1,1)},
+   uLum:{value:new TH.Vector4(lumOf(lin(D.main)),lumOf(lin(D.second)),lumOf(lin(D.trim)),lumOf(lin(D.eyes)))}};
+  model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o;
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.emissiveIntensity=1.4;mats.push(m);
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,RU);
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRe;uniform vec3 uMain,uSecond,uTrim,uEyes,uEyeK;uniform vec4 uLum;')
+      .replace('#include <map_fragment>','#include <map_fragment>\n'+RECOL).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRe>.5)totalEmissiveRadiance*=uEyeK;')};
+    m.customProgramCacheKey=()=>'boltRecol'}});
+  root.add(model);mixer=new TH.AnimationMixer(model);
+  for(const c of g.animations){const a=mixer.clipAction(c),n=c.name;if(/jump/i.test(n)){a.setLoop(TH.LoopOnce,1);a.clampWhenFinished=true}const k=/jump/i.test(n)?'jump':/idle/i.test(n)?'idle':/run/i.test(n)?'run':/walk/i.test(n)?'walk':n;if(!acts[k])acts[k]=a}
+  cannon=mkCannon();root.add(cannon);cannon.visible=false;G.ready=true;play('idle',0);G.recolor()}
+ // the cannon arm from the approved sheet: red housing, navy clamp jaws with cyan strips, a glowing core
+ function mkCannon(){const T=TH,g=new T.Group(),P2=(c,r)=>new T.MeshPhysicalMaterial({color:c,roughness:r==null?.32:r,metalness:.05,clearcoat:.8,clearcoatRoughness:.2});
+  const red=P2(0xd62828),navy=P2(0x1b2f6b),dark=P2(0x14161c,.5),glow=new T.MeshStandardMaterial({color:0x0a3a40,emissive:0x5ff2ff,emissiveIntensity:2.4,roughness:.4});
+  g.userData.paint=[red,navy,glow];
+  const add=(geo,mat,p,r)=>{const m=new T.Mesh(geo,mat);m.position.set(...p);if(r)m.rotation.set(...r);m.castShadow=true;g.add(m);return m};const X90=[Math.PI/2,0,0];
+  add(new T.CylinderGeometry(.24,.27,.62,28),red,[0,0,.05],X90);
+  add(new T.TorusGeometry(.245,.045,10,28),navy,[0,0,.37]);add(new T.TorusGeometry(.265,.04,10,28),navy,[0,0,-.22]);
+  add(new T.CylinderGeometry(.15,.17,.34,24),dark,[0,0,.5],X90);
+  add(new T.CylinderGeometry(.115,.115,.06,24),glow,[0,0,.68],X90);
+  for(const s of [1,-1]){const j=add(new T.BoxGeometry(.3,.08,.5),navy,[0,s*.3,.45],[s*-.32,0,0]);
+   const st=new T.Mesh(new T.BoxGeometry(.2,.02,.32),glow);st.position.set(0,s*.045,0);j.add(st)}
+  return g}
+ function play(n,fade){const a=acts[n];if(!a||cur===a)return;a.reset();a.enabled=true;a.setEffectiveTimeScale(1);a.setEffectiveWeight(1);a.play();if(cur&&fade)a.crossFadeFrom(cur,fade,false);else if(cur)cur.stop();cur=a}
+ G.recolor=()=>{if(!RU)return;const c=S.colors||DEF_COLORS,D=DEF_COLORS,diff=c.main!==D.main||c.second!==D.second||c.trim!==D.trim||c.eyes!==D.eyes;
+  RU.uRe.value=diff?1:0;RU.uMain.value.setHex(c.main);RU.uSecond.value.setHex(c.second);RU.uTrim.value.setHex(c.trim);RU.uEyes.value.setHex(c.eyes);
+  const e=new TH.Color().setHex(c.eyes),d=new TH.Color().setHex(D.eyes);RU.uEyeK.value.setRGB(e.r/Math.max(.02,d.r),e.g/Math.max(.02,d.g),e.b/Math.max(.02,d.b));
+  if(cannon){const[r,n,gl]=cannon.userData.paint;r.color.setHex(c.main);n.color.setHex(c.second);gl.emissive.setHex(c.eyes)}};
+ G.flash=()=>{if(typeof BFX==='undefined'||!BFX.ok())return;const y=P.y+1.7;BFX.flash(P.x,y,P.z,0x8ff6ff,1.4);const c=BFX.C(0x8ff6ff,2.2);
+  for(let i=0;i<18;i++){const q=BFX.rdir();BFX.P({x:P.x+q[0]*1.3,y:y+q[1]*1.6,z:P.z+q[2]*1.3,vx:q[0]*3,vy:q[1]*3,vz:q[2]*3,L:.55,s0:.5,s1:.1,c0:c,a:1,f:4,fi:.04})}};
+ // called every frame right after the forms morph; t = transform progress (1 = done)
+ G.step=(dt,t)=>{if(!G.ready)return;
+  const show=!!(F&&F.robot&&F.robot.vis&&P.mode===0&&t>=1&&S.gfx!=='low');
+  if(show!==G.shown){G.shown=show;if(state==='play')G.flash()}
+  root.visible=show;if(!show)return;F.robot.vis=false;
+  root.position.set(P.x,P.y,P.z);root.rotation.set(0,P.yaw,0);
+  const sp=Math.abs(P.spd||0);airT=P.onG||P.wet?0:airT+dt;
+  if(P.wet){play('walk',.3);if(acts.walk)acts.walk.timeScale=.75}
+  else if(airT>.18){if(cur!==acts.jump&&acts.jump){play('jump',.15);acts.jump.time=.6}}
+  else if(sp<.6)play('idle',.3);
+  else if(sp<7.5){play('walk',.25);if(acts.walk)acts.walk.timeScale=clamp(sp/3.6,.7,1.7)}
+  else{play('run',.2);if(acts.run)acts.run.timeScale=clamp(sp/10,.85,1.6)}
+  mixer.update(dt);
+  for(const m of mats)m.emissiveIntensity=1.1+1.6*ENV.night;
+  // cannon arm: point the right arm at the muzzle spot the shots come from
+  armK+=((P.cannon?1:0)-armK)*Math.min(1,dt*12);const ba=bones.RightArm,bf=bones.RightForeArm,bh=bones.RightHand;
+  cannon.visible=armK>.3;
+  if(armK>.01&&ba&&bf&&bh){root.updateMatrixWorld(true);
+   ba.getWorldPosition(v1);const tp=l2w(-.84,2.08,2.1);v2.set(tp[0],tp[1],tp[2]).sub(v1).normalize();
+   ba.parent.getWorldQuaternion(q1);q2.setFromUnitVectors(YV,v2);q1.invert().multiply(q2);ba.quaternion.slerp(q1,armK);bf.quaternion.slerp(IDQ,armK);bh.quaternion.slerp(IDQ,armK);
+   root.updateMatrixWorld(true);bh.getWorldPosition(v3);root.worldToLocal(v3);cannon.position.copy(v3);
+   v2.set(tp[0],tp[1],tp[2]);root.worldToLocal(v2);v2.sub(v3).normalize();cannon.quaternion.setFromUnitVectors(v1.set(0,0,1),v2);
+   const k=Math.min(1,armK*1.2);cannon.scale.setScalar(.6+.4*k)}};
+ G.dbg=()=>({names:Object.keys(bones).join(','),sh:bones.RightArm&&bones.RightArm.getWorldPosition(new TH.Vector3()).toArray(),hd:bones.RightHand&&bones.RightHand.getWorldPosition(new TH.Vector3()).toArray(),tip:l2w(-.84,2.08,2.1),P:[P.x,P.y,P.z],ry:root&&root.rotation.y,vis:root&&root.visible,shown:G.shown,arm:armK,cv:cannon&&cannon.visible,cp:cannon&&cannon.position.toArray()});
+ return G})();
 const BFX=(()=>{
  const F={inst:false};
  let TH=null,atlas=null,A=null,N=null,light=null;const RINGS=[],LT={k:0,t:9};
@@ -1981,7 +2107,7 @@ const player=addRoot(node());
 const hookRope=addRoot(node(build(g=>g.add(BOX,col(0x39424e),[0,-.5,0],[.09,1,.09]))));
 const hookEnd=addRoot(node(build(g=>{g.add(BOX,col(0xc0c7cf),[0,0,0],[.5,.4,.5],0,{t:T.metal,r:.5});g.add(TOR,col(0x8a96a3),[0,-.55,0],[.42,.42,.42])})));
 let F={};
-function buildForms(){for(const k of player.kids)freeTree(k);player.kids.length=0;F=makeFormSet(S.colors,{root:player,style:'m',car:'sport',own:Object.assign({},S.own,{boatK:S.boatK})});F.animal=kid(player);F.list.push(F.animal);try{buildAnimal()}catch(e){}rebuildStatues()}
+function buildForms(){for(const k of player.kids)freeTree(k);player.kids.length=0;F=makeFormSet(S.colors,{root:player,style:'m',car:'sport',own:Object.assign({},S.own,{boatK:S.boatK})});F.animal=kid(player);F.list.push(F.animal);try{buildAnimal()}catch(e){}rebuildStatues();GLBR.recolor()}
 
 const statues=[];
 function makeStatue(x,z,yaw,sc,base){const t=robotTree(S.colors);const n=addRoot(t.root);n.p=[x,base,z];n.r=[0,yaw,0];n.s=[sc,sc,sc];t.armR.r[0]=-2.6;t.armL.r[0]=.2;return n}
@@ -2888,7 +3014,7 @@ function animate(dt){time+=dt;
   F.car.r[0]=-P.carPitch;F.car.r[2]=P.carRoll+P.steer*Math.min(1,sp/30)*.05}
  if(P.mode===2){for(const r of F.rotors)r.r[1]+=dt*26;if(F.tailRotor)F.tailRotor.r[0]+=dt*30;F.heli.r[0]=clamp(P.spd/22,-1,1)*.22;F.heli.r[2]=inp.x*.18}
  if(P.mode===3){if(F.prop)F.prop.r[2]+=dt*(20+P.spd);if(F.flame){const f=.8+.3*Math.random();F.flame.s=[f,f,f*(1+P.spd/60)]}F.plane.r[0]=-P.pitch;F.plane.r[2]=P.bank}
- F.hull.vis=!P.sub;F.sub.vis=!!P.sub;foldParts(F,F.list);morphFX(F.list,P.mode,P.prev,t,t0,P.x,P.y,P.z,true);animFriends(dt);stepSpace(dt);if(P.mode===5)animAnimal(dt);
+ F.hull.vis=!P.sub;F.sub.vis=!!P.sub;foldParts(F,F.list);morphFX(F.list,P.mode,P.prev,t,t0,P.x,P.y,P.z,true);GLBR.step(dt,t);animFriends(dt);stepSpace(dt);if(P.mode===5)animAnimal(dt);
  if(P.mode===4&&P.sub){F.boat.p[1]=0;F.boat.r[0]=-clamp(P.vy/14,-.35,.35);F.boat.r[2]=P.steer*.12}
  else if(P.mode===4){const w=H(P.x,P.z)<-.6;F.boat.p[1]=w?Math.sin(time*2.2+P.x*.05)*.15:0;F.boat.r[0]=w?Math.sin(time*1.7)*.04-clamp(P.spd/40,0,.08):0;F.boat.r[2]=w?Math.sin(time*1.3)*.04+P.steer*.06:0}
  const g2=act&&act.m.goal(act);arrow.vis=!!g2&&state!=='title';
@@ -3656,7 +3782,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
- BFX.install(TH,scene);ENDX.install(TH,renderer);
+ BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
@@ -3744,7 +3870,7 @@ function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);
   else if(state==='title'){stepTraffic(dt);stepPeds(dt);stepCows(dt)}
   else if(state==='cutscene'){stepCut(dt);stepBeams(dt);stepParts(dt)}
   music();
-  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
+  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
  catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n');console.error(e)}
  requestAnimationFrame(frame)}
 /* =====================================================================
@@ -5413,9 +5539,21 @@ const MISS=[];
    p.helmet=kid(root,build(g=>g.add(SPHM,col(0xf4f6f8),[0,1.83,-.01],[.135,.1,.15])));p.helmet.vis=k==='ride';if(k==='ride')p.book.vis=false;pair.people.push(p);
    if(k!=='walk'){const b=addRoot(node(bikeM));pair.bikes.push(b)}}
   MISS.push(pair)})})();
-function stepMissionaries(dt){for(const m of MISS){const vis=!SPACE.on&&dist2(m.cx,m.cz,eye[0],eye[2])<280;m.people.forEach(p=>p.root.vis=vis);m.bikes.forEach(b=>b.vis=vis);if(!vis)continue;
+// v51: only one pair is out at a time, and sometimes none, so meeting them is a treat.
+// They never appear or leave while the player can see them.
+const MSCH={on:-1,t:40+Math.random()*60};
+function missSched(dt){MSCH.t-=dt;if(MSCH.t>0)return;const seen=m=>m&&!SPACE.on&&dist2(m.cx,m.cz,eye[0],eye[2])<300;
+ if(MSCH.on>=0){if(seen(MISS[MSCH.on])){MSCH.t=8;return}MSCH.on=-1;MSCH.t=120+Math.random()*120}
+ else{const i=Math.random()*MISS.length|0;if(seen(MISS[i])){MSCH.t=8;return}MSCH.on=i;MSCH.t=150+Math.random()*90}}
+// v51: walking up to them gets a wave and an invisible shield that blocks the next 5 hits
+function missShield(){if(state!=='play')return;SHLD.hits=5;SHLD.t=600;SHLD.cd=90;if(SHX.inst)SHX.give();
+ tone(523,1046,.5,'sine',.05);tone(659,1318,.5,'sine',.04,.12);tone(784,1568,.6,'sine',.035,.24);
+ toast('🛡️ The missionaries gave you a shield! It blocks the next 5 hits.',4.5)}
+function stepMissionaries(dt){missSched(dt);SHLD.cd-=dt;if(SHLD.t>0){SHLD.t-=dt;if(SHLD.t<=0)SHLD.hits=0}
+ for(const m of MISS){const vis=MISS.indexOf(m)===MSCH.on&&!SPACE.on&&dist2(m.cx,m.cz,eye[0],eye[2])<280;m.people.forEach(p=>p.root.vis=vis);m.bikes.forEach(b=>b.vis=vis);if(!vis)continue;
  m.cool-=dt;const c0=pedPos(m);const dP=dist2(P.x,P.z,c0[0],c0[1]);
- if(dP<16&&P.y<WALK+10&&m.cool<=0&&state==='play'){if(m.wave<=0&&!once['miss'+MISS.indexOf(m)]){once['miss'+MISS.indexOf(m)]=1;tone(660,880,.12,'triangle',.06);tone(880,660,.14,'triangle',.05,.15)}m.wave=Math.max(m.wave,.6)}
+ if(dP<16&&P.y<WALK+10&&m.cool<=0&&state==='play'){if(m.wave<=0){tone(660,880,.12,'triangle',.06);tone(880,660,.14,'triangle',.05,.15);if(SHLD.cd<=0)m.give=.55}m.wave=Math.max(m.wave,.6)}
+ if(m.give>0){m.give-=dt;if(m.give<=0)missShield()}
  if(m.wave>0){m.wave-=dt;if(m.wave<=0&&dP<16)m.wave=.3;if(dP>=16&&m.wave<=0)m.cool=6}
  else{m.s+=m.dir*m.spd*dt;m.walk+=dt*m.spd*(m.k==='ride'?2.2:4)}
  const[x,z,yaw]=pedPos(m);const ix=m.cx-x,iz=m.cz-z,il=Math.hypot(ix,iz)||1,px=-iz/il,pz=ix/il;
@@ -6439,7 +6577,7 @@ function declined(price){if(SFX.drop)SFX.drop();if(S.coins<0)toast(`Declined. Yo
 const HPS={on:false,hp:100,max:100,inv:0};let hpUiT=0;
 function hpUI(){const b=$('hpb');b.classList.toggle('hide',!HPS.on||state==='title');$('hpF').style.width=Math.max(0,HPS.hp/HPS.max*100)+'%';$('hpN').textContent=Math.max(0,Math.ceil(HPS.hp));
  $('hpF').style.background=HPS.hp/HPS.max<.3?'linear-gradient(90deg,#dc2626,#fca5a5)':'';$('bossRow').style.display=BOSS.on?'':'none';if(BOSS.on)$('bhF').style.width=Math.max(0,BOSS.hp/BOSS.max*100)+'%'}
-function hurt(dmg,src){if(!HPS.on||HPS.inv>0||state!=='play'||KO.on)return false;HPS.hp-=dmg;HPS.inv=1.2;CAMKICK=Math.max(CAMKICK,.5);
+function hurt(dmg,src){if(!HPS.on||HPS.inv>0||state!=='play'||KO.on)return false;if(SHLD.hits>0){SHLD.hits--;HPS.inv=.8;if(SHX.inst)SHX.block();tone(1200,1600,.12,'triangle',.05);if(!SHLD.hits)toast('Your shield is used up.',2.5);return false}HPS.hp-=dmg;HPS.inv=1.2;CAMKICK=Math.max(CAMKICK,.5);
  const h=$('hurt');h.style.opacity=1;setTimeout(()=>{h.style.opacity=0},230);SFX.hurt();
  if(src){const dx=P.x-src[0],dz=P.z-src[1],l=Math.hypot(dx,dz)||1;V12.kb=[dx/l*28,dz/l*28]}
  hpUI();if(HPS.hp<=0)knockedOut();return true}
@@ -7332,5 +7470,5 @@ if(/[?&]studio/.test(location.search)){(()=>{
   const w=(new URLSearchParams(location.search).get('studio')||'');show(FR[w]?w:'z_lion');ST.ready=true},1200);
 })()}
 
-window.__bi={rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
+window.__bi={GLBR,SHLD,MSCH,SHX,missShield,missShow:i=>{MSCH.on=i;MSCH.t=999},MISS,rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
 })();
