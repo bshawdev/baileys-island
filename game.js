@@ -1482,19 +1482,19 @@ const SHX=(()=>{
   const rc=Math.max(-1,Math.min(1,ry)),rr=Math.sqrt(Math.max(0,1-rc*rc))*R*sc;ring.visible=ro>.01&&rr>.05;ring.position.y=rc*R*sc;ring.scale.set(rr,rr,R*.9);rmat.opacity=ro*.9};
  return X})();
 // ===== Bolt as a real 3D model (v51) =====
-// Bolt's robot form is now a Meshy model made from ChatGPT's approved Bolt design
-// (assets/models/bolt.glb, rigged, with Idle, Walking, Running and Jump_Run moves).
-// The old built-from-parts robot still plays the Magnetic Assembly transform, then
-// hands off to the model with a flash. Three.js renderer only; the classic renderer
-// keeps the old robot. Paint-shop colours recolour the model in its shader.
-const GLBR=(()=>{
- const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,mats=[],RU=null;
- const acts={},bones={},H_ROBOT=3.25;let v1,v2,v3,q1,q2,YV,IDQ;
+// Shared Meshy asset path. A failed or pending request leaves the morph rig intact.
+const BoltGLB=(()=>{
+ let RU;
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
- G.install=(T,scene)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;G.inst=true;root=new T.Group();root.visible=false;scene.add(root);
-  v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion();
-  const L=new X.GLTFLoader(),ok=g=>{try{setup(g)}catch(e){console.warn('bolt model',e)}},bad=e=>console.warn('bolt model',e);
-  const emb=window.GLB_B64&&window.GLB_B64.bolt;if(emb){L.parse(b64(emb),'',ok,bad);try{delete window.GLB_B64.bolt}catch(e){}}else L.load('assets/models/bolt.glb',ok,undefined,bad)};
+ function load(name,setup){
+  const bad=e=>console.warn(name+' model',e);
+  const ok=g=>{try{setup(g)}catch(e){bad(e)}};
+  try{
+   const loader=new window.T3X.GLTFLoader(),emb=window.GLB_B64?.[name];
+   if(emb){loader.parse(b64(emb),'',ok,bad);delete window.GLB_B64[name]}
+   else loader.load('assets/models/'+name+'.glb',ok,undefined,bad)
+  }catch(e){bad(e)}
+ }
  // paint shop: swap red, navy, white and cyan for the chosen colours, keeping the shading
  const RECOL=`
   if(uRe>.5){vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=mx>1e-4?(mx-mn)/mx:0.,lum=dot(c,vec3(.2126,.7152,.0722));
@@ -1503,17 +1503,49 @@ const GLBR=(()=>{
    float mC=step(c.r*2.,min(c.g,c.b))*step(.2,min(c.g,c.b));
    float mW=step(sat,.16)*step(.3,lum);
    vec3 n=c;n=mix(n,uMain*lum/uLum.x,mR);n=mix(n,uSecond*lum/uLum.y,mB*(1.-mC));n=mix(n,uTrim*lum/uLum.z,mW);n=mix(n,uEyes*lum/uLum.w,mC);diffuseColor.rgb=n;}`;
- function setup(g){model=g.scene;const box=new TH.Box3().setFromObject(model),h=(box.max.y-box.min.y)||1.9,s=H_ROBOT/h;
-  model.scale.setScalar(s);model.position.y=-box.min.y*s;
+ function paint(TH,model){
+  const mats=new Set();
+  if(!RU){
   const lin=hx=>new TH.Color().setHex(hx),lumOf=c=>.2126*c.r+.7152*c.g+.0722*c.b,D=DEF_COLORS;
   RU={uRe:{value:0},uMain:{value:lin(D.main)},uSecond:{value:lin(D.second)},uTrim:{value:lin(D.trim)},uEyes:{value:lin(D.eyes)},uEyeK:{value:new TH.Color(1,1,1)},
    uLum:{value:new TH.Vector4(lumOf(lin(D.main)),lumOf(lin(D.second)),lumOf(lin(D.trim)),lumOf(lin(D.eyes)))}};
-  model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o;
-   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.emissiveIntensity=1.4;mats.push(m);
+  }
+  model.traverse(o=>{
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.emissiveIntensity=1.4;mats.add(m);
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,RU);
      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRe;uniform vec3 uMain,uSecond,uTrim,uEyes,uEyeK;uniform vec4 uLum;')
       .replace('#include <map_fragment>','#include <map_fragment>\n'+RECOL).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRe>.5)totalEmissiveRadiance*=uEyeK;')};
     m.customProgramCacheKey=()=>'boltRecol'}});
+  recolor();
+  return ()=>{for(const m of mats)m.emissiveIntensity=1.1+1.6*ENV.night}
+ }
+ function recolor(){if(!RU)return;const c=S.colors||DEF_COLORS,D=DEF_COLORS,diff=c.main!==D.main||c.second!==D.second||c.trim!==D.trim||c.eyes!==D.eyes;
+  RU.uRe.value=diff?1:0;RU.uMain.value.setHex(c.main);RU.uSecond.value.setHex(c.second);RU.uTrim.value.setHex(c.trim);RU.uEyes.value.setHex(c.eyes);
+  const e=new window.THREE.Color().setHex(c.eyes),d=new window.THREE.Color().setHex(D.eyes);RU.uEyeK.value.setRGB(e.r/Math.max(.02,d.r),e.g/Math.max(.02,d.g),e.b/Math.max(.02,d.b));
+ }
+ function flash(){if(typeof BFX==='undefined'||!BFX.ok())return;const y=P.y+1.7;BFX.flash(P.x,y,P.z,0x8ff6ff,1.4);const c=BFX.C(0x8ff6ff,2.2);
+  for(let i=0;i<18;i++){const q=BFX.rdir();BFX.P({x:P.x+q[0]*1.3,y:y+q[1]*1.6,z:P.z+q[2]*1.3,vx:q[0]*3,vy:q[1]*3,vz:q[2]*3,L:.55,s0:.5,s1:.1,c0:c,a:1,f:4,fi:.04})}};
+ function swap(form,show){
+  if(show!==form.shown){form.shown=show;if(state==='play')flash()}
+ }
+ return {load,paint,recolor,flash,swap}
+})();
+
+// Bolt's robot form is now a Meshy model made from ChatGPT's approved Bolt design
+// (assets/models/bolt.glb, rigged, with Idle, Walking, Running and Jump_Run moves).
+// The old built-from-parts robot still plays the Magnetic Assembly transform, then
+// hands off to the model with a flash. Three.js renderer only; the classic renderer
+// keeps the old robot. Paint-shop colours recolour the model in its shader.
+const GLBR=(()=>{
+ const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,light;
+ const acts={},bones={},H_ROBOT=3.25;let v1,v2,v3,q1,q2,YV,IDQ;
+ G.install=(T,scene)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;G.inst=true;root=new T.Group();root.visible=false;scene.add(root);
+  v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion();
+  BoltGLB.load('bolt',setup)};
+ function setup(g){model=g.scene;const box=new TH.Box3().setFromObject(model),h=(box.max.y-box.min.y)||1.9,s=H_ROBOT/h;
+  model.scale.setScalar(s);model.position.y=-box.min.y*s;
+  model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o});
+  light=BoltGLB.paint(TH,model);
   root.add(model);mixer=new TH.AnimationMixer(model);
   for(const c of g.animations){const a=mixer.clipAction(c),n=c.name;if(/jump/i.test(n)){a.setLoop(TH.LoopOnce,1);a.clampWhenFinished=true}const k=/jump/i.test(n)?'jump':/idle/i.test(n)?'idle':/run/i.test(n)?'run':/walk/i.test(n)?'walk':n;if(!acts[k])acts[k]=a}
   cannon=mkCannon();root.add(cannon);cannon.visible=false;G.ready=true;play('idle',0);G.recolor()}
@@ -1530,16 +1562,13 @@ const GLBR=(()=>{
    const st=new T.Mesh(new T.BoxGeometry(.2,.02,.32),glow);st.position.set(0,s*.045,0);j.add(st)}
   return g}
  function play(n,fade){const a=acts[n];if(!a||cur===a)return;a.reset();a.enabled=true;a.setEffectiveTimeScale(1);a.setEffectiveWeight(1);a.play();if(cur&&fade)a.crossFadeFrom(cur,fade,false);else if(cur)cur.stop();cur=a}
- G.recolor=()=>{if(!RU)return;const c=S.colors||DEF_COLORS,D=DEF_COLORS,diff=c.main!==D.main||c.second!==D.second||c.trim!==D.trim||c.eyes!==D.eyes;
-  RU.uRe.value=diff?1:0;RU.uMain.value.setHex(c.main);RU.uSecond.value.setHex(c.second);RU.uTrim.value.setHex(c.trim);RU.uEyes.value.setHex(c.eyes);
-  const e=new TH.Color().setHex(c.eyes),d=new TH.Color().setHex(D.eyes);RU.uEyeK.value.setRGB(e.r/Math.max(.02,d.r),e.g/Math.max(.02,d.g),e.b/Math.max(.02,d.b));
+ G.recolor=()=>{BoltGLB.recolor();const c=S.colors||DEF_COLORS;
   if(cannon){const[r,n,gl]=cannon.userData.paint;r.color.setHex(c.main);n.color.setHex(c.second);gl.emissive.setHex(c.eyes)}};
- G.flash=()=>{if(typeof BFX==='undefined'||!BFX.ok())return;const y=P.y+1.7;BFX.flash(P.x,y,P.z,0x8ff6ff,1.4);const c=BFX.C(0x8ff6ff,2.2);
-  for(let i=0;i<18;i++){const q=BFX.rdir();BFX.P({x:P.x+q[0]*1.3,y:y+q[1]*1.6,z:P.z+q[2]*1.3,vx:q[0]*3,vy:q[1]*3,vz:q[2]*3,L:.55,s0:.5,s1:.1,c0:c,a:1,f:4,fi:.04})}};
+ G.flash=BoltGLB.flash;
  // called every frame right after the forms morph; t = transform progress (1 = done)
  G.step=(dt,t)=>{if(!G.ready)return;
   const show=!!(F&&F.robot&&F.robot.vis&&P.mode===0&&t>=1&&S.gfx!=='low');
-  if(show!==G.shown){G.shown=show;if(state==='play')G.flash()}
+  BoltGLB.swap(G,show);
   root.visible=show;if(!show)return;F.robot.vis=false;
   root.position.set(P.x,P.y,P.z);root.rotation.set(0,P.yaw,0);
   const sp=Math.abs(P.spd||0);airT=P.onG||P.wet?0:airT+dt;
@@ -1549,7 +1578,7 @@ const GLBR=(()=>{
   else if(sp<7.5){play('walk',.25);if(acts.walk)acts.walk.timeScale=clamp(sp/3.6,.7,1.7)}
   else{play('run',.2);if(acts.run)acts.run.timeScale=clamp(sp/10,.85,1.6)}
   mixer.update(dt);
-  for(const m of mats)m.emissiveIntensity=1.1+1.6*ENV.night;
+  light();
   // cannon arm: point the right arm at the muzzle spot the shots come from
   armK+=((P.cannon?1:0)-armK)*Math.min(1,dt*12);const ba=bones.RightArm,bf=bones.RightForeArm,bh=bones.RightHand;
   cannon.visible=armK>.3;
@@ -1583,6 +1612,136 @@ const MISSG=(()=>{
   if(wave)play(p,'wave',.2);else if(spd>.1){play(p,'walk',.3);if(p.acts.walk)p.acts.walk.timeScale=Math.min(1.5,Math.max(.7,spd/1.3))}else play(p,'idle',.3);
   p.mixer.update(dt);return true};
  return G})();
+// Vehicle GLBs use the same post-assembly handoff as Bolt. Keep the original
+// nodes alive for folding, upgrades, suspension, Low and the submarine.
+const GLBV=(()=>{
+ const names=['','car','heli','plane','boat'],models=[];
+ const V={shown:0,get ready(){return names.every((_,i)=>!i||models[i])}};
+ // The exports are welded. Partition indexed triangles once, sharing all
+ // attributes (including the original UVs, tangents and normals).
+ function partition(T,model,pivots,part){
+  const mesh=model.getObjectByProperty('isMesh',true),geo=mesh.geometry;
+  const pos=geo.attributes.position,index=geo.index,bins=[[],...pivots.map(()=>[])];
+  const center=new T.Vector3(),point=new T.Vector3();
+  for(let j=0;j<index.count;j+=3){
+   const a=index.getX(j),b=index.getX(j+1),c=index.getX(j+2);
+   center.fromBufferAttribute(pos,a).add(point.fromBufferAttribute(pos,b))
+    .add(point.fromBufferAttribute(pos,c)).multiplyScalar(1/3);
+   bins[part(center)].push(a,b,c)
+  }
+  if(bins.some(b=>!b.length))throw Error('Unrecognized vehicle geometry');
+  const joints=pivots.map(([name,x,y,z],k)=>{
+   const cut=new T.BufferGeometry();
+   for(const attr in geo.attributes)cut.setAttribute(attr,geo.attributes[attr]);
+   cut.setIndex(bins[k+1]);
+   const pivot=new T.Group(),piece=new T.Mesh(cut,mesh.material);
+   pivot.name=name;pivot.position.set(x,y,z);piece.position.copy(pivot.position).negate();
+   pivot.add(piece);mesh.add(pivot);return pivot
+  });
+  geo.setIndex(bins[0]);
+  return joints
+ }
+ function carParts(T,model){
+  // Measured in unrotated GLB space. The wheel axis is Z before the
+  // quarter turn. Steer the axle first, then roll about its local axis.
+  const front=-.422,rear=.398,y=-.174,r=.221;
+  const pivots=[front,rear].flatMap(x=>[-1,1].map(s=>[
+   (x<0?'front':'rear')+(s<0?'Right':'Left'),x,y,s*.47]));
+  const wheels=partition(T,model,pivots,({x,y:py,z})=>{
+   const dx=x-(x<0?front:rear),dy=py-y;
+   if(Math.abs(z)<.345||dx*dx+dy*dy>.224**2)return 0;
+   return (x<0?1:3)+(z>0?1:0)
+  });
+  let spin=0;
+  return dt=>{
+   spin=(spin+P.spd*dt/(r*model.scale.x))%(2*Math.PI);
+   wheels.forEach((w,k)=>{
+    w.rotation.set(0,k<2?-P.steer*.45:0,spin,'YXZ');
+    // The procedural axle lists +X then -X. Meshy lists -Z then +Z.
+    w.position.y=y+(F.wheels[k^1].sus||0)/model.scale.x
+   })
+  }
+ }
+ function helicopterParts(T,model){
+  const [main,tail]=partition(T,model,[['mainRotor',-.16,.335,0],['tailRotor',.797,.015,0]],
+   ({x,y})=>y>.298?1:(x-.797)**2+(y-.015)**2<.109**2?2:0);
+  // Fade in the swept area as the rotor spools up. Leave the hub clear.
+  const disc=new T.RingGeometry(.115,.79,72,12),rgba=[];
+  for(let ring=0;ring<=12;ring++){
+   const alpha=Math.sin(Math.PI*ring/12);
+   for(let j=0;j<=72;j++)rgba.push(1,1,1,alpha)
+  }
+  disc.setAttribute('color',new T.Float32BufferAttribute(rgba,4));
+  const haze=new T.Mesh(disc,new T.MeshBasicMaterial({
+   color:0xb0dbff,vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false}));
+  haze.rotation.x=-Math.PI/2;main.add(haze);
+  let rpm=0;
+  return dt=>{
+   rpm=Math.min(1,rpm+dt*2.4);
+   main.rotation.y+=26*dt*rpm;tail.rotation.z+=30*dt*rpm;
+   haze.material.opacity=.145*rpm*rpm
+  }
+ }
+ V.install=(T,scene)=>{
+  if(!window.T3X?.GLTFLoader)return;
+  names.forEach((name,i)=>{
+   if(!i)return;
+   BoltGLB.load(name,g=>{
+    const root=new T.Group(),model=g.scene,box=new T.Box3().setFromObject(model);
+    const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+    model.rotation.y=Math.PI/2; // Meshy nose -X to game +Z
+    root.visible=false;root.name='Bolt '+name;root.add(model);
+    const move=i===1?carParts(T,model):i===2?helicopterParts(T,model):null;
+    const light=BoltGLB.paint(T,model);
+    let key=null;
+    function fit(){
+     const boat=S.boatK,variant=i===4?boat:i===3?!!S.own.jet:i===2?!!S.own.twinHeli:0;
+     if(key===variant)return;
+     key=variant;
+     // Lengths from makeFormSet, excluding the swept rotor and propeller.
+     const [base,top]=formH(i,boat);
+     const length=[0,4.8,variant?11:8.6,variant?8.5:6.9,
+      boat==='battleship'?32:boat==='bigBoat'?11.3:6.7][i];
+     const scale=Math.min(length/size.x,(top-base)/size.y);
+     model.scale.setScalar(scale);
+     model.position.set(-center.z*scale,base-box.min.y*scale,center.x*scale-(i===2?1.25:0))
+    }
+    models[i]={root,model,fit,light,move};scene.add(root)
+   })
+  })
+ };
+ V.step=(dt,t)=>{
+  const i=P.mode,form=F.list[i],v=models[i];
+  const show=v&&form.vis&&player.vis&&!player.noWalk&&t>=1&&S.gfx!=='low'&&!(i===4&&P.sub)?i:0;
+  if(V.shown&&V.shown!==show)models[V.shown].root.visible=false;
+  BoltGLB.swap(V,show);
+  if(!show)return;
+  form.vis=false;v.fit();v.light();v.move?.(dt);
+  const root=v.root;root.visible=true;
+  root.position.set(P.x,P.y+form.p[1],P.z);
+  root.rotation.set(form.r[0],P.yaw,form.r[2],'YXZ')
+ };
+ // Draw the existing animated accessories under the hidden form's pose.
+ // The panel wrappers have identity transforms at full deployment.
+ const nozzles=m4();
+ V.accessories=(op,tr)=>{
+  const i=V.shown;
+  if(i!==2&&!(i===3&&F.flame))return;
+  const form=F.list[i];
+  compose(form.L,...form.p,...form.r,...form.s);mul(form.W,player.W,form.L);
+  if(i===2){walk(F.gunMount,form.W,op,tr);walk(F.gunSpin,form.W,op,tr)}
+  else{
+   // Reuse the two plumes in the jet node. Their centres are ±.36
+   // before flicker. The GLB exhausts sit at (.675,.03,±.235).
+   const jet=models[i].model,s=jet.scale.x,f=F.flame;
+   compose(nozzles,0,jet.position.y+.03*s-f.p[1],jet.position.z-.66*s-f.p[2],
+    0,0,0,.235*s/(.36*f.s[0]),1.7,1);
+   mul(nozzles,form.W,nozzles);walk(f,nozzles,op,tr)
+  }
+ };
+ return V
+})();
+
 const BFX=(()=>{
  const F={inst:false};
  let TH=null,atlas=null,A=null,N=null,light=null;const RINGS=[],LT={k:0,t:9};
@@ -2066,7 +2225,7 @@ function makeFormSet0(c,o){const R0=o.root||node(),Fs={root:R0},M=c.main,S2=c.se
   const rm=ownMesh(g=>{g.add(SPHL,col(DK),Z3,[.3,.2,.3]);for(let i=0;i<3;i++){const a=i/3*Math.PI*2;g.add(BOX,col(0x39424e),[Math.cos(a)*2.8,0,Math.sin(a)*2.8],[5.6,.06,.4],[0,-a,0]);g.add(BOX,col(S2),[Math.cos(a)*5.4,.02,Math.sin(a)*5.4],[.6,.07,.42],[0,-a,0])}});
   kid(heli,ownMesh(g=>{g.add(CYL,col(M),[0,2.5,-5.3],[.5,4.2,.5],[Math.PI/2,0,0]);g.add(CYL,col(S2),[0,2.5,-5.3],[.52,.5,.52],[Math.PI/2,0,0]);g.add(BOX,col(S2),[0,3.5,-7.2],[.16,2,1.2],[-.25,0,0]);
    g.add(BOX,col(M),[0,2.5,-7],[2.6,.12,.8]);for(const s of [-1,1])g.add(BOX,col(S2),[s*1.3,2.75,-7],[.1,.6,.7])},PANEL));
-  Fs.rotors.push(kid(heli,rm,[0,3.75,2.0]),kid(heli,rm,[0,3.75,-2.5]));kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.34,.3,.34]);g.add(BOX,col(0x39424e),[0,.22,0],[.3,.2,.5])},PANEL),[0,.88,2.75]);Fs.gunSpin=kid(heli,gunMesh(3,1.3,.1),[0,.78,2.85]);Fs.tailRotor=kid(heli,ownMesh(g=>{g.add(BOX,col(0x39424e),Z3,[.06,1.8,.2]);g.add(BOX,col(0x39424e),Z3,[.06,.2,1.8])}),[.25,3.6,-7.4])}
+  Fs.rotors.push(kid(heli,rm,[0,3.75,2.0]),kid(heli,rm,[0,3.75,-2.5]));Fs.gunMount=kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.34,.3,.34]);g.add(BOX,col(0x39424e),[0,.22,0],[.3,.2,.5])},PANEL),[0,.88,2.75]);Fs.gunSpin=kid(heli,gunMesh(3,1.3,.1),[0,.78,2.85]);Fs.tailRotor=kid(heli,ownMesh(g=>{g.add(BOX,col(0x39424e),Z3,[.06,1.8,.2]);g.add(BOX,col(0x39424e),Z3,[.06,.2,1.8])}),[.25,3.6,-7.4])}
  else{kid(heli,ownMesh(g=>{const DM=col(0x2c3138),GLH={t:20,r:1};
    g.add(loftP([[-1.5,0,1.6,.5,.5,2.6],[-.8,0,1.62,.86,.86,2.8],[0,0,1.64,.96,.96,3],[1,0,1.56,.92,.88,2.8],[1.8,0,1.42,.74,.7,2.5],[2.4,0,1.3,.44,.44,2.2],[2.7,0,1.24,.08,.08,2]],22),col(M),Z3,O3,Z3,PAINT);
    g.add(loftP([[.5,0,1.95,.72,.45,2.4],[1.5,0,1.84,.76,.5,2.4],[2.3,0,1.56,.52,.36,2.2],[2.62,0,1.38,.12,.08,2]],18),col(0x1b2430),Z3,O3,Z3,GLH);
@@ -2081,7 +2240,7 @@ function makeFormSet0(c,o){const R0=o.root||node(),Fs={root:R0},M=c.main,S2=c.se
   Fs.rotors.push(kid(heli,ownMesh(g=>{g.add(CYL20,col(0x2c3138),Z3,[.32,.22,.32],0,CHROME);for(let i=0;i<4;i++){const a=i/4*Math.PI*2;
     g.add(BOX,col(0x30353c),[Math.cos(a)*2.8,0,Math.sin(a)*2.8],[5.3,.05,.32],[0,-a,.04]);g.add(BOX,col(S2),[Math.cos(a)*5.3,.01,Math.sin(a)*5.3],[.35,.055,.33],[0,-a,0])}}),[0,3.3,-.3]));
   Fs.tailRotor=kid(heli,ownMesh(g=>{g.add(CYL7,col(0x2c3138),Z3,[.08,.1,.08],[0,0,Math.PI/2]);g.add(BOX,col(0x30353c),Z3,[.05,1.3,.16]);g.add(BOX,col(0x30353c),Z3,[.05,.16,1.3])}),[.2,2.4,-5.65]);
-  kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.3,.26,.3]);g.add(BOX,col(0x39424e),[0,.2,0],[.26,.18,.42])},PANEL),[0,.92,1.9]);Fs.gunSpin=kid(heli,gunMesh(3,1.1,.09),[0,.84,2.0])}
+  Fs.gunMount=kid(heli,ownMesh(g=>{g.add(SPHL,col(0x39424e),Z3,[.3,.26,.3]);g.add(BOX,col(0x39424e),[0,.2,0],[.26,.18,.42])},PANEL),[0,.92,1.9]);Fs.gunSpin=kid(heli,gunMesh(3,1.1,.09),[0,.84,2.0])}
  const plane=kid(R0);Fs.plane=plane;Fs.prop=null;Fs.flame=null;
  if(own.jet){kid(plane,ownMesh(g=>{const GL={t:20,r:1},DM=col(0x2c3138);
    g.add(loftP([[-4.1,0,1.25,.44,.4,2.4],[-3.5,0,1.3,.66,.5,3],[-2,0,1.36,.8,.58,3.2],[0,0,1.38,.76,.62,3],[1.6,0,1.36,.6,.56,2.6],[2.8,0,1.32,.42,.42,2.2],[3.8,0,1.28,.2,.22,2],[4.5,0,1.26,.03,.04,2]],24),col(M),Z3,O3,Z3,PAINT);
@@ -3039,6 +3198,7 @@ function animate(dt){time+=dt;
  F.hull.vis=!P.sub;F.sub.vis=!!P.sub;foldParts(F,F.list);morphFX(F.list,P.mode,P.prev,t,t0,P.x,P.y,P.z,true);GLBR.step(dt,t);animFriends(dt);stepSpace(dt);if(P.mode===5)animAnimal(dt);
  if(P.mode===4&&P.sub){F.boat.p[1]=0;F.boat.r[0]=-clamp(P.vy/14,-.35,.35);F.boat.r[2]=P.steer*.12}
  else if(P.mode===4){const w=H(P.x,P.z)<-.6;F.boat.p[1]=w?Math.sin(time*2.2+P.x*.05)*.15:0;F.boat.r[0]=w?Math.sin(time*1.7)*.04-clamp(P.spd/40,0,.08):0;F.boat.r[2]=w?Math.sin(time*1.3)*.04+P.steer*.06:0}
+ GLBV.step(dt,t);
  const g2=act&&act.m.goal(act);arrow.vis=!!g2&&state!=='title';
  if(g2){arrow.p=[P.x,P.y+HGT()+2.6+Math.sin(time*3)*.25,P.z];const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);arrow.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.6,Math.atan2(dx,dz),0]}
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('show')}
@@ -3804,7 +3964,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
- BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);MISSG.install(TH,scene);
+ BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
@@ -3826,7 +3986,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  render3=function(){
   const boostF=(P.mode===1&&P.boostT>0||inp.boost&&P.mode>0&&Math.abs(P.spd)>6)?.09:0;FOVY=SPACE.fov||clamp(1.25-W_/H_*.15,.82,1.15)+boostF;
   for(const r of ROOTS)if(r.bill)r.r[1]=Math.atan2(eye[0]-r.p[0],eye[2]-r.p[2])+(r.billF?Math.PI:0);
-  opq.length=0;trn.length=0;SKQ.length=0;const olF=stamp+1;for(const r of ROOTS)if(!r.noWalk&&(SPACE.on?(r.space||r===player):!r.space)){const a=opq.length;walk(r,IDENT,opq,trn);if(SBART&&(r===player||r.ol))for(let i=a;i<opq.length;i++)opq[i].olF=olF}skinStep();
+  opq.length=0;trn.length=0;SKQ.length=0;const olF=stamp+1;for(const r of ROOTS)if(!r.noWalk&&(SPACE.on?(r.space||r===player):!r.space)){const a=opq.length;walk(r,IDENT,opq,trn);if(r===player)GLBV.accessories(opq,trn);if(SBART&&(r===player||r.ol))for(let i=a;i<opq.length;i++)opq[i].olF=olF}skinStep();
   if(SBART){const wpx=Math.max(1.8,3.4*H_/1080);HULL.uniforms.uPx.value.set(2*wpx/W_,2*wpx/H_)}
   const UW=!SPACE.on&&eye[1]<-.3&&H(eye[0],eye[2])<eye[1];FOGC=SPACE.on?[0,0,0]:UW?[.03,.19,.28]:ENV.fog;FOGR=SPACE.on?[20000,40000]:UW?[3,80]:OM.on?[900,4200]:S.gfx==='low'?[170,760]:[320,1500];if(SBART&&!UW&&!SPACE.on&&!OM.on){const k=1+1.8*ENV.night;FOGR=[FOGR[0]*k,FOGR[1]*k]}
   camera.fov=FOVY*180/Math.PI;camera.aspect=W_/H_;camera.near=NEAR;camera.far=SPACE.on?42000:OM.on?FAR:S.gfx==='low'?FAR_LOW:FAR;camera.position.set(eye[0],eye[1],eye[2]);camera.lookAt(tgt[0],tgt[1],tgt[2]);camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -7493,5 +7653,5 @@ if(/[?&]studio/.test(location.search)){(()=>{
   const w=(new URLSearchParams(location.search).get('studio')||'');show(FR[w]?w:'z_lion');ST.ready=true},1200);
 })()}
 
-window.__bi={MISSG,GLBR,SHLD,MSCH,SHX,missShield,missShow:i=>{MSCH.on=i;MSCH.t=999},MISS,rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
+window.__bi={MISSG,GLBR,GLBV,SHLD,MSCH,SHX,missShield,missShow:i=>{MSCH.on=i;MSCH.t=999},MISS,rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
 })();
