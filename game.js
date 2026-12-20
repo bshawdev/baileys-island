@@ -1127,7 +1127,296 @@ const inZone=(x,z,pad)=>ZONES.some(([a,b,c,d])=>x>a-(pad||0)&&x<c+(pad||0)&&z>b-
   for(const[a,b]of [[zc-11,zc+.8],[zc+4.4,zc+11]])for(const ry of [.45,.85]){const mz=(a+b)/2;W.add(BOX,col(0xffffff),[sx*6.6,H(sx*6.6,mz)+ry,mz],[.08,.1,b-a])}
   ungrp();tree(sx*25,zc-6,.9+R()*.3,1+(i%3))}})();
 // --- farm ---
-const COWS=[];
+// Farm figures face +Z. Build each species once in joint-local coordinates.
+// The built-in renderer uses the same parts as the instanced Three batches.
+const COWS=[],flock=[],farmTypes=new Map(),farmRandom=rng(57023);
+function farmShape(id,far){
+ const cow=id==='cow',pig=id==='pig',wool=id==='sheep',hen=id==='hen';
+ const white=0xfff8ef,ink=0x29252c,rose=0xff9fab,pink=0xf77585,cream=0xffdea2,
+  gold=0xffb51b,red=0xe81e35,face=0x50403c,cyan=0x19faff,
+  coat=pig?rose:wool?0xffefd8:white,skin=wool?face:coat;
+ const parts=[],both=[-1,1],fine=sphP(24,16);
+ let g,spots=0;
+ function part(name,parent,p,draw){
+  g=new GB();draw();
+  parts.push({name,parent,p,g,spots});spots=0
+ }
+ const paint=c=>col(c,c===cyan?1:c===ink||c===0x080710?0:.035);
+ function ball(c,x,y,z,w,h=w,d=w,r=0){
+  g.add(far?SPHL:wool&&w===.307?SPHM:w>.32?fine:w>.12?SPH:SPHM,paint(c),[x,y,z],[w,h,d],[r,0,0])
+ }
+ function tube(c,pts,r){
+  ztube(g,paint(c),pts,typeof r==='number'?pts.map(()=>r):r,{seg:far?6:12,sub:far?1:4})
+ }
+ function strip(x,y,z){
+  for(const s of both){
+   g.add(zarm(.085,.087,.319,{m:6,n:10}),paint(0x49bdd4),[s*x,y,z]);
+   g.add(zarm(.059,.049,.274,{m:6,n:10}),paint(cyan),[s*(x+.025),y,z])
+  }
+ }
+ // Signed fields give the Holstein markings curved edges even on a coarse mesh.
+ function spotted(pr,p,s,mask){
+  const start=g.a.length;
+  g.add(pr,paint(white),p,s);spots=g.a.length;
+  for(let k=start;k<g.a.length;k+=FL){
+   const v=mask(Math.abs(g.a[k]-p[0]),g.a[k+1]-p[1],g.a[k+2]-p[2]);
+   if(R3)g.a[k+11]=v;
+   else if(v<0)g.a.splice(k+6,3,.16,.14,.17)
+  }
+ }
+ const headY=hen?1.55:cow?1.51:wool?1.44:1.22,headZ=hen?.46:cow?.94:.81;
+ part('body','root',[0,0,0],()=>{
+  if(cow){
+   spotted(zarm(1.02,1.02,1.99,{e:2.38,p:2.65,m:far?12:40,n:far?12:36}),[0,1.066,0],O3,
+    (x,y,z)=>Math.min(Math.hypot(z-.02,y+.01)-.212+.036*Math.sin(y*21+z*11),
+     Math.hypot((z+.51)*.73,y-.48)-.258+.04*Math.sin(z*19+x*8),
+     Math.hypot(z-.60,y-.32)-.244+.046*Math.cos(z*14+y*13),.87+z+.08*Math.sin(y*13+x*7)));
+   ball(white,0,1.32,.704,.399,.436,.434);
+   g.add(cylP(1,1,32),paint(0x763e24),[0,1.398,.807],[.466,.129,.48],[.777,0,0]);
+   ball(gold,0,1.074,1.168,.066);
+   g.add(cylP(.55,1,18),paint(gold),[0,.934,1.168],[.125,.209,.125]);
+   ball(gold,0,.829,1.168,.15,.037,.15);ball(0xb56a18,0,.79,1.168,.05);
+   strip(.489,1.03,-.49)
+  }else if(hen){
+   ball(white,0,.953,0,.631,.61,.815);
+   ball(gold,0,.371,0,.264,.184,.379)
+  }else{
+   ball(coat,0,1.055,0,.614,.613,.967);
+   if(wool){
+    for(let i=-2;i<=2;i++)for(let j=0;j<8;j++){
+     if(far&&(j+i)%2)continue;
+     const a=(j+.18*i)*Math.PI/4,r=.442-.048*i*i;
+     ball(coat,r*Math.cos(a),1.112+r*Math.sin(a),i*.326,.307,.302,.317)
+    }
+    strip(.714,1.073,-.30)
+   }else strip(.575,1.001,-.337)
+  }
+ });
+ if(hen)part('neck','body',[0,1.27,.414],()=>ball(white,0,0,0,.398,.424,.391));
+ part('head','body',[0,headY,headZ],()=>{
+  if(cow){
+   spotted(fine,[0,.059,.148],[.448,.43,.454],(x,y,z)=>Math.max(.126-x+.047*Math.sin(y*14+z*4),-.088-y+.058*Math.cos(z*17),z-.37+.046*Math.cos(y*12)));
+   for(const s of both)tube(cream,[[s*.206,.374,.072],[s*.266,.509,.056],[s*.204,.661,.085]],[.103,.078,.012])
+  }else if(hen){
+   ball(white,0,0,0,.413,.426,.408);
+   for(let i=-1;i<=1;i++)ball(red,0,.385-.055*i*i,i*.188,.103,.198,.163,-.38);
+   for(const s of both)ball(red,s*.076,-.292,.363,.092,.182,.097);
+   tube(gold,[[0,.015,.32],[0,.016,.466],[0,-.028,.688]],[.14,.133,.008]);
+   ball(0xe69210,0,-.087,.462,.134,.055,.142)
+  }else{
+   ball(skin,0,0,.118,.486,.491,.521);
+   if(wool){
+    ball(face,0,-.134,.441,.376,.279,.332);
+    for(let j=-2;j<=2;j++)ball(coat,j*.168,.426-.033*j*j,.21,.187,.178,.206);
+    for(const s of both)ball(ink,s*.112,-.086,.735,.035,.026,.036)
+   }
+  }
+  if(pig||cow){
+   if(pig)ball(rose,0,-.111,.48,.291,.257,.211);
+   const z=cow?.553:.684;
+   ball(pig?pink:rose,0,-.098,z,cow?.392:.246,cow?.269:.228,cow?.28:.133);
+   for(const s of both)ball(0x9e414c,s*.116,cow?-.011:-.072,cow?.803:.794,.048,.066,.034,.38)
+  }
+  if(!hen&&!far){
+   const y=cow?-.205:pig?-.277:-.261;
+   const arc=[];
+   for(let i=-6;i<=6;i++){
+    const t=i/6,x=t*(pig?.293:.266),v=y-.036+.079*t*t;
+    const r=Math.sqrt(Math.max(0,1-(x/(pig?.486:cow?.392:.376))**2-((v+(pig?0:cow?.098:.134))/(pig?.491:cow?.269:.279))**2));
+    arc.push([x,v,(pig?.118:cow?.553:.441)+r*(pig?.521:cow?.28:.332)+.002])
+   }
+   tube(pig?0xa44850:ink,arc,.009)
+  }
+ });
+ for(const s of both){
+  if(!hen)part('ear'+s,'head',[s*.335,pig?.351:.194,.02],()=>{
+   const p=pig?[.083,.137,.031,.124,.212,.117]:[.178,wool?-.128:.034,0,.237,.115,.097];
+   const rot=[0,0,s*(pig?-.28:wool?-.55:.31)];
+   g.add(SPH,paint(pig?rose:wool?face:ink),[s*p[0],p[1],p[2]],p.slice(3),rot);
+   g.add(SPHM,paint(pig?pink:wool?ink:rose),[s*p[0],p[1],p[2]+.046],p.slice(3).map(v=>v*.705),rot)
+  });
+  const ex=hen?.352:cow?.374:.414,ey=hen?.062:cow?.184:.135,ez=hen?.197:cow?.346:.343;
+  part('eye'+s,'head',[s*ex,ey,ez],()=>{
+   ball(0x080710,0,0,0,.083,.092,.083);
+   ball(0xffffff,s*.065,.048,.038,.024)
+  });
+  if(hen)part('wing'+s,'body',[s*.486,1.145,.192],()=>{
+   g.add(far?SPHL:fine,paint(white),[s*.076,-.162,-.216],[.195,.342,.51],[-.2,0,0]);
+   g.add(zarm(.069,.074,.382,{m:8,n:12}),paint(cyan),[s*.262,-.154,-.209])
+  });
+  for(const end of hen?[0]:[-1,1]){
+   const y=hen?.583:cow?.723:wool?.681:.591,w=hen?.159:cow?.203:.216;
+   const leg=hen?white:wool?coat:skin,foot=hen?gold:pig?cream:ink;
+   part('leg'+s+','+end,'body',[s*(hen?.236:cow?.347:.349),y,end*(cow?.574:.47)],()=>{
+    const h=y*.52;
+    // Rounded cap, straight barrel, bevel and a narrow recessed hinge.
+    const rings=[[-h+.008,.89],[-h+.019,.967],[-h+.055,.984],[-.017,1],[.066,.944],[.126,.746],[.176,.448],[.194,.11]];
+    g.add(loftP(rings.map(([v,r])=>[v,0,0,w*r,w*r,2.14]),far?9:20,true),paint(leg),Z3,O3,[-Math.PI/2,0,0]);
+    g.add(CYL,paint(hen?gold:wool?face:pig?pink:0x997969),[0,-h,0],[w*.855,.049,w*.855])
+   });
+   part('foot'+s+','+end,'leg'+s+','+end,[0,-y*.52,0],()=>{
+    const h=y*.48;
+    const lower=hen?gold:wool?face:leg;
+    ball(lower,0,-.037,0,w*.84,.091,w*.84);
+    g.add(cylP(.91,.94,far?8:20),paint(lower),[0,-h*.306,0],[w,.564*h,w]);
+    if(hen)for(const j of [-1,0,1])ball(gold,j*.114,-h+.105,.128,.096,.107,.22-.043*Math.abs(j));
+    else{
+     const rings=[[0,.96],[.023,1.055],[.059,1.055],[.167,1.015],[.184,.995],[.194,.957]];
+     g.add(loftP(rings.map(([v,r])=>[v-h,0,-.015,w*r,w*r*1.12,2.53]),far?9:20,true),paint(foot),Z3,O3,[-Math.PI/2,0,0])
+    }
+   })
+  }
+ }
+ part('tail','body',[0,hen?1.037:1.295,hen?-.533:-.783],()=>{
+  if(hen)for(let i=-1;i<=1;i++)ball(white,i*.144,.183-.094*Math.abs(i),-.182,.147,.364,.161,-.617);
+  else if(pig){
+   const pts=[[0,-.047,0]];
+   for(let j=0;j<=19;j++){const a=j*.4,r=.163-j*.006;pts.push([0,.103-r*Math.cos(a),-.268+r*Math.sin(a)])}
+   tube(rose,pts,.042)
+  }else if(wool)ball(coat,0,-.045,-.102,.193,.212,.186);
+  else{
+   tube(white,[[0,0,0],[0,-.215,-.266],[0,-.603,-.314]],.05);
+   ball(ink,0,-.665,-.321,.119,.196,.117)
+  }
+ });
+ return parts
+}
+function farmRig(id,studio=false){
+ if(!farmTypes.has(id)){
+  const parts=farmShape(id,false);
+  if(!R3)for(const p of parts)p.mesh=meshOf(p.g);
+  farmTypes.set(id,{parts,actors:[]})
+ }
+ const type=farmTypes.get(id),root=addRoot(node()),a={id,root,joints:[],phase:0};
+ const scale={cow:1,pig:.565,sheep:.655,hen:.345}[id];
+ root.s=[scale,scale,scale];
+ for(const {name,parent,p,mesh} of type.parts){
+  a[name]=kid(a[parent],mesh,p.slice());a.joints.push(a[name])
+ }
+ a.restY=a.head.p[1];a.restZ=a.head.p[2];
+ if(studio)type.review=a;else type.actors.push(a);
+ return a
+}
+// One joint palette per species and LOD. Shadow passes use the same pose.
+function farmRenderer(TH,scene,geo12,plastic){
+ const frustum=new TH.Frustum(),vp=new TH.Matrix4(),sphere=new TH.Sphere(),unit=new TH.Matrix4();
+ function batch(type,parts,near){
+  const count=type.actors.length+1,stride=parts.length;
+  const pose=new Float32Array(count*stride*16),data=new Float32Array(parts.reduce((n,p)=>n+p.g.a.length,0));
+  let offset=0;
+  parts.forEach(({g,spots},i)=>{
+   data.set(g.a,offset);
+   for(let j=0;j<g.a.length;j+=FL){
+    data[offset+j+10]=i;
+    if(j>=spots)data[offset+j+11]=1
+   }
+   offset+=g.a.length
+  });
+  const material=plastic.clone(),depth=new TH.MeshDepthMaterial({depthPacking:TH.RGBADepthPacking});
+  material.defaultAttributeValues=plastic.defaultAttributeValues;
+  for(const mat of [material,depth]){
+   mat.customProgramCacheKey=()=>'farm-'+count+'-'+stride;
+   mat.onBeforeCompile=sh=>{
+    if(mat===material)plastic.onBeforeCompile(sh);
+    sh.uniforms.farmPose={value:pose};
+    sh.vertexShader='attribute vec2 aUv;uniform mat4 farmPose['+count*stride+'];varying float vHide;\n'+sh.vertexShader
+     .replace('void main() {','void main() { vHide=aUv.y;mat4 joint=farmPose[gl_InstanceID*'+stride+'+int(aUv.x)];')
+     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=normalize(mat3(joint)*objectNormal);')
+     .replace('#include <begin_vertex>','vec3 transformed=(joint*vec4(position,1.)).xyz;');
+    if(mat===material)sh.fragmentShader='varying float vHide;\n'+sh.fragmentShader.replace('diffuseColor.rgb*=vToy.rgb',
+     'float aaHide=max(.001,fwidth(vHide)*.6);diffuseColor.rgb*=mix(vec3(.019,.016,.023),vToy.rgb,smoothstep(-aaHide,aaHide,vHide))')
+   }
+  }
+  const mesh=new TH.InstancedMesh(geo12(data),material,count);
+  mesh.customDepthMaterial=depth;mesh.frustumCulled=false;mesh.castShadow=near;mesh.receiveShadow=true;
+  for(let i=0;i<count;i++)mesh.setMatrixAt(i,unit);
+  scene.add(mesh);
+  return actors=>{
+   mesh.visible=!!actors.length;mesh.count=actors.length;
+   actors.forEach((a,i)=>a.joints.forEach((j,k)=>pose.set(j.W,16*(i*stride+k))))
+  }
+ }
+ return camera=>{
+  frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  for(const [id,type] of farmTypes){
+   const near=[],far=[];
+   if(!SPACE.on)for(const a of type.actors){
+    if(!a.root.vis)continue;
+    const s=a.root.s[0];sphere.center.fromArray(a.root.p);sphere.center.y+=s;sphere.radius=2.2*s;
+    if(!frustum.intersectsSphere(sphere))continue;
+    const d=sphere.center.distanceTo(camera.position);
+    if(d<155*s+28)(d<(S.gfx==='low'?10:18)*s?near:far).push(a)
+   }
+   if(type.review&&ROOTS.includes(type.review.root))near.push(type.review);
+   if(near.length&&!type.close)type.close=batch(type,type.parts,true);
+   if(far.length&&!type.distant)type.distant=batch(type,farmShape(id,true),false);
+   if(type.close)type.close(near);
+   if(type.distant)type.distant(far)
+  }
+ }
+}
+function poseFarm(a,t,speed,dt,hop=0){
+ const pig=a.id==='pig',hen=a.id==='hen',cow=a.id==='cow',sheep=a.id==='sheep';
+ const stride=hen?13:pig?9:cow?4.8:6.2;
+ a.phase+=dt*stride*speed;
+ // Ease out of grazing and snuffling before taking a full stride.
+ a.walk=lerp(a.walk||0,Math.min(1,speed),Math.min(1,dt*8));
+ const walk=a.walk,idle=1-walk;
+ const dip=Math.max(0,Math.sin(t*(hen?4.7:pig?2.1:.83)-.8));
+ const down=idle*(sheep?1.05*Math.min(1,dip*3):hen?1.15*dip**3:pig?.57*dip:.22*dip);
+ a.body.p[1]=.031*walk*Math.abs(Math.sin(a.phase))+hop;
+ if(hen)a.neck.p[1]=1.27-.47*down;
+ a.head.p[1]=a.restY-down*(hen?.84:sheep?.69:.72)+.021*Math.sin(t*3);
+ a.head.p[2]=a.restZ+down*(hen?.32:.19);
+ a.head.r[0]=down+.049*Math.sin(t*2)+walk*.061*Math.sin(a.phase*2);
+ a.head.r[1]=.115*Math.sin(t*1.74)-idle*(hen?.13:.287)*Math.cos(t*.91);
+ a.tail.r[1]=Math.sin(t*(pig?5:2.75))*(cow?.71:.32);
+ a.tail.r[0]=.13*Math.sin(t*3.4);
+ for(const s of [-1,1]){
+  a['eye'+s].s[1]=1-.94*Math.max(0,Math.cos(t*1.81+1.7))**180;
+  if(hen)a['wing'+s].r[2]=s*(.045+hop*(1.4+1.15*Math.sin(t*34)));
+  else{
+   a['ear'+s].r[1]=s*(pig?.82:sheep?1.12:.91);
+   a['ear'+s].r[2]=s*.39*Math.sin(26*t)*Math.max(0,Math.sin(2*t+s))**12
+  }
+  for(const end of hen?[0]:[-1,1]){
+   const k=s+','+end,phase=a.phase+(s<0?Math.PI:0)+(end<0?(cow?2.22:sheep?2.78:Math.PI):0);
+   a['leg'+k].r[0]=walk*Math.sin(phase)*(hen?.59:pig?.42:.34);
+   a['foot'+k].r[0]=walk*Math.max(0,Math.cos(phase))*(hen?.86:.47)
+  }
+ }
+}
+function stepFlock(dt){
+ for(const c of flock){
+  const {a,x0,z0,w,d}=c,hen=a.id==='hen',pig=a.id==='pig';
+  c.wait-=dt;
+  if(c.wait<=0){
+   c.move=!c.move;c.wait=(c.move?2:1)+farmRandom()*(hen?1.6:3.8);
+   c.tx=x0+w*farmRandom();c.tz=z0+d*farmRandom();
+   if(c.move&&hen&&farmRandom()<.55)c.hop=.45
+  }
+  const dx=c.tx-c.x,dz=c.tz-c.z,len=Math.hypot(dx,dz),move=c.move&&len>.12;
+  if(move){
+   const k=Math.min(1,dt*(hen?.97:pig?.65:.53)/len);
+   c.x+=dx*k;c.z+=dz*k;
+   a.root.r[1]=angLerp(a.root.r[1],Math.atan2(dx,dz),Math.min(1,dt*7))
+  }
+  // Keep the small animals apart without changing cow navigation or solids.
+  for(const other of flock){
+   if(other===c||a.id!==other.a.id)continue;
+   const dx=c.x-other.x,dz=c.z-other.z,distance=Math.hypot(dx,dz);
+   const gap=(hen?.61:pig?1.19:1.45)-distance;
+   if(gap>0&&distance>.001){
+    const push=Math.min(gap,dt*1.45)/distance;
+    c.x=clamp(c.x+dx*push,x0,x0+w);c.z=clamp(c.z+dz*push,z0,z0+d)
+   }
+  }
+  c.hop=Math.max(0,c.hop-dt);
+  a.root.p=[c.x,H(c.x,c.z),c.z];
+  poseFarm(a,time+c.offset,move?1:0,dt,.66*Math.sin(c.hop*Math.PI/.45))
+ }
+}
+
 (()=>{const bx=168,bz=100,by=H(bx,bz);grp(bx,bz,11,'barn');
  W.add(BOX,col(0x9aa0a6),[bx,by-.6,bz],[15,2,21],0,{t:T.concrete,r:3});W.add(BOX,col(0xc0392b),[bx,by+4.6,bz],[14,9,20],0,{t:T.siding,r:3});
  W.add(GBL(14,5.5,20,.7),col(0x5a5f66),[bx,by+9.1,bz],O3,0,{t:T.metal,r:2});
@@ -1181,12 +1470,19 @@ const COWS=[];
   }
  }
  for(const[x,z]of [[150,110],[154,113],[146,114],[196,106]]){const y=H(x,z);W.add(CYL20,col(0xe0c068),[x,y+.9,z],[1.1,1.6,1.1],[0,0,Math.PI/2],{t:T.leaf,r:1.2})}
- // cows
- const cowM=build(g=>{const Wt=col(0xf4f4f0),Bk=col(0x23262b);g.add(RB(1.3,1.1,2.3,.3),Wt,[0,1.45,0]);for(const[x,y,z,w,h,d]of [[.66,1.6,.3,.02,.6,.7],[-.66,1.4,-.4,.02,.5,.6],[0,2.01,-.2,.6,.02,.8],[.66,1.3,-.7,.02,.4,.5]])g.add(BOX,Bk,[x,y,z],[w,h,d]);
-  g.add(RB(.75,.7,.85,.2),Wt,[0,1.75,1.45]);g.add(RB(.6,.38,.3,.1),col(0xf2b8b0),[0,1.55,1.88]);g.add(BOX,Bk,[.2,1.9,1.88],[.1,.1,.04]);g.add(BOX,Bk,[-.2,1.9,1.88],[.1,.1,.04]);
-  for(const s of [-1,1]){g.add(BOX,col(0xe8e0c8),[s*.32,2.15,1.35],[.08,.25,.08]);g.add(BOX,Bk,[s*.45,1.95,1.25],[.3,.12,.2])}
-  for(const[x,z]of [[.4,.8],[-.4,.8],[.4,-.8],[-.4,-.8]])g.add(BOX,Wt,[x,.45,z],[.24,.9,.24]);g.add(BOX,Bk,[0,1.4,-1.25],[.08,.8,.08])});
- for(let i=0;i<5;i++){const x=140+i*14,z=136+(i%2)*18,n=addRoot(node(cowM));COWS.push({x,z,tx:x,tz:z,yaw:R()*6,n,wait:R()*4,moo:0})}
+ // Reuse the pasture rails for the pig pen beside the barn.
+ rail(177,110,187,110);rail(187,110,187,119);rail(187,119,177,119);rail(177,119,177,110);
+ for(let i=0;i<5;i++){
+  const x=140+i*14,z=136+(i%2)*18,a=farmRig('cow'),n=a.root;
+  n.p=[x,H(x,z),z];COWS.push({x,z,tx:x,tz:z,yaw:R()*6,n,a,wait:R()*4,moo:0})
+ }
+ for(const [id,count,x0,z0,w,d] of [['pig',3,178,111,8,7],['sheep',4,172,126,13,7],['hen',6,161,112,13,9]]){
+  for(let i=0;i<count;i++){
+   const a=farmRig(id),x=x0+(i+.5)*w/count,z=z0+(.23+.49*(i%2))*d;
+   a.root.p=[x,H(x,z),z];a.root.r[1]=i*2.4;
+   flock.push({a,x,z,x0,z0,w,d,tx:x,tz:z,offset:i*1.73,wait:1+i*.85,move:false,hop:0})
+  }
+ }
  // gas station
  const gx=146,gz=-27,gy=H(gx,gz);grp(gx,gz,13,'station');W.add(BOX,col(0xcfcac0),[gx,gy-.4,gz],[30,1.2,26],0,{t:T.concrete,r:4});W.add(BOX,col(0x8f8b84),[gx-8,gy+.25,gz+13.5],[8,.2,3],0,{t:T.concrete,r:3});
  W.add(RB(16,.8,11,.25),col(0xf4f4f4),[gx-2,gy+6,gz+2]);W.add(BOX,col(0xd62828),[gx-2,gy+5.9,gz+2],[16.1,.4,11.1]);
@@ -3361,9 +3657,9 @@ function stepLife(dt){for(const b of sails){b.a+=b.sp*dt;const x=Math.cos(b.a)*b
  for(const f of flocks){f.a+=f.sp*dt;const cx=f.cx+Math.cos(f.a)*f.r,cz=f.cz+Math.sin(f.a)*f.r,yaw=Math.atan2(-Math.sin(f.a),Math.cos(f.a));
   for(const b of f.b){const c=Math.cos(yaw),sn=Math.sin(yaw);b.root.p=[cx+b.ox*c+b.oz*sn,f.h+Math.sin(time*2+b.ph)*.5,cz-b.ox*sn+b.oz*c];b.root.r[1]=yaw;const fl2=Math.sin(time*10+b.ph)*.6;b.L.r[2]=fl2;b.Rw.r[2]=-fl2}}}
 let pedVoice=0;
-function stepCows(dt){for(const c of COWS){c.wait-=dt;if(c.wait<=0){c.tx=lerp(134,206,Math.random());c.tz=lerp(130,170,Math.random());c.wait=6+Math.random()*8}
+function stepCows(dt){stepFlock(dt);for(const c of COWS){c.wait-=dt;if(c.wait<=0){c.tx=lerp(134,206,Math.random());c.tz=lerp(130,170,Math.random());c.wait=6+Math.random()*8}
  const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);if(d>1){c.yaw=angLerp(c.yaw,Math.atan2(dx,dz),Math.min(1,dt*2));c.x+=Math.sin(c.yaw)*dt*1.1;c.z+=Math.cos(c.yaw)*dt*1.1}
- c.n.p=[c.x,H(c.x,c.z),c.z];c.n.r[1]=c.yaw;c.n.r[0]=d>1?Math.sin(time*6+c.x)*.03:0;c.moo-=dt;
+ c.n.p=[c.x,H(c.x,c.z),c.z];c.n.r[1]=c.yaw;c.n.r[0]=d>1?Math.sin(time*6+c.x)*.03:0;c.moo-=dt;poseFarm(c.a,time+c.x,d>1?1:0,dt);
  if(c.moo<=0&&dist2(P.x,P.z,c.x,c.z)<14&&state==='play'){c.moo=8;tone(150,110,.7,'sawtooth',.05);tone(152,100,.7,'triangle',.06)}}}
 function stepPeds(dt){pedVoice-=dt;for(const p of peds){p.cool-=dt;
  if(p.pause>0)p.pause-=dt;else{p.s+=p.dir*p.spd*dt;p.walk+=dt*p.spd*4;if(Math.random()<dt*.04)p.pause=1+Math.random()*2.5;if(Math.random()<dt*.01)p.dir*=-1}
@@ -4989,6 +5285,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  // ---- per-node mirror ----
  const OBJS=[],SHOTO=[];let stamp=0;const tmpC=new TH.Color();
  const setC=(c,a)=>c.setRGB(a[0],a[1],a[2],TH.SRGBColorSpace);
+ const syncFarm=farmRenderer(TH,scene,geo12,zooPlastic);
  const syncPeople=people55.install(TH,scene,geo12,fixWinding);
  render3=function(){
   const boostF=(P.mode===1&&P.boostT>0||inp.boost&&P.mode>0&&Math.abs(P.spd)>6)?.09:0;FOVY=SPACE.fov||clamp(1.25-W_/H_*.15,.82,1.15)+boostF;
@@ -4998,6 +5295,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const UW=!SPACE.on&&eye[1]<-.3&&H(eye[0],eye[2])<eye[1];FOGC=SPACE.on?[0,0,0]:UW?[.03,.19,.28]:ENV.fog;FOGR=SPACE.on?[20000,40000]:UW?[3,80]:OM.on?[900,4200]:S.gfx==='low'?[170,760]:[320,1500];if(SBART&&!UW&&!SPACE.on&&!OM.on){const k=1+1.8*ENV.night;FOGR=[FOGR[0]*k,FOGR[1]*k]}
   camera.fov=FOVY*180/Math.PI;camera.aspect=W_/H_;camera.near=NEAR;camera.far=SPACE.on?42000:OM.on?FAR:S.gfx==='low'?FAR_LOW:FAR;camera.position.set(eye[0],eye[1],eye[2]);camera.lookAt(tgt[0],tgt[1],tgt[2]);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   syncPeople(camera);
+  syncFarm(camera);
   // environment
   const fc=setC(tmpC,FOGC).clone();if(!scene.fog)scene.fog=new TH.Fog(fc,FOGR[0],FOGR[1]);scene.fog.color.copy(fc);scene.fog.near=FOGR[0];scene.fog.far=FOGR[1];scene.background=fc;
   setC(sun.color,ENV.sunC.map(v=>Math.min(1,v*1.25)));sun.intensity=SPACE.on?3.2:1.2+2.1*ENV.day+1.3*ENV.night;if('environmentIntensity' in scene)scene.environmentIntensity=SPACE.on?.5:.1+.38*ENV.day+.25*ENV.night;
@@ -9457,8 +9755,8 @@ if(/[?&]studio/.test(location.search)){(()=>{
  // studio never writes to the real save game (same site as the game), and skips the tutorial offer
  save=function(){};S.tutAsked=true;
  const ZOO=['lion','tiger','elephant','giraffe','zebra','hippo','bear','penguin','monkey'],ROB=['trex','cheetah','bear','elephant','kangaroo','eagle','shark'];
- const KEYS=ZOO.map(k=>'z_'+k).concat(ROB.map(k=>'r_'+k));
- const FR={z_lion:[4.3,1.1],z_tiger:[4.2,.95],z_elephant:[7.3,2.1],z_giraffe:[8.6,3.0],z_zebra:[5.0,1.45],z_hippo:[4.7,1.05],z_bear:[4.8,1.25],z_penguin:[2.9,.75],z_monkey:[3.0,.7],
+ const KEYS=ZOO.map(k=>'z_'+k).concat(ROB.map(k=>'r_'+k),['f_cow','f_pig','f_sheep','f_hen']);
+ const FR={f_cow:[3.28,1.08],f_pig:[1.74,.49],f_sheep:[2.1,.66],f_hen:[1.98,.74],z_lion:[4.3,1.1],z_tiger:[4.2,.95],z_elephant:[7.3,2.1],z_giraffe:[8.6,3.0],z_zebra:[5.0,1.45],z_hippo:[4.7,1.05],z_bear:[4.8,1.25],z_penguin:[2.9,.75],z_monkey:[3.0,.7],
   r_trex:[9,2.6],r_cheetah:[5.2,1.1],r_bear:[6.2,1.6],r_elephant:[9.2,2.5],r_kangaroo:[5.6,1.8],r_eagle:[4.6,1.1],r_shark:[5.4,1]};
  const RN={trex:'T-Rex',cheetah:'Cheetah',bear:'Bear',elephant:'Elephant',kangaroo:'Kangaroo',eagle:'Eagle',shark:'Shark'};
  const label=k=>k[0]==='r'?'Robo-'+RN[k.slice(2)]:k[2].toUpperCase()+k.slice(3);
@@ -9475,6 +9773,13 @@ if(/[?&]studio/.test(location.search)){(()=>{
  function show(k){if(!FR[k])return;if(sub)removeRoot(sub);sub=null;tick=null;cur=k;const id=k.slice(2);
   if(k[0]==='z'){const g=zRig(id),a={g,ly:0,lp:0,lr:0,kind:id};g.n.p=[SX,Y,SZ];g.n.r=[0,0,0];const C=ZCL[id][clipN]||ZCL[id].idle,o=new Float32Array(ZNO);let t=0;
    tick=dt=>{t+=dt;zEval(C,t,o,a);zApply(a,o,C);g.n.p=[SX,Y,SZ]};sub=g.n}
+  else if(k[0]==='f'){
+   const a=farmRig(id,true);sub=a.root;sub.p=[SX,Y,SZ];
+   // Frame the hen beyond the near plane, including at the front of a spin.
+   if(id==='hen')sub.s=sub.s.map(v=>2*v);
+   let t=0;
+   tick=dt=>{t+=dt;poseFarm(a,t,clipN==='run'?1.75:clipN==='walk'?1:0,dt)}
+  }
   else{const R=rRig(id,S.colors),hold=addRoot(node());hold.ol=true;hold.kids.push(R.root);hold.p=[SX,Y,SZ];const C=RCL[id][clipN]||RCL[id].idle,o=new Float32Array(ZNO),q=RSP[id],fake={g:{L:{td:q.tail.d,tm:q.tail.m}}};let t=0;
    tick=dt=>{t+=dt;zEval(C,t,o,fake);rApply(R.rg,o,0,0)};sub=hold}
   tick(0);mark();try{history.replaceState(null,'','?studio='+k+location.hash)}catch(e){}}
