@@ -1487,10 +1487,10 @@ const BoltGLB=(()=>{
  let RU;
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  function load(name,setup){
-  const loader=new window.T3X.GLTFLoader(),bad=e=>console.warn(name+' model',e);
+  const bad=e=>console.warn(name+' model',e);
   const ok=g=>{try{setup(g)}catch(e){bad(e)}};
   try{
-   const emb=window.GLB_B64?.[name];
+   const loader=new window.T3X.GLTFLoader(),emb=window.GLB_B64?.[name];
    if(emb){loader.parse(b64(emb),'',ok,bad);delete window.GLB_B64[name]}
    else loader.load('assets/models/'+name+'.glb',ok,undefined,bad)
   }catch(e){bad(e)}
@@ -1594,7 +1594,7 @@ const GLBR=(()=>{
 // nodes alive for folding, upgrades, suspension, Low and the submarine.
 const GLBV=(()=>{
  const names=['','car','heli','plane','boat'],models=[];
- const V={shown:0,get ready(){return names.slice(1).every((_,i)=>models[i+1])}};
+ const V={shown:0,get ready(){return names.every((_,i)=>!i||models[i])}};
  // The exports are welded. Partition indexed triangles once, sharing all
  // attributes (including the original UVs, tangents and normals).
  function partition(T,model,pivots,part){
@@ -1635,8 +1635,8 @@ const GLBV=(()=>{
    spin=(spin+P.spd*dt/(r*model.scale.x))%(2*Math.PI);
    wheels.forEach((w,k)=>{
     w.rotation.set(0,k<2?-P.steer*.45:0,spin,'YXZ');
-    const leg=F.wheels.find(n=>n.p[0]*w.position.z>0&&n.p[2]*w.position.x<0);
-    w.position.y=y+(leg?.sus||0)/model.scale.x
+    // The procedural axle lists +X then -X. Meshy lists -Z then +Z.
+    w.position.y=y+(F.wheels[k^1].sus||0)/model.scale.x
    })
   }
  }
@@ -1644,14 +1644,20 @@ const GLBV=(()=>{
   const [main,tail]=partition(T,model,[['mainRotor',-.16,.335,0],['tailRotor',.797,.015,0]],
    ({x,y})=>y>.298?1:(x-.797)**2+(y-.015)**2<.109**2?2:0);
   // Fade in the swept area as the rotor spools up. Leave the hub clear.
-  const haze=new T.Mesh(new T.RingGeometry(.115,.79,80),new T.MeshBasicMaterial({
-   color:0xb0dbff,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false}));
+  const disc=new T.RingGeometry(.115,.79,72,12),rgba=[];
+  for(let ring=0;ring<=12;ring++){
+   const alpha=Math.sin(Math.PI*ring/12);
+   for(let j=0;j<=72;j++)rgba.push(1,1,1,alpha)
+  }
+  disc.setAttribute('color',new T.Float32BufferAttribute(rgba,4));
+  const haze=new T.Mesh(disc,new T.MeshBasicMaterial({
+   color:0xb0dbff,vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false}));
   haze.rotation.x=-Math.PI/2;main.add(haze);
   let rpm=0;
   return dt=>{
    rpm=Math.min(1,rpm+dt*2.4);
    main.rotation.y+=26*dt*rpm;tail.rotation.z+=30*dt*rpm;
-   haze.material.opacity=.115*rpm*rpm
+   haze.material.opacity=.145*rpm*rpm
   }
  }
  V.install=(T,scene)=>{
@@ -1678,14 +1684,14 @@ const GLBV=(()=>{
      model.scale.setScalar(scale);
      model.position.set(-center.z*scale,base-box.min.y*scale,center.x*scale-(i===2?1.25:0))
     }
-    models[i]={root,fit,light,move};scene.add(root)
+    models[i]={root,model,fit,light,move};scene.add(root)
    })
   })
  };
  V.step=(dt,t)=>{
   const i=P.mode,form=F.list[i],v=models[i];
   const show=v&&form.vis&&player.vis&&!player.noWalk&&t>=1&&S.gfx!=='low'&&!(i===4&&P.sub)?i:0;
-  if(V.shown)models[V.shown].root.visible=false;
+  if(V.shown&&V.shown!==show)models[V.shown].root.visible=false;
   BoltGLB.swap(V,show);
   if(!show)return;
   form.vis=false;v.fit();v.light();v.move?.(dt);
@@ -1695,13 +1701,21 @@ const GLBV=(()=>{
  };
  // Draw the existing animated accessories under the hidden form's pose.
  // The panel wrappers have identity transforms at full deployment.
+ const nozzles=m4();
  V.accessories=(op,tr)=>{
   const i=V.shown;
   if(i!==2&&!(i===3&&F.flame))return;
   const form=F.list[i];
   compose(form.L,...form.p,...form.r,...form.s);mul(form.W,player.W,form.L);
   if(i===2){walk(F.gunMount,form.W,op,tr);walk(F.gunSpin,form.W,op,tr)}
-  else walk(F.flame,form.W,op,tr)
+  else{
+   // Reuse the two plumes in the jet node. Their centres are ±.36
+   // before flicker. The GLB exhausts sit at (.675,.03,±.235).
+   const jet=models[i].model,s=jet.scale.x,f=F.flame;
+   compose(nozzles,0,jet.position.y+.03*s-f.p[1],jet.position.z-.66*s-f.p[2],
+    0,0,0,.235*s/(.36*f.s[0]),1.7,1);
+   mul(nozzles,form.W,nozzles);walk(f,nozzles,op,tr)
+  }
  };
  return V
 })();
