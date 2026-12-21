@@ -608,6 +608,14 @@ function onDeck(x,z,y){
  return x>=-605&&x<=-277&&Math.abs(z-120)<=10.25&&y>=deck61(x)-2
 }
 function hqSurface(x,z,y){
+ if(x< -835&&z>125&&z<215){
+  const r=Math.hypot(x+850,z-140);
+  if(r<=15)return r<=13?5.1:r<=14.4?4.93:4.46;
+  if(x>=-924&&x<=-888&&Math.abs(z-208)<=6.5)return lerp(-2,4.13,(x+924)/36);
+  if(x>=-911&&x<=-891&&Math.abs(z-198)<=2.5)return lerp(1.5,4.13,(x+911)/20);
+  if(x>=-904.5&&x<=-901.5&&z>=175.5&&z<=186.5)return 4.16;
+  if(x>=-911&&x<=-904.5&&Math.abs(z-178)<=2)return lerp(1.5,4.16,(x+911)/6.5)
+ }
  if(x< -906||x> -149||z< -24||z>230)return -1e9;
  if(x>=-277)return onFeeder(x,z,7.4)?5.24:-1e9;
  if(onDeck(x,z,y))return deck61(x);
@@ -629,6 +637,9 @@ function rawH(x,z){let h=SEA;
  {const d=dist2(x,z,VOLC[0],VOLC[1]);if(d<124)h=Math.max(h,volcH(x,z,d))}
  for(const v of VSLOT){if(v.k<=0)continue;const d=dist2(x,z,v.x,v.z);if(d<62)h=Math.max(h,SEA+(lerp(3.5,SEA,sstep(30,56,d))+.7*Math.sin(x*.21)*Math.cos(z*.17)*(1-sstep(18,40,d))-SEA)*v.k)}
  if(onFeeder(x,z,19))h=lerp(GROUND,h,sstep(11,19,hqPathDistance(x,z,HQ_FEED)));
+ // Grade only the west slipway and the pedestrian approach beneath the decking.
+ if(x<=-890&&z>=190&&z<=220)h=Math.min(h,3.66+.18*(x+890));
+ if(x< -900&&z>=175&&z<=180)h=Math.min(h,4+.32*(x+900));
  return h}
 const PATCHES=[{x0:-500,z0:-500,size:1000,seg:200},{x0:-940,z0:-70,size:380,seg:76},{x0:20,z0:-960,size:320,seg:64},...PLOTS.map(p=>({x0:p.x-80,z0:p.z-80,size:160,seg:32})),{x0:BEAR[0]-110,z0:BEAR[1]-110,size:220,seg:55},{x0:TIGER[0]-110,z0:TIGER[1]-110,size:220,seg:55},{x0:VOLC[0]-128,z0:VOLC[1]-128,size:256,seg:80},...VSLOT.map(v=>({x0:v.x-64,z0:v.z-64,size:128,seg:32}))];
 for(const pa of PATCHES){pa.cell=pa.size/pa.seg;pa.nv=pa.seg+1;pa.g=new Float32Array(pa.nv*pa.nv);
@@ -1191,7 +1202,7 @@ function cityArch(x,y,z,r,h){
   }
   for(let z=22;z<202;z+=24){
    const x=s<0?-891:-608;
-   if(Math.abs(z-120)>16)lamp(x,z,-s*Math.PI/2)
+   if(!(x===-891&&z>=165)&&Math.abs(z-120)>16)lamp(x,z,-s*Math.PI/2)
   }
  }
  for(let x=-870;x<=-630;x+=12){
@@ -1199,10 +1210,10 @@ function cityArch(x,y,z,r,h){
   if(hqQ(x,264)<149)pine(x,264,1.3)
  }
  for(let z=6;z<=222;z+=11)for(const x of [-894,-606]){
-  if(hqQ(x,z)<149&&(x< -750||Math.abs(z-120)>20))pine(x,z,1.13+.4*hsh(x,z))
+  if(!(x===-894&&z>155)&&hqQ(x,z)<149&&(x< -750||Math.abs(z-120)>20))pine(x,z,1.13+.4*hsh(x,z))
  }
  // Landscaped verges around the launch reserve and the crew footpaths.
- for(const [x,z,w,d] of [[-843,88,53,18],[-821,112,14,22],[-863,153,14,15],
+ for(const [x,z,w,d] of [[-843,88,53,18],[-821,112,14,22],[-868,156,10,8],[-862,110,12,12],[-894,155,9,7],[-895,189,8,6],
   [-656,80,44,10],[-660,154,49,9],[-805,148,16,14],[-784,91,11,15]]){
   box(leaf,x,4.04,z,w,.072,d);
   for(let j=0;j<Math.floor(w/5);j++){
@@ -2525,7 +2536,7 @@ const GLBR=(()=>{
  G.flash=BoltGLB.flash;G.root=()=>root;
  // called every frame right after the forms morph; t = transform progress (1 = done)
  G.step=(dt,t)=>{if(!G.ready)return;
-  const show=!!(F&&F.robot&&(t>=1?F.robot.vis:player.vis&&!player.noWalk)&&P.mode===0&&S.gfx!=='low');
+  const show=!!(F&&F.robot&&player.vis&&(t>=1?F.robot.vis:!player.noWalk)&&P.mode===0&&S.gfx!=='low');
   BoltGLB.swap(G,show);
   root.visible=show;if(!show)return;F.robot.vis=false;
   root.position.set(P.x,P.y,P.z);root.rotation.set(0,P.yaw,0);
@@ -5987,29 +5998,220 @@ function stepOmega(dt){OM.t+=dt;if(ENDX.on){ENDX.step(dt);return}const t=OM.t,cy
 // ---------- rocket, launch and the space station ----------
 const PAD=[-850,4,140];
 (()=>{const y=H(PAD[0],PAD[2]);PAD[1]=y;})();
-const padN=addRoot(node(build(g=>{const y=PAD[1];g.add(CYL20,col(0x8a9099),[0,y+.4,0],[11,.8,11],0,{t:T.concrete,r:4});g.add(CYL20,col(0x3a3d42),[0,y+.85,0],[6,.15,6]);
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2;g.add(BOX,col(0xffd166),[Math.cos(a)*9.5,y+.85,Math.sin(a)*9.5],[2.4,.06,.5],[0,-a,0])}
- const gx=7.6;g.add(BOX,col(0xd62828),[gx,y+18,0],[2.2,36,2.2],0,{t:T.metal,r:4});for(let k=0;k<12;k++){g.add(BOX,col(0xb51f1f),[gx,y+2+k*3,0],[2.6,.25,2.6])}
- for(const hy of [10,22,31])g.add(BOX,col(0x8a9099),[gx-2.6,y+hy,0],[3.4,.4,1.4]);g.add(SPHL,col(0xff3b3b,1),[gx,y+36.6,0],[.5,.5,.5])})));
-padN.p=[PAD[0],0,PAD[2]];
-solids.push({x:PAD[0]+7.6,z:PAD[2],r:1.8,top:PAD[1]+36,plane:true});
-const ROCKM=build(g=>{g.add(CYL20,col(0xf4f6f8),[0,13,0],[2.6,22,2.6],0,{t:T.metal,r:3});g.add(CONE,col(0xd62828),[0,27.5,0],[2.6,7,2.6]);g.add(CYL20,col(0x1d4ed8),[0,21,0],[2.65,1.4,2.65]);
- g.add(CYL20,col(0x1d4ed8),[0,5,0],[2.65,.9,2.65]);for(let i=0;i<3;i++)g.add(CYL20,col(0x9fd8ff,.25),[0,17-i*3.2,2.45],[.75,.3,.75],[Math.PI/2,0,0],{t:T.glass,r:1});
- for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;g.add(TBX(.3,.3,4.2,1.6,5,1.2),col(0xd62828),[Math.sin(a)*3.4,4,Math.cos(a)*3.4],O3,[0,a,0])}
- for(const s of [-1,1]){g.add(CYL20,col(0xe8ecf0),[s*3.4,7,0],[1.1,10,1.1]);g.add(CONE,col(0xd62828),[s*3.4,13.4,0],[1.1,2.8,1.1]);g.add(CYL20,col(0x3a3d42),[s*3.4,1.6,0],[.9,1.2,.9])}
- g.add(CONE,col(0x3a3d42),[0,1.2,0],[2,2.4,2],[Math.PI,0,0])});
-const rocket=addRoot(node(ROCKM));rocket.p=[PAD[0],PAD[1]+1.1,PAD[2]];
-solids.push({x:PAD[0],z:PAD[2],r:5,top:PAD[1]+30,plane:true});
-const LAUNCH={t:0,v:0,y:0,fx:0};
-function launchStart(){if(state!=='play'||SPACE.on)return;if(act)endMission(false,true);state='cutscene';CUT='launch';cine(true);LAUNCH.t=0;LAUNCH.v=0;LAUNCH.y=0;LAUNCH.fx=0;LAUNCH.said=0;
- P.x=PAD[0];P.z=PAD[2];P.spd=0;player.vis=false;FRS.forEach(f=>f.root.vis=false);SFX.rumble()}
-function stepLaunch(dt){const L=LAUNCH;L.t+=dt;const t=L.t;const base=[PAD[0],PAD[1]+1.1,PAD[2]];
- const cd=t<3?3-Math.floor(t):0;if(cd!==L.said){L.said=cd;if(cd>0){fadeT.textContent=String(cd);SFX.tick()}}
- if(t>=3){if(L.said!==-1){L.said=-1;fadeT.textContent='Lift off!';SFX.launch()}if(t>4.2)fadeT.textContent='';L.v+=(6+(t-3)*9)*dt;L.y+=L.v*dt}
- if(t>1.6){const b=[base[0],base[1]+L.y,base[2]];emit(b[0],b[1],b[2],t<3?3:8,FLAME,t<3?3:9,1,.6,-6);emit(b[0]+(Math.random()-.5)*4,b[1]-1,b[2]+(Math.random()-.5)*4,t<3?2:5,SMOKE,5,2.2,2.2,-3,3)}
- rocket.p=[base[0],base[1]+L.y,base[2]];rocket.r=[0,t*.1,0];L.fx=clamp(L.y/650,0,1);
- const ry=base[1]+L.y+14;camOv=[base[0]+34-Math.min(L.y*.02,10),base[1]+6+L.y*.55,base[2]+34,base[0],ry,base[2]];
- if(L.y>500){const k=clamp((L.y-500)/250,0,1);fade(k,'#000');if(k>=1&&!L.done){L.done=true;setTimeout(enterSpace,350)}}}
+// Static geometry stays batched by site. Only the arm, ship, exhaust and boats move.
+const port=(()=>{
+ const white=col(0xe3efff,.49),silver=col(0x95abca,.47),blue=col(0x192e57,.5),
+ red=col(0xf32441,.52),ice=col(0x49faff,1),gold=col(0xffbf38,.83),glass=col(0x097fb2,.58),
+ half=Math.PI/2,drum=cylP(1,1,48);
+ function model(x,y,z,make){
+  const n=addRoot(node(build(g=>{
+   const box=(c,x,y,z,w,h,d,r,a)=>g.add(r?RB(w,h,d,r):BOX,c,[x,y,z],r?O3:[w,h,d],a);
+   const disc=(c,x,y,z,r,h)=>g.add(drum,c,[x,y,z],[r,h,r]);
+   make(g,box,disc)
+  })));
+  n.p=[x,y,z];return n
+ }
+ model(PAD[0],PAD[1],PAD[2],(g,b,d)=>{
+  d(silver,0,.23,0,15,.46);d(blue,0,.62,0,14.6,.38);d(white,0,.86,0,14.4,.14);
+  d(blue,0,.96,0,13,.23);d(silver,0,1.07,0,6,.06);
+  for(const r of [6,10,12.8])g.add(TORT,r===10?gold:ice,[0,1.09,0],[r,r,4],[half,0,0]);
+  for(let j=0;j<24;j++){
+   const a=j*Math.PI/12,s=Math.sin(a),c=Math.cos(a);
+   b(j%3?ice:gold,14.6*s,.62,14.6*c,2.5,.25,.16,0,[0,a,0]);
+   b(j%3?silver:gold,13.65*s,.97,13.65*c,j%3?.1:2,.1,1.28,0,[0,a,0])
+  }
+  for(const s of [-1,1])for(const t of [-1,1]){
+   const x=-11+s*1.65,z=t*1.65;
+   b(blue,x,14,z,.62,26,.62);b(ice,x,14,z+t*.32,.16,25,.08);
+   for(let k=0;k<5;k++){
+    b(silver,-11,3.7+5*k,z,.32,5.88,.3,0,[0,0,s*.58]);
+    b(silver,x,3.7+5*k,0,.3,5.88,.32,0,[s*.58,0,0])
+   }
+  }
+  for(const h of [2,13,20,26]){
+   b(white,-11,h,0,5,1.2,5,.37);b(blue,-11,h+.67,0,4.9,.25,4.9)
+  }
+  b(blue,-11,27,0,4.2,1,4.2,.4);d(red,-11,28,0,.48,1);d(col(0xff5050,1),-11,28.6,0,.32,.5);
+  for(let j=0;j<3;j++){
+   const x=-10+j*1.7;d(silver,x,3,7,.78,4.2);d(ice,x,4.6,7,.8,.15);d(blue,x,5.35,7,.36,.5)
+  }
+ });
+ solids.push({x:-861,z:140,r:2.5,top:32,plane:true},{x:-850,z:140,r:5.6,top:37,plane:true});
+ addBox(-858.3,147,5,1.6,9.6);
+ const arm=model(-861,24,140,(g,b,d)=>{
+  b(blue,4,0,0,8.6,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
+  for(const s of [-1,1]){
+   b(white,4.6,1,s,7.5,1.4,.24,.1);b(ice,4.6,1,s*1.14,7,.21,.1);
+   for(let i=1;i<6;i++)b(blue,i*1.4,1,s*1.15,.24,1.4,.18)
+  }
+ });
+ const ship=model(-850,5.1,140,(g,b,d)=>{
+  function shell(c,rows){g.add(loftP(rows.map(([h,r,x=0,w=r])=>[h,x,0,r,w,2]),40,true),c,Z3,O3,[-half,0,0])}
+  shell(blue,[[.1,2.5],[1.7,2],[3,2.84],[7,3.14]]);
+  d(ice,0,.32,0,2.52,.32);d(gold,0,.08,0,2.16,.16);
+  shell(white,[[6.9,3.14],[12,3.45],[18,3.5],[22,3.36],[24,3.04],[25,2.78]]);
+  d(blue,0,24.8,0,2.93,1);d(ice,0,24.38,0,3,.16);
+  shell(red,[[25,2.95],[26,2.61],[28,1.76],[30,.64],[30.7,.19],[30.79,.03]]);
+  for(const s of [-1,1]){
+   shell(red,[[.1,1,s*5.9,.85],[1.4,1.12,s*5.86,.93],[4,1.44,s*5.34,.94],[8,1.45,s*4.29,.81],[12,.79,s*3.35,.6],[13,.22,s*3.24,.24]]);
+   shell(white,[[1.2,.88,s*5,.86],[4,1.32,s*4.35,.95],[9,.6,s*3.32,.7]]);
+   d(blue,s*5.9,.41,0,1.12,.68);d(ice,s*5.9,.14,0,1.14,.14);
+   g.add(SPH,blue,[0,6,s*3],[.88,6,1.58]);b(ice,0,4,s*4.48,.34,4,.25,.11);
+   g.add(SPH,glass,[0,17,s*3.42],[1.47,1.47,.38]);
+   for(const [r,c] of [[1.66,blue],[1.38,ice]])g.add(TOR,c,[0,17,s*3.59],[r,r,2]);
+   g.add(SPH,white,[-.48,17.48,s*3.77],[.32,.32,.09])
+  }
+ });
+ const fire=kid(ship,build(g=>{
+  for(const [x,r] of [[0,2.18],[-5.9,.77],[5.9,.77]]){
+   g.add(cylP(1,.08,20),col(0xff6027,1),[x,-3*r,0],[r,6*r,r]);
+   g.add(cylP(1,.06,20),col(0xffea86,1),[x,-1.8*r,0],[1.09*r,3.6*r,1.09*r])
+  }
+ }));fire.vis=false;
+ // Flight control and its tilted receiving dish.
+ model(-835,4,111,(g,b,d)=>{
+  b(blue,0,4,0,20,8,13,1.4);
+  for(const y of [.6,3,7.5,8.6])b(y===7.5?ice:white,0,y,0,21,y===7.5?.24:1.1,14,.8);
+  for(const s of [-1,1])for(let j=-2;j<=2;j++){
+   b(gold,s*10,5.3,j*2.1,.2,3,1.85);
+   if(j)b(gold,j*3.85,5.3,s*6.5,3.5,3,.2)
+  }
+  b(blue,0,5.4,6.8,8.4,5,.7,.3);
+  d(blue,-4,10,0,2,2);d(silver,-4,11,0,1,2);
+  const tilt=.64;
+  g.add(cylP(3.7,1,40),white,[-4,12,0],[1,1.6,1],[tilt,0,0]);
+  g.add(TORZ,ice,[-4,12.64,.48],[3.7,3.7,3.7],[tilt-half,0,0]);
+  for(const s of [-1,1])b(blue,-4+s*1.5,14,1.5,.16,4.6,.16,0,[tilt,0,s*.74]);
+  g.add(SPH,red,[-4,15.3,2.46],[.52,.52,.52])
+ });
+ addBox(-835,111,20,13,13);
+ hqSign(['LAUNCH CONTROL'],'#183466',-835,12.66,118.11,0,10,1.9);
+ const digits=Array.from({length:11},(_,i)=>{
+  const n=sign([String(i).padStart(2,'0')],'#071333',-835,9.35,118.2,0,7.9,4.35,'#55ffff');
+  hqLitSigns.add(n.mesh.tex);n.vis=i===10;return n
+ });
+ // West-facing boathouse, timber fingers and a clear guest berth.
+ model(-896,4,175,(g,b,d)=>{
+  b(silver,0,-1,0,12,2.4,18,.8);
+  b(blue,0,4,0,11,8,17,1);
+  for(const s of [-1,1]){
+   for(let i=-2;i<=2;i++)b(gold,i*1.9,4,s*8.47,1.6,4,.18);
+   b(white,0,4,s*7.8,11.6,8,1,.48);
+   b(gold,s*5.5,4,0,.22,6,13);
+   for(let i=-3;i<=3;i++)b(blue,s*5.65,4,i*2,.25,6,.21);
+   b(blue,s*5.65,5,0,.25,.25,14)
+  }
+  for(const [x,c,w,r] of [[0,white,12,8.6],[0,blue,10.5,8.71],[-5.4,ice,.26,8.76],[5.4,ice,.26,8.76]]){
+   g.add(CYL20,c,[x,7.7,0],[3.15,w,r],[0,0,half])
+  }
+  for(const y of [.65,7.66])b(white,0,y,0,12.4,1,18, .42);
+  b(ice,0,7.3,0,12.55,.19,18.2);
+  for(const s of [-1,1]){
+   g.add(TORF,red,[s*6,3,5],[.87,.87,.87],[0,half,0]);
+   b(white,s*6.1,3,5,.24,.3,2)
+  }
+ });
+ addBox(-896,175,11,17,14.9);
+ hqSign(['MARINA'],'#0c568a',-902.16,12.85,175,-half,8,2.45);
+ const wood=col(0xbf7442,.46),honey=col(0xea9956,.46);
+ model(0,0,0,(g,b,d)=>{
+  function pier(x,z,w,l){
+   const along=w>l,n=Math.round(Math.max(w,l)),step=Math.max(w,l)/n;
+   b(blue,x,1,z,w,.52,l);
+   for(let i=0;i<n;i++){
+    const a=(i+.5-n/2)*step;
+    b(i%3?wood:honey,x+(along?a:0),1.37,z+(along?0:a),along?step-.05:w,.26,along?l:step-.05)
+   }
+   addBox(x,z,w,l,1.5,-3)
+  }
+  pier(-913,181,4,39);
+  for(let z=163;z<=199;z+=6)b(wood,-913,-1,z,.6,4,.6);
+  for(const z of [163,175,187,199]){
+   pier(-923,z,16,3);
+   for(const x of [-930,-916]){
+    b(wood,x,-1,z,.62,7,.62);b(blue,x,2.6,z,.75,.6,.75);
+    g.add(CYL, gold,[x,3.36,z],[.33,1.05,.33]);b(white,x,3.99,z,.8,.22,.8)
+   }
+  }
+  function slope(x,z,length,width,start,end,walk){
+   const a=Math.atan2(end-start,length),len=Math.hypot(length,end-start);
+   b(walk?wood:silver,x,(start+end)/2-.22,z,len,.43,width,0,[0,0,a]);
+   for(const s of [-1,1])b(walk?ice:gold,x,(start+end)/2+.04,z+s*(width/2-.38),len,.09,.32,0,[0,0,a]);
+   for(let j=1;j<length;j++)b(walk?honey:blue,x+j-length/2,lerp(start,end,j/length)+.025,z,.13,.05,width-1.45,0,[0,0,a])
+  }
+  b(wood,-903,3.9,181,3,.52,11);
+  b(wood,-896.5,3.9,185.25,10,.52,2.5);
+  slope(-907.75,178,6.5,4,1.5,4.16,true);
+  slope(-901,198,20,5,1.5,4.13,true);
+  slope(-906,208,36,13,-2,4.13,false)
+ });
+ const boats=[red,glass].map((paint,i)=>{
+  const hull=model(-923,0,169+i*12,(g,b,d)=>{
+   for(const [height,c,w] of [[0,white,1.86],[.44,paint,1.94],[.71,white,1.98]]){
+    g.add(loftP([[-4,0,0,w*.77,.49],[-2,0,0,w,.56],[1,0,0,w,.59],[3,0,.16,w*.7,.48],[5,0,.6,.14,.21]],20,true),c,[0,height,0],O3)
+   }
+   b(paint,0,1.22,-.62,3.16,1,4.5,.42);
+   g.add(SPH,blue,[0,1.59,-.53],[1.48,1.27,2.1]);
+   b(white,0,2.66,-.78,2.54,.39,2.9,.19);b(ice,0,2.94,-.78,.71,.18,.4);
+   for(const s of [-1,1])b(ice,s*1.93,.51,-.43,.09,.12,2.36)
+  });
+  hull.r[1]=-half;addBox(-923,169+i*12,8.8,3.8,2.85,-1);return hull
+ });
+ return {ship,fire,arm,boats,digits}
+})();
+const rocket=port.ship,LAUNCH={t:0,fx:0};
+const countHUD=document.createElement('div');
+countHUD.style.cssText='position:fixed;left:7vw;top:16vh;width:17vmin;line-height:17vmin;font:bold 11vmin/17vmin system-ui;text-align:center;color:white;background:#071730da;border:.5vmin solid cyan;box-shadow:0 0 3vmin #11eaff99;border-radius:50%;z-index:40;pointer-events:none;display:none';
+document.body.appendChild(countHUD);
+function countdown(n){
+ port.digits.forEach((d,i)=>d.vis=i===(n==null?10:n));
+ countHUD.style.display=n==null?'none':'block';countHUD.textContent=n==null?'':String(n)
+}
+function hideFlightBeacon(){
+ const {ring,pl,sg}=MISSIONS.find(m=>m.id==='m8').b;
+ ring.vis=pl.vis=sg.vis=false // checkBeacons restores the marker on the next playable frame
+}
+function launchStart(){
+ if(state!=='play'||SPACE.on)return;
+ state='cutscene';CUT='launch';cine(true);hideFlightBeacon();LAUNCH.t=0;LAUNCH.fx=0;
+ P.x=PAD[0];P.z=PAD[2];P.y=PAD[1]+1.1;P.spd=0;player.vis=false;FRS.forEach(f=>f.root.vis=false);
+ countdown(10);SFX.tick();SFX.rumble()
+}
+function flightView(dt,height,power,angle){
+ const [x,y,z]=PAD,h=y+1.1+height;
+ rocket.p[1]=h;LAUNCH.fx=clamp(height/260,0,1);
+ port.fire.vis=power>0;port.fire.s[1]=power*(1+.09*Math.sin(time*66));
+ if(power>0&&BFX.ok()){
+  const C=BFX.C;
+  BFX.P({x,y:h+.15,z,vx:0,vy:-6,vz:0,L:.14,s0:9*power,s1:5,c0:C(0xff9227,2),a:.62,f:0});
+  const pulses=Math.floor(LAUNCH.t*52)-Math.floor((LAUNCH.t-dt)*52);
+  for(let i=0;i<pulses;i++){
+   const a=Math.random()*Math.PI*2,u=Math.cos(a),v=Math.sin(a);
+   BFX.P({x:x+u,y:h,z:z+v,vx:u*2,vy:-23,vz:v*2,L:.48,s0:3.8*power,s1:.2,
+    c0:C(0xffea90,3),c1:C(0xff6521,2),f:2,r:-Math.PI/2,fi:.03});
+   if(height<23)BFX.P({add:false,x:x+2*u,y:y+1.45,z:z+2*v,vx:u*11,vy:1+Math.random()*2,vz:v*11,
+    L:2.25,s0:2.6,s1:8,c0:C(0xffe3bf),c1:C(0x949ab4),a:.7,f:1,r:a,vr:.55,d:.8,fi:.12})
+  }
+ }else if(power>0){
+  emit(x,h-1,z,Math.ceil(dt*125),FLAME,7,1,.56,12,-6);
+  if(height<23)emit(x,y+1.4,z,Math.ceil(dt*132),SMOKE,12,2.6,2,-2,1.5)
+ }
+ const k=power*.31*(1-sstep(0,40,height));
+ SPACE.fov=1.31;
+ camOv=[x+27*Math.sin(angle)+k*Math.sin(time*51),h+10+k*Math.sin(time*69),z+27*Math.cos(angle),x,h+14,z]
+}
+function stepLaunch(dt){
+ const prev=LAUNCH.t,t=LAUNCH.t+=dt;
+ if(Math.floor(t)>Math.floor(prev)&&t<11){
+  countdown(10-Math.floor(t));if(t<10)SFX.tick();else SFX.launch()
+ }
+ if(prev<10.7&&t>=10.7)countHUD.style.display="none";
+ port.arm.r[1]=1.57*sstep(.6,5,t);
+ const u=Math.max(0,t-10);
+ flightView(dt,7*u*u+2*u*u*u,sstep(8.5,10,t),.62-.055*t);
+ if(t>13.85)fade(sstep(13.85,14.5,t),'#000','');
+ if(t>=14.5)enterSpace()
+}
 const SP=[880,6000,880],SPW=30,SPD=20,SPHT=12;
 SPACE.L=nrm([-.55,.28,-.78]);
 const CONS=[SP[0]-16,SP[1],SP[2]-SPD+5];
@@ -6081,13 +6283,36 @@ const SSZ=SP[2]-3300,SSY=SP[1]+430,SSX0=SP[0]-2700,AUK=180;
  spaceNode(build(g=>g.add(BOX,col(0x93c5fd,1),Z3,[1,1,1])),[SSX0+15*AUK,SSY-150,SSZ],[30.1*AUK,2,2]).alpha=.7;
  for(let a=0;a<=30;a+=5){spaceNode(build(g=>g.add(BOX,col(0x93c5fd,1),Z3,[1,1,1])),[SSX0+a*AUK,SSY-150,SSZ],[3,40,3]).alpha=.8;const t=sign([a+' AU'],'#0f172a',SSX0+a*AUK,SSY-215,SSZ,0,130,65);t.space=true;t.bill=true;t.billF=true;spaceNodes.push(t)}
  for(const n of spaceNodes)n.vis=true})();
-function stepSpace(dt){for(const n of spaceNodes)if(n.spin)n.r[1]+=n.spin*dt}
-function enterSpace(){SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+10;P.yaw=Math.PI;P.vy=0;P.spd=0;
+function stepSpace(dt){
+ if(!SPACE.on)port.boats.forEach((b,i)=>{b.p[1]=.14*Math.sin(time*1.9+i*3);b.r[2]=.052*Math.sin(time*1.5+i)});
+ for(const n of spaceNodes)if(n.spin)n.r[1]+=n.spin*dt}
+function enterSpace(){SPACE.fov=0;countdown(null);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+10;P.yaw=Math.PI;P.vy=0;P.spd=0;
  player.vis=true;rocket.p=[PAD[0],PAD[1]+1.1,PAD[2]];LAUNCH.fx=0;cam.x=P.x;cam.z=P.z+9;cam.y=P.y+4;camYaw=0;camPitch=0;modeUI();fade(1,'#000','');
  let k=1;const iv=setInterval(()=>{k-=.08;fade(Math.max(0,k),'#000');if(k<=0)clearInterval(iv)},40);
  banner('Space Station!','Walk to the glowing console to look at the planets.','',5);SFX.win();if(!S.spaceVisits)S.spaceVisits=0;S.spaceVisits++;if(S.spaceVisits===1){addXP(80);addCoins(100)}save()}
-function exitSpace(){if(!SPACE.on)return;homeShown=null;fade(1,'#000','Flying home...');setTimeout(()=>{SPACE.on=false;SPACE.look=null;SPACE.fov=0;camOv=null;P.x=PAD[0]+16;P.z=PAD[2]+16;P.y=groundAt(P.x,P.z,PAD[1]+20);P.yaw=0;P.vy=0;
- cam.x=P.x;cam.z=P.z-9;cam.y=P.y+4;FRS.forEach(f=>{f.x=P.x-4;f.z=P.z-4;f.y=P.y;f.root.vis=true});modeUI();save();let k=1;const iv=setInterval(()=>{k-=.08;fade(Math.max(0,k),'#000','');if(k<=0)clearInterval(iv)},40)},500)}
+function exitSpace(){
+ if(!SPACE.on||state!=='play')return;
+ state='cutscene';CUT='landing';cine(true);hideFlightBeacon();homeShown=null;LAUNCH.t=0;
+ SPACE.on=false;SPACE.look=null;SPACE.fov=0;player.vis=false;
+ Object.assign(P,{x:PAD[0],z:PAD[2],y:PAD[1]+1.1,yaw:Math.PI/2,spd:0,vy:0,onG:true,wet:false,mode:0,prev:0,tr:0});
+ fade(1,'#000','');SFX.rumble();stepLanding(0)
+}
+function stepLanding(dt){
+ const t=LAUNCH.t+=dt;
+ fade(1-sstep(0,.72,t),'#000');
+ port.arm.r[1]=1.57*(1-sstep(4,6.5,t));
+ flightView(dt,6*Math.max(0,4-t)**2,1-sstep(3.6,4.25,t),.18+.08*t);
+ if(t<4.4)return;
+ const k=sstep(4.4,7.7,t);
+ player.vis=true;P.x=PAD[0]+4+14*k;P.z=PAD[2]+3;P.spd=6*k*(1-k)*14/3.3;
+ P.y=groundAt(P.x,P.z,10);
+ const q=sstep(4.4,6.8,t);
+ camOv=[lerp(camOv[0],P.x+8,q),lerp(camOv[1],9,q),lerp(camOv[2],P.z+10,q),lerp(PAD[0],P.x,q),lerp(camOv[4],P.y+1.7,q),lerp(PAD[2],P.z,q)];
+ if(t<7.7)return;
+ cam.x=camOv[0];cam.y=camOv[1];cam.z=camOv[2];camYaw=0;camPitch=0;camOv=null;
+ FRS.forEach(f=>{f.x=P.x-4;f.z=P.z-4;f.y=P.y;f.root.vis=true});
+ SPACE.fov=0;state='play';CUT='';cine(false);modeUI();save()
+}
 function openConsole(){if(state!=='play')return;state='panel';panelKind='console';releaseAll();showGo();
  $('panelC').innerHTML=`<div class="ph"><h2>Space console</h2><button class="x" id="pX" aria-label="Close">✕</button></div>
  <p class="tiny" style="margin:0 0 10px">Planets are shown in a row at their real distances from the Sun (1 AU = 150 million km). They are drawn much bigger than real so you can see them.</p>
@@ -6123,7 +6348,7 @@ function updRgo(){
  if(a!==RG){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':a==='console'?'Use the space console':a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
 function rgoAct(){if(RG==='launch')launchStart();else if(RG==='console')openConsole();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
 $('rgo').addEventListener('click',rgoAct);
-function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
+function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
 function stepV5(dt){stepHome();stepFriends(dt);stepHelpers(dt);stepGPS(dt);stepBaseFriends(dt);stepCrew(dt);stepAnimals(dt);stepMissionaries(dt);stepSea(dt);stepSharks(dt);stepBeams(dt);updRgo();if(SPACE.look){lookT-=dt;if(lookT<0&&(Math.abs(inp.x)>.2||Math.abs(inp.y)>.2||inp.up))stopLook()}}
 function postEnv(){if(SPACE.on){ENV.L=SPACE.L;ENV.SH=SPACE.L;ENV.sunD=SPACE.L;ENV.sunC=[1.05,1,.94];ENV.ambS=[.34,.37,.46];ENV.ambG=[.24,.24,.28];ENV.top=[0,0,0];ENV.hor=[0,0,.008];ENV.fog=[0,0,0];ENV.night=0;ENV.set=0;ENV.day=1;return}
  const k=Math.max(LAUNCH.fx,OM.fx);if(k>0){const sp=LAUNCH.fx>=OM.fx;ENV.top=mixv(ENV.top,sp?[0,0,0]:[.10,.02,.16],k);ENV.hor=mixv(ENV.hor,sp?[0,0,.02]:[.38,.14,.32],k);ENV.fog=ENV.hor;if(sp)ENV.night=Math.max(ENV.night,k*.9)}}
