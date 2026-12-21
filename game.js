@@ -5515,7 +5515,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const TEXM=new Map();function texMat(t){let m=TEXM.get(t);if(m)return m;const c=TEXCANVAS.get(t);const ct=new TH.CanvasTexture(c);ct.colorSpace=TH.SRGBColorSpace;ct.anisotropy=4;c.__ct=ct;
   if(planetMaps.has(t)){
    // Keep the polar caps and storm bands clear of the toy shader's rim light.
-   m=new TH.MeshLambertMaterial({map:ct,side:TH.DoubleSide});
+   m=new TH.MeshLambertMaterial({map:ct,emissiveMap:ct,emissive:0xffffff,emissiveIntensity:.82,side:TH.DoubleSide});
    TEXM.set(t,m);return m
   }
   if(t===ringTex||hqLitSigns.has(t)){
