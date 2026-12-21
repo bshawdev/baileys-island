@@ -2483,7 +2483,7 @@ function eyes(g,y,z,sep,s,rot){for(const sx of [-1,1]){g.add(RB(.36*s,.32*s,.05,
    SAVE STATE + PLAYER FORMS
    ===================================================================== */
 const DEF_COLORS={main:0xd62828,second:0x1d4ed8,trim:0xc0c7cf,eyes:0x67f0ff};
-const S={coins:0,xp:0,cores:[],rings:[],mdone:{},own:{},gun:'blaster',colors:Object.assign({},DEF_COLORS),plots:{},pos:null,muted:false,won:false,gfx:LOWDEV?'low':window.BIAndroid?'fast':'fancy',gfxSet:false,tmode:'night',tmV2:true,music:true,tod:.02,friends:['turbo'],buddy:'turbo',out:['turbo'],boatK:'smallBoat',animalCore:false,animal:'trex',seen:{},cannon:'basicCannon',wreck:false,spaceVisits:0};
+const S={academy:{},coins:0,xp:0,cores:[],rings:[],mdone:{},own:{},gun:'blaster',colors:Object.assign({},DEF_COLORS),plots:{},pos:null,muted:false,won:false,gfx:LOWDEV?'low':window.BIAndroid?'fast':'fancy',gfxSet:false,tmode:'night',tmV2:true,music:true,tod:.02,friends:['turbo'],buddy:'turbo',out:['turbo'],boatK:'smallBoat',animalCore:false,animal:'trex',seen:{},cannon:'basicCannon',wreck:false,spaceVisits:0};
 let FR=null,WIPED=false;const OM={on:false,fx:0},SPACE={on:false,L:[0,1,0],look:null,fov:0};
 // ===== Blast effects (docs/art/fx/blast-fx-sheet.jpg) =====
 // Textured glowing sprites, smoke, flames, water, stars, streaks, shockwave
@@ -4227,7 +4227,7 @@ function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE)||'null')}
  if(!d&&!window.BI_UNLOCK){try{const o=JSON.parse(localStorage.getItem('boltIsland.v1')||'null');if(o){d={cores:o.c||[],rings:o.r||[],coins:(o.c||[]).length*25+(o.r||[]).length*15,xp:(o.c||[]).length*10+(o.r||[]).length*15,muted:!!o.muted}}}catch(e){}}
  if(!d)return;
  for(const k of ['coins','xp','gun','won','muted','gfx','gfxSet','tmode','music','tod','buddy','cannon','wreck','spaceVisits','boatK','animalCore','animal','ssGift','unlockInit','gday','tmV2'])if(d[k]!=null)S[k]=d[k];if(Array.isArray(d.out))S.out=d.out.filter(x=>typeof x==='string');if(d.seen&&typeof d.seen==='object')S.seen=d.seen;if(d.gen)S.gen=d.gen;if(!d.boatK&&S.own&&d.own&&d.own.bigBoat)S.boatK='bigBoat';if(Array.isArray(d.friends))S.friends=d.friends.filter(x=>typeof x==='string');if(!['cycle','day','night'].includes(S.tmode))S.tmode='night';if(!d.tmV2){if(S.tmode==='cycle')S.tmode='night';S.tmV2=true}
- for(const k of ['mdone','own','plots'])if(d[k]&&typeof d[k]==='object')S[k]=d[k];
+ for(const k of ['mdone','own','plots','academy'])if(d[k]&&typeof d[k]==='object')S[k]=d[k];
  if(d.colors)for(const k in DEF_COLORS)if(Number.isFinite(d.colors[k]))S.colors[k]=d.colors[k];
  S.coins=Math.max(0,S.coins|0);S.xp=Math.max(0,S.xp|0);if(S.gfx!=='fast'&&S.gfx!=='low')S.gfx='fancy';
  for(const id of d.cores||[]){const c=cores[id];if(c){c.got=true;c.n.vis=false}}for(const id of d.rings||[]){const r=rings[id];if(r){r.got=true;r.n.vis=false}}
@@ -4392,7 +4392,7 @@ $('reset').addEventListener('click',()=>{if(!resetArm){resetArm=true;$('reset').
  try{localStorage.removeItem(SAVE);localStorage.removeItem('boltIsland.v1')}catch(e){}location.reload()});
 setMuted(S.muted);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(AC&&AC.suspend)AC.suspend()}});
-$('objX').addEventListener('click',()=>{if(act){endMission(false,true);toast('Mission stopped. You can start it again at its beacon.',3)}});
+$('objX').addEventListener('click',()=>{trials.stop();if(act){endMission(false,true);toast('Mission stopped. You can start it again at its beacon.',3)}});
 const touchUI=()=>document.body.classList.contains('touch');
 
 /* =====================================================================
@@ -4503,7 +4503,7 @@ function step(dt){const m=P.mode;readInput();const ix=inp.x,iy=inp.y;P.bumpT-=dt
  else if(m===1){const top=((S.own.turbo?44:34)+(P.boostT>0?16:0))*SNK*(inp.boost?1.45:1);
   if(iy>.1)P.spd=Math.min(top,P.spd+(P.boostT>0?50:26)*iy*dt);else if(iy<-.1)P.spd=Math.max(-12,P.spd+(P.spd>0?45:16)*iy*dt);else P.spd*=1-Math.min(1,dt*.9);
   if(P.boostT>0||inp.boost&&iy>.1)P.spd=Math.min(top,P.spd+30*dt);if(P.spd>top)P.spd+=(top-P.spd)*Math.min(1,dt*2);
-  if(P.wet)P.spd=clamp(P.spd,-4,8);P.steer+=(ix-P.steer)*Math.min(1,dt*10);P.yaw-=P.steer*1.9*dt*clamp(P.spd/8,-1,1);move(P.spd*dt);
+  if(P.wet)P.spd=clamp(P.spd,-4,8);if(trials.driving)P.spd=Math.min(P.spd,23);P.steer+=(ix-P.steer)*Math.min(1,dt*10);P.yaw-=P.steer*1.9*dt*clamp(P.spd/8,-1,1);move(P.spd*dt);
   P.vy-=30*dt;if(inp.up&&P.onG&&P.vy<=.5){P.vy=10;P.onG=false;SFX.hop()}
   if(inp.a1p){if(P.boostCD<=0){P.boostT=S.own.nitro?2.6:1.5;P.boostCD=S.own.nitro?3:5;SFX.boost()}else toast('Boost is charging...',1)}
   if(inp.a2p)SFX.horn();if(P.boostT>0&&Math.random()<dt*40){const b=l2w(0,.6,-2.3);emit(b[0],b[1],b[2],2,FLAME,3,.6,.3,0)}}
@@ -4555,16 +4555,16 @@ ball:build(g=>{g.add(SPH,col(0x2b3440),Z3,[.55,.55,.55]);g.add(SPHL,col(0xff9a3c
  missile:build(g=>{g.add(CYL,col(0xf4f6f8),Z3,[.22,1.6,.22],[Math.PI/2,0,0]);g.add(CONE7,col(0xd62828),[0,0,1],[.22,.5,.22],[Math.PI/2,0,0]);for(const a of [0,Math.PI/2])g.add(BOX,col(0xd62828),[0,0,-.6],[.8,.05,.3],[0,0,a]);g.add(SPHL,col(0x6fefff,1),[0,.19,.32],[.1,.07,.13])})};
 function nearestTarget(x,y,z,dir,maxD,cone){let best=null,bd=1e9;for(const t of (SHARKS.some(k=>k.alive)?targets.concat(SHARKS.filter(k=>k.alive)):targets)){if(!t.alive)continue;const dx=t.x-x,dy=t.y-y,dz=t.z-z,d=Math.hypot(dx,dy,dz);if(d>maxD||d<1)continue;
  if((dx*dir[0]+dy*dir[1]+dz*dir[2])/d<Math.cos(cone))continue;if(d<bd){bd=d;best=t}}return best}
-function fireCannon0(){const ck=S.cannon||'basicCannon';const tip=l2w(-.84,2.08,2.1);const f=fwd(0);
+function fireCannon0(){const practice=trials.practice,ck=practice?'basicCannon':S.cannon||'basicCannon';const tip=l2w(-.84,2.08,2.1);const f=fwd(0);
  if(fireSpecial(ck))return;
  if(ck==='galaxy'){P.fireCD=.05;return}
  if(ck==='hyper'){if(P.omega){P.fireCD=.5;omegaAsk();return}fireHyper(tip,f);return}
  if(ck==='plasma'){P.fireCD=.28;let d=f;const t=nearestTarget(tip[0],tip[1],tip[2],f,95,.45);if(t){const dx=t.x-tip[0],dy=t.y-tip[1],dz=t.z-tip[2],l=Math.hypot(dx,dy,dz);d=[dx/l,dy/l,dz/l]}
   shots.push({k:'plasma',x:tip[0],y:tip[1],z:tip[2],vx:d[0]*95,vy:d[1]*95,vz:d[2]*95,life:2.2,r:1.4,g:0,blast:9});SFX.plasma();if(BFX.ok())BFX.muzzle('plasma',tip,f);else emit(tip[0],tip[1],tip[2],12,[[.5,1,.6],[1,1,1]],5,.5,.4,0);P.spd-=1.5;return}
  const mega=ck==='megaCannon';P.fireCD=mega?.35:.6;
- let v=[f[0]*55,8,f[2]*55];const t=nearestTarget(tip[0],tip[1],tip[2],f,75,.45);
+ let v=[f[0]*55,8,f[2]*55];const t=practice?trials.aim(tip,f):nearestTarget(tip[0],tip[1],tip[2],f,75,.45);
  if(t){const dx=t.x-tip[0],dy=t.y-tip[1],dz=t.z-tip[2],d=Math.hypot(dx,dz),tt=d/55;v=[dx/tt,dy/tt+.5*20*tt,dz/tt]}
- shots.push({k:'ball',x:tip[0],y:tip[1],z:tip[2],vx:v[0],vy:v[1],vz:v[2],life:4,r:1,g:20,blast:mega?8:4.5});SFX.cannon();if(BFX.ok())BFX.muzzle(mega?'mega':'cannon',tip,f);else emit(tip[0],tip[1],tip[2],10,SMOKE,4,.7,.6,-1);P.spd-=2}
+ shots.push({k:'ball',practice,x:tip[0],y:tip[1],z:tip[2],vx:v[0],vy:v[1],vz:v[2],life:4,r:1,g:20,blast:mega?8:4.5});SFX.cannon();if(BFX.ok())BFX.muzzle(mega?'mega':'cannon',tip,f);else emit(tip[0],tip[1],tip[2],10,SMOKE,4,.7,.6,-1);P.spd-=2}
 const GUNS={blaster:{rate:.12,spd:130,k:'blaster'},laser:{rate:.08,spd:200,k:'laser'},bubble:{rate:.22,spd:60,k:'bubble'}};
 function fireGuns0(){const gd=GUNS[S.gun]||GUNS.blaster;P.fireCD=gd.rate;P.gunSide*=-1;const jet=S.own.jet,m=P.mode,tw=S.own.twinHeli,bb=S.boatK==='bigBoat';
  const o=m===2?l2w(P.gunSide*.12,tw?.78:.84,tw?3.7:3.05,0):m===4?l2w(P.gunSide*.14,bb?1.65:1.05,bb?4.7:2.6,0):l2w(P.gunSide*(jet?1.0:1.8),jet?.82:.86,jet?2.1:2.35,P.pitch);
@@ -4582,6 +4582,7 @@ function stepShots(dt){CURSHOT=null;for(let i=shots.length-1;i>=0;i--){const s=s
  s.vy-=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;BFX.trail(s);
  if((s.k==='water'||s.k==='flame')&&SPRAY.length&&sprayAt(s)){shots.splice(i,1);continue}
  if(s.k==='flame'&&!BFX.ok()&&Math.random()<.5)emit(s.x,s.y,s.z,1,FLAME,1,.7,.3,-2);
+ if(s.practice&&trials.strike(s)){shots.splice(i,1);continue}
  let hit=null;for(const t of targets){if(!t.alive)continue;const dx=t.x-s.x,dy=t.y-s.y,dz=t.z-s.z;if(dx*dx+dy*dy+dz*dz<(t.r+s.r)**2){hit=t;break}}
  if(!hit){const sk=sharkHit(s.x,s.y,s.z,s.r+(s.blast||0)*.3);if(sk){scareShark(sk);s.life=0}}
  const gy=groundAt(s.x,s.z,s.y+2),under=s.y<Math.max(gy,0);
@@ -4632,8 +4633,159 @@ function checkAll(){if(S.won)return;if(cores.every(c=>c.got)&&rings.every(r=>r.g
 
 /* ---------- pads: shop, paint, buy islands ---------- */
 let curPlot=null;
+// Time trials are local to the Academy. Only personal records enter the save.
+const trials=(()=>{
+ const {x,z,r,place,discs}=academy;
+ const events={
+  drive:{name:'Driving',goal:'One clockwise lap • follow the gold gates',gold:8,silver:16},
+  cannon:{name:'Cannon',goal:'Turn and fire at all six discs',gold:9,silver:19},
+  fly:{name:'Flying',goal:'Cross five gold rings in order',gold:11,silver:22}
+ };
+ const colors={Gold:0xffc127,Silver:0xc6e1ff,Bronze:0xe58946};
+ const ice=col(0x56faff,1),gold=col(colors.Gold,1),blue=col(0x18345e,.55);
+ const hoop=c=>build(g=>g.add(TORZ,c,Z3,O3));
+ const active=hoop(gold),waiting=hoop(ice);
+ const flight=[0,10,-7,-16,0].map((dx,i)=>{
+  const n=place(waiting,x+dx,[24,27,31,25,23][i],210+i*57);
+  n.s=[10,10,10];n.vis=false;return n
+ });
+ const gate=place(build(g=>{
+  for(const s of [-1,1]){
+   g.add(CYL,gold,[s*3.8,2,0],[.21,4,.21]);
+   g.add(SPH,gold,[s*3.8,4,0],[.37,.37,.37])
+  }
+  g.add(BOX,gold,[0,4,0],[7.6,.26,.28])
+ }),x,4,z);
+ gate.vis=false;
+ // Three plinths just inside the north wall of the lobby.
+ const plinth=build(g=>{
+  for(const [h,w,d,c] of [[.18,1.42,.36,ice],[1.02,1.27,1.56,blue],[1.89,1.36,.2,ice]])
+   g.add(CYL20,c,[0,h,0],[w,d,w])
+ });
+ const medals={};
+ for(const [name,hex] of Object.entries(colors))medals[name]=build(g=>{
+  for(const s of [-1,1])g.add(BOX,s?col(0xff3549,.56):ice,[s*.42,1.11,0],[.5,1.56,.16],[0,0,s*.38]);
+  g.add(CYL20,col(hex,.62),Z3,[1,1,.23],[Math.PI/2,0,0]);
+  g.add(TOR,col(hex,.91),[0,0,.14],[.86,.86,.86]);
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*.4;
+   g.add(BOX,col(0xfff1bb,.84),[Math.sin(a)*.25,Math.cos(a)*.25,.18],[.21,.65,.1],[0,0,-a])
+  }
+ });
+ const stands=Object.keys(events).map((id,i)=>{
+  const u=-737+4*i;
+  place(plinth,u,5.73,100.6);hqSign([events[id].name],'#163164',u,6.76,101.91,0,2.84,1.04);
+  return {id,n:place(null,u,8.99,100.6)}
+ });
+ const counts=Array.from({length:4},(_,i)=>sign(['TROPHY HALL  '+i+' / 3'],'#17355e',-733,12.71,100,0,12.1,2.6,'#6bffff'));
+ function refresh(){
+  let total=0;
+  for(const {id,n} of stands){
+   const record=S.academy[id];n.vis=!!record;
+   if(record){n.mesh=medals[record.medal];total++}
+  }
+  counts.forEach((n,i)=>n.vis=i===total)
+ }
+ refresh();
+ let run=null;
+ function open(){
+  if(state!=='play'||level()<UNLOCK.hq||run)return;
+  if(act||P.carry){toast('Finish your mission or drop your load first.',3);return}
+  state='panel';panelKind='academy';releaseAll();showGo();
+  $('panelC').innerHTML='<div class="ph"><h2>Robot Academy</h2><button class="x" id="pX" aria-label="Close">✕</button></div>'+
+   Object.entries(events).map(([id,e])=>{
+    const b=S.academy[id],button=(m,label)=>`<button class="big" data-event="${id}" data-form="${m}">${label}</button>`;
+    return `<div style="padding:12px;border-bottom:1px solid #99bcd6"><b>${e.name} · ${b?b.medal+' '+b.time.toFixed(2)+' s':'No medal yet'}</b>
+     <p>${e.goal} · Gold ${e.gold}s · Silver ${e.silver}s</p>
+     <div class="btns">${id==='fly'?button(2,'Helicopter')+button(3,'Plane'):id==='drive'?button(1,'Car'):button(0,'Robot')}</div></div>`
+   }).join('')+'<p>Gold earns 100 coins, silver 60 and bronze 30. Finish within 60 seconds.</p>';
+  $('panel').classList.remove('hide');$('pX').onclick=closePanel;
+  for(const b of $('panelC').querySelectorAll('[data-event]'))b.onclick=()=>start(b.dataset.event,+b.dataset.form);
+  SFX.hook()
+ }
+ function start(id,mode){
+  closePanel();if(state!=='play')return;
+  selClose(false);clearGPS();
+  if(P.mode!==mode)transform(mode,true);
+  const flying=id==='fly',driving=id==='drive';
+  Object.assign(P,{x:id==='cannon'?x-r:x,y:flying?24:driving?4.26:5.23,z:driving?z-r:z,
+   yaw:flying?0:Math.PI/2,spd:mode===3?25:0,vy:0,pitch:0,bank:0,steer:0,boostT:0,
+   onG:!flying,cannon:id==='cannon',cannonT:1,omega:false,fireCD:0});
+  camYaw=camPitch=0;cam.x=P.x-Math.sin(P.yaw)*9;cam.z=P.z-Math.cos(P.yaw)*9;cam.y=P.y+5;
+  run={id,t:0,n:0,prevZ:P.z,prevX:P.x,prevY:P.y,angle:0,arc:0};
+  flight.forEach((n,i)=>{n.vis=flying;n.mesh=i?waiting:active});
+  $('obj').classList.remove('hide');modeUI();SFX.tick();update(0)
+ }
+ function stop(win=false){
+  if(!run)return;
+  const {id,t}=run;run=null;gate.vis=false;
+  for(const n of flight)n.vis=false;
+  for(const n of discs)n.vis=true;
+  if(!act&&!SPACE.look)$('obj').classList.add('hide');
+  if(!win){toast('Trial stopped. Try again at the Academy!',3);return}
+  const e=events[id],time=Math.round(t*100)/100;
+  const medal=time<=e.gold?'Gold':time<=e.silver?'Silver':'Bronze';
+  const best=!S.academy[id]||time<S.academy[id].time,coins={Gold:100,Silver:60,Bronze:30}[medal];
+  if(best){S.academy[id]={time,medal};refresh()}
+  addCoins(coins);save();SFX.win();
+  banner(medal+' • '+e.name,time.toFixed(2)+' seconds'+(best?' • New best!':''),'+'+coins+' coins',4)
+ }
+ function update(dt){
+  if(!run)return;
+  const a=run,m=P.mode;
+  a.t+=dt;
+  if(act||SPACE.on||a.t>60||(a.id==='fly'?m!==2&&m!==3:m!==(a.id==='drive'?1:0)))return stop();
+  let goal;
+  if(a.id==='drive'){
+   const dx=P.x-x,dz=P.z-z,angle=Math.atan2(dx,-dz);
+   if(Math.abs(Math.hypot(dx,dz)-r)>5.5||P.y>10)return stop();
+   // Signed angular travel prevents reversing over the finish line for credit.
+   a.arc+=Math.atan2(Math.sin(angle-a.angle),Math.cos(angle-a.angle));a.angle=angle;
+   if(a.arc>=2*Math.PI)return stop(true);
+   const j=Math.floor(Math.max(0,a.arc)*4/Math.PI)+1,b=j*Math.PI/4;
+   if(j>a.n){a.n=j;SFX.tick()}
+   gate.vis=true;gate.p=[x+r*Math.sin(b),4.3,z-r*Math.cos(b)];gate.r[1]=Math.PI/2-b;
+   goal='Lap '+Math.floor(Math.max(0,a.arc)*50/Math.PI)+'% · Turn right'
+  }else if(a.id==='fly'){
+   const [u,v,w]=flight[a.n].p;
+   // Sweep across the gate plane, including a retry from the far side.
+   if(P.z!==a.prevZ&&(P.z-w)*(a.prevZ-w)<=0){
+    const k=(w-a.prevZ)/(P.z-a.prevZ);
+    if(Math.hypot(lerp(a.prevX,P.x,k)-u,lerp(a.prevY,P.y,k)-v)<10){
+     flight[a.n++].vis=false;SFX.coin();
+     if(a.n===5)return stop(true);
+     flight[a.n].mesh=active
+    }
+   }
+   a.prevZ=P.z;a.prevX=P.x;a.prevY=P.y;
+   goal='Rings '+a.n+'/5 · '+Math.round(Math.hypot(P.x-flight[a.n].p[0],P.z-flight[a.n].p[2]))+' m'
+  }else{
+   if(Math.hypot(P.x-x,P.z-z)>34)return stop();
+   if(a.n===6)return stop(true);
+   goal='Targets '+a.n+'/6 · '+(touchUI()?'Tap Fire':'Hold F to fire')
+  }
+  $('objT').textContent=events[a.id].name+' • '+goal+' • '+a.t.toFixed(1)+'s'
+ }
+ // Use the regular basic cannon trajectory without changing the player's loadout.
+ // Only Bolt's own practice shots are eligible, never friends or splash damage.
+ function aim(tip,f){
+  let best=.76,target=null;
+  for(const n of discs)if(n.vis){
+   const [x,y,z]=n.p,dx=x-tip[0],dz=z-tip[2],dot=(dx*f[0]+dz*f[2])/Math.hypot(dx,dz);
+   if(dot>best){best=dot;target={x,y,z}}
+  }
+  return target
+ }
+ function strike(s){
+  if(!run||run!==s.practice||P.mode!==0)return false;
+  const n=discs.find(n=>n.vis&&Math.hypot(n.p[0]-s.x,n.p[1]-s.y,n.p[2]-s.z)<2.1);
+  if(!n)return false;
+  n.vis=false;run.n++;emit(...n.p,24,CONF,8,.5,.7,7);SFX.pop();return true
+ }
+ return {open,update,stop,aim,strike,get practice(){return run?.id==='cannon'?run:null},get driving(){return run?.id==='drive'}}
+})();
 function checkPads(){for(const p of pads){const d=dist2(P.x,P.z,p.x,p.z),inside=d<p.r&&Math.abs(P.y-p.y)<9;
- if(inside&&!p.inside){p.inside=true;if(p.kind==='shop')openShop();else if(p.kind==='paint')openPanel('paint',['Paint']);else if(p.kind==='buy')buyPlot(p.plot);else if(p.kind==='vbuy')openVBuy(p.slot)}else if(!inside)p.inside=false}
+ if(inside&&!p.inside){p.inside=true;if(p.kind==='academy')trials.open();else if(p.kind==='shop')openShop();else if(p.kind==='paint')openPanel('paint',['Paint']);else if(p.kind==='buy')buyPlot(p.plot);else if(p.kind==='vbuy')openVBuy(p.slot)}else if(!inside)p.inside=false}
  let on=null;for(const pl of PLOTS)if(S.plots[pl.id]&&dist2(P.x,P.z,pl.x,pl.z)<52&&P.y<40)on=pl;
  if(on!==curPlot){curPlot=on;$('ctx').classList.toggle('hide',!on||state==='title')}}
 $('ctx').addEventListener('click',()=>{if(curPlot)openPanel('build',['Build'])});
@@ -5892,7 +6044,7 @@ if(window.BI_DEBUG&&/^#v\d/.test(location.hash||'')){const v=location.hash.slice
  transform(V[3],true);P.x=V[4][0];P.y=V[4][1];P.z=V[4][2];P.yaw=Math.PI;camOv=V[2];if(/orion/.test(location.hash))camOv=[0,40,0,61.9,75.9,-69.9];if(/mid/.test(location.hash))camOv=[V[4][0]+7,V[4][1]+5,V[4][2]+9,V[4][0],V[4][1]+1.6,V[4][2]];else if(/close/.test(location.hash))camOv=[V[4][0]+2.6,V[4][1]+2.4,V[4][2]+3.6,V[4][0],V[4][1]+1.6,V[4][2]];toast('Debug view '+v,2)},600)}
 function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));const raw=(now-last)/1000;last=now;
  if(window.BI_DEBUG){const d=window.__dbgF||(window.__dbgF={n:0,t:0});d.n++;d.t+=raw;if(d.t>1){const el=document.getElementById('dbg');if(el)el.textContent=(R3?'3D+ ':'classic ')+Math.round(d.n/d.t)+' fps'+(R3&&window.__r3?' · '+window.__r3.renderer.info.render.calls+' draws':'')+' · P '+(P.x|0)+','+(P.y|0)+','+(P.z|0)+' m'+P.mode+' v'+player.vis+' tr'+P.tr.toFixed(2)+' s'+F.list[P.mode].s[0].toFixed(2)+' st '+state+(R3&&window.__r3?' obj'+window.__r3.scene.children.length:'')+(errBox.textContent?' · '+errBox.textContent.slice(0,120):'');d.n=0;d.t=0}}
- try{pollPad();coopFrame(dt);const live=state==='play';if(!live){if(GAL.on)galStop();YBTN.classList.add('hide');TUTS.classList.add('hide');tutKey=''}if(live){step(dt);stepV5(dt);stepV12(dt);stepV13(dt);stepShots(dt);stepLifts(dt);stepTraffic(dt);stepPeds(dt);stepCows(dt);ambient(dt);
+ try{pollPad();coopFrame(dt);const live=state==='play';if(!live){if(GAL.on)galStop();YBTN.classList.add('hide');TUTS.classList.add('hide');tutKey=''}if(live){step(dt);stepV5(dt);stepV12(dt);stepV13(dt);stepShots(dt);trials.update(dt);stepLifts(dt);stepTraffic(dt);stepPeds(dt);stepCows(dt);ambient(dt);
    coinTick+=dt;if(coinTick>15){coinTick=0;const n=built.filter(b=>b.it.t==='fountain').length;if(n){addCoins(n);SFX.coin()}}
    saveT+=dt;if(saveT>10){saveT=0;save()}
    if(!perf.done&&!S.gfxSet&&(FX.on||R3&&S.gfx!=='low')){perf.t+=Math.min(raw,.5);perf.n++;if(perf.t>8){perf.done=true;if(perf.t/perf.n>1/24){const nx=S.gfx==='fancy'?'fast':'low';S.gfx=nx;applyGfx();if(nx==='fast'&&R3){perf.done=false;perf.t=perf.n=0}if(!window.BI_DEBUG)toast('Switched to '+(nx==='low'?'Low':'Fast')+' graphics so the game runs smoother. You can change it in the pause menu.',5)}}}}
