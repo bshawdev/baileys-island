@@ -2271,7 +2271,7 @@ const ringSpin=kid(ringPivot,texMesh(a=>bandUV(a,20,7.4,96,1),ringTex));
 kid(ringPivot,build(g=>{g.add(TORT,ice,[0,3.76,0],[20.1,20.1,20.1],[Math.PI/2,0,0]);g.add(TORT,ice,[0,-3.76,0],[20.1,20.1,20.1],[Math.PI/2,0,0])}));
 function sign(lines,bg,x,y,z,yaw,w,h,fg){const t=signTex(lines,bg,fg);const m=texMesh(a=>{quadUV(a,w,h,0,.06,0);quadUV(a,w,h,0,.06,Math.PI)},t);const n=addRoot(node(m));n.p=[x,y,z];n.r=[0,yaw||0,0];return n}
 // Pictograms drawn directly into the backlit wayfinding panels.
-const hqLitSigns=new Set();
+const hqLitSigns=new Set(),planetMaps=new Set();
 function hqSign(...options){
  const node=sign(...options);
  hqLitSigns.add(node.mesh.tex)
@@ -5513,6 +5513,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   if(mesh.socket)g.setAttribute('aSocket',new TH.BufferAttribute(mesh.socket,1));
   GEO.set(mesh,g);return g}
  const TEXM=new Map();function texMat(t){let m=TEXM.get(t);if(m)return m;const c=TEXCANVAS.get(t);const ct=new TH.CanvasTexture(c);ct.colorSpace=TH.SRGBColorSpace;ct.anisotropy=4;c.__ct=ct;
+  if(planetMaps.has(t)){
+   // Keep the polar caps and storm bands clear of the toy shader's rim light.
+   m=new TH.MeshLambertMaterial({map:ct,side:TH.DoubleSide});
+   TEXM.set(t,m);return m
+  }
   if(t===ringTex||hqLitSigns.has(t)){
    m=new TH.MeshBasicMaterial({map:ct,alphaTest:t===ringTex?0:.45,side:TH.DoubleSide,color:new TH.Color(1.65,1.65,1.65)});
    TEXM.set(t,m);return m
@@ -6515,10 +6520,17 @@ function planetTex(kind){
  return canvasTex(512,256,(x,w,h)=>{const r=(a,b)=>a+Math.random()*(b-a);
  const fill=c=>{x.fillStyle=c;x.fillRect(0,0,w,h)};const blobs=(n,cols,s0,s1,al)=>{for(let i=0;i<n;i++){x.globalAlpha=al;x.fillStyle=cols[(Math.random()*cols.length)|0];x.beginPath();x.ellipse(r(0,w),r(h*.08,h*.92),r(s0,s1),r(s0,s1)*.6,r(0,3),0,7);x.fill()}x.globalAlpha=1};
  const bands=cols=>{let y=0;while(y<h){const bh=r(6,26);x.fillStyle=cols[(Math.random()*cols.length)|0];x.fillRect(0,y,w,bh+1);y+=bh}for(let i=0;i<260;i++){x.globalAlpha=.25;x.fillStyle=cols[(Math.random()*cols.length)|0];x.fillRect(r(0,w),r(0,h),r(20,90),r(2,5))}x.globalAlpha=1};
- if(kind==='mercury'){fill('#9c958d');blobs(60,['#8e8e8a','#a6a6a2','#cfcfcb'],3,16,.7)}
+ if(kind==='sun'){
+  fill('#ffb329');blobs(2400,['#fff460','#ff711c','#ffd545'],1,7,.52)
+ }
+ else if(kind==='mercury'){fill('#9c958d');blobs(60,['#8e8e8a','#a6a6a2','#cfcfcb'],3,16,.7)}
  else if(kind==='venus'){fill('#e8cf8f');bands(['#e3c784','#f0dba4','#d9b874'])}
- else if(kind==='mars'){fill('#c4562c');blobs(50,['#a8461f','#d9743f','#8f3a1a'],6,30,.7);x.fillStyle='#f4f0ea';x.fillRect(0,0,w,h*.05)}
- else if(kind==='jupiter'){bands(['#d8b48a','#c49a6c','#efe0c8','#a8774f','#e3c9a5']);x.fillStyle='#b5552e';x.beginPath();x.ellipse(w*.62,h*.64,26,13,0,0,7);x.fill()}
+ else if(kind==='mars'){fill('#c4562c');blobs(50,['#a8461f','#d9743f','#8f3a1a'],6,30,.7);x.fillStyle='#f4f0ea';x.fillRect(0,0,w,h*.11);x.fillRect(0,h*.89,w,h*.11)}
+ else if(kind==='jupiter'){bands(['#d8b48a','#c49a6c','#efe0c8','#a8774f','#e3c9a5']);
+  for(const [i,c] of ['#efcf9b','#c37b48','#ffca84','#d46939','#ba4829'].entries()){
+   x.fillStyle=c;x.beginPath();x.ellipse(w*.62+i,h*.64,29-4*i,15-2*i,-.12,0,7);x.fill()
+  }
+ }
  else if(kind==='saturn'){bands(['#e8d3a0','#d9bf86','#f2e4bd','#cdb07a'])}
  else if(kind==='uranus'){fill('#9fe3e6');bands(['#9fe3e6','#a9e8ea','#93dbe0'])}
  else if(kind==='neptune'){fill('#3e66d8');bands(['#3e66d8','#4a74e0','#3357c4']);x.fillStyle='#22398f';x.beginPath();x.ellipse(w*.4,h*.4,18,9,0,0,7);x.fill()}
@@ -6633,12 +6645,14 @@ function orbitalSky(T,scene){
   group.visible=SPACE.on;
   if(!SPACE.on)return;
   const id=SPACE.exterior?null:SPACE.look?.id;
+  // Lift the horizon for the lower observation windows only.
+  surface.position.y=air.position.y=clouds.position.y=center[1]+(!id&&!SPACE.exterior?590:0);
   surface.visible=clouds.visible=air.visible=!id||id==='earth';
   moon.visible=!id||id==='moon';
   const spin=id==='earth'?time*.127:time*.002;
   moon.rotation.y=id==='moon'?time*.12-1.45:-1.45;
   surface.rotation.set(-.43,-2.04+spin,0);
-  clouds.rotation.set(-.43,-2.04+time*.0029,0)
+  clouds.rotation.set(-.43,-2.04+spin+time*.0009,0)
  }
 }
 const BODIES=[
@@ -6691,7 +6705,16 @@ function stationInterior(){
   const yaw=Math.atan2(x,z),da=tau/48;
   kid(root,batch((g,b,d,ring)=>{
    d(tile,0,-.17,0,r+.06,.34);
-   d(blue,0,h+.15,0,r+.2,.3);
+   d(i===2?ink:blue,0,h+.15,0,r+.2,.3);
+   if(i===2){
+    // Fixed constellations across the planetarium roof and wall panels.
+    for(let k=1;k<=520;k++){
+     const a=k*2.39996,l=Math.sqrt(k/520)*13.4,t=Math.min(l,10.39);
+     if(l>10.39&&Math.sin(a)>.94)continue;
+     const size=k%7?.024:.052;
+     b(k%5?pearl:ice,t*Math.sin(a),9.91-Math.max(0,l-10.39)*2.62,t*Math.cos(a),size,size,size)
+    }
+   }
    for(const j of [-6,-3,0,3,6]){
     const l=2*Math.sqrt(r*r-j*j);
     b(steel,j,.006,0,.028,.01,l);b(steel,0,.006,j,l,.01,.028)
@@ -6716,7 +6739,7 @@ function stationInterior(){
      }
     }else{
      const bottom=door?5.92:0;
-     panel(j%4<2?tile:steel,(bottom+h)/2,h-bottom,.38);
+     panel(i===2?ink:j%4<2?tile:steel,(bottom+h)/2,h-bottom,.38);
      if(!door){
       panel(blue,.45,.9,.55);panel(accent,.79,.064,.58);
       panel(blue,h-1,1.52,.56);panel(j%3===0?gold:steel,h-1.09,.21,.65,0,w*.77);
@@ -6785,7 +6808,7 @@ function stationInterior(){
  for(const s of [-1,1])for(const t of [-1,1]){
   const a=Math.atan2(s,t),x=6.82*Math.sin(a),z=6.82*Math.cos(a);
   if(s<0&&t>0)continue;
-  kid(root,t>0?charger:locker,[x,0,z],[0,a+Math.PI,0]);
+  kid(root,s>0?charger:locker,[x,0,z],[0,a+Math.PI,0]);
   block(x,z,1.39)
  }
  kid(root,batch((g,b,d,ring,ball)=>{
@@ -6801,7 +6824,7 @@ function stationInterior(){
   b(gold,0,.56,.78,2,.17,.11);
   ball(ice,0,3.72,.18,.57,.57,.12)
  }),[-4.74,0,4.74],[0,Math.PI*.75,0]);
- label('RETURN TO EARTH',-4.41,2.48,4.41,Math.PI*.75,2.64,.89);
+ label('RETURN TO EARTH',-4,2.48,4,Math.PI*.75,2.64,.89);
  block(-4.74,4.74,1.51);
  const planter=batch((g,b,d,ring,ball)=>{
   d(pearl,0,.69,0,.87,1.35);ring(gold,0,.32,0,.89);d(ink,0,1.39,0,.79,.1);
@@ -6835,6 +6858,7 @@ function stationInterior(){
  // Orrery. Orbit spacing is compressed here, true distances stay in Look.
  kid(root,batch((g,b,d,ring,ball)=>{
   d(blue,0,.39,0,4.45,.76);d(pearl,0,1.13,0,4.18,.84);
+  for(let k=1;k<=5;k++)ring(k%2?ice:violet,0,1.77,0,k*.8,.022);
   d(ink,0,1.64,0,4.37,.21);ring(violet,0,1.76,0,4.35,.09);
   ring(gold,0,.43,0,4.45,.096);ring(violet,0,.08,0,5.34,.06);
   for(let j=0;j<8;j++)ring(j%2?violet:ice,0,3.52+j*.06,0,1.17+.47*j,.025);
@@ -6955,7 +6979,8 @@ function stationInterior(){
    n.s.fill(.18+.82*clamp(1-(end-Date.now())/120000,0,1))
   });
   gates.forEach((n,i)=>{
-   n.vis=!run||i>=run.n;n.mesh=i===(run?.n||0)?hot:cool;
+   // The final ring overlaps the launch point until Bolt clears it.
+   n.vis=!run||(i>=run.n&&(i!==7||run.n>0));n.mesh=i===(run?.n||0)?hot:cool;
    n.kids[0].r[1]=time*1.33+i
   })
  }
@@ -7001,6 +7026,7 @@ function stationInterior(){
  function cameraClip(){
   const x=P.x-SP[0],z=P.z-SP[2],h=P.y-SP[1]+2.46;
   const dx=eye[0]-P.x,dz=eye[2]-P.z,dy=eye[1]-P.y-2.46;
+  eye[0]=P.x;eye[1]=P.y+2.46;eye[2]=P.z;
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.38));
   for(let i=1;i<=steps;i++){
    const k=i/steps,p=[x+dx*k,h+dy*k,z+dz*k];
@@ -7015,7 +7041,8 @@ function stationInterior(){
   if(Math.hypot(x+4.74,z-4.74)<3.97)return 'home';
   if(Math.hypot(x+22,z)<6.94||Math.hypot(x+27,z+5)<3.24)return 'console';
   if(Math.hypot(x,z-14.9)<4.1||Math.hypot(x,z-22)<11)return 'course';
-  const i=pods.findIndex(n=>Math.hypot(x-n.p[0],z-n.p[2])<3.48);
+  let i=-1,dist=3.48;
+  pods.forEach((n,j)=>{const d=Math.hypot(x-n.p[0],z-n.p[2]);if(d<dist){dist=d;i=j}});
   if(i>=0)return 'pod'+i
  }
  function prompt(a){
@@ -7088,8 +7115,8 @@ function stationInterior(){
    if(++run.n===8)return stop(true)
   }
   const [dx,dy,dz]=deltaForNext();
-  const steer=Math.sin(Math.atan2(dx,dz)-P.yaw);
-  $('objT').textContent='Crystals '+run.n+'/8 • '+(60-run.t).toFixed(1)+'s • '+(steer>.24?'Left':steer<-.24?'Right':'Ahead')+(Math.abs(dy)>1?(dy>0?' ↑':' ↓'):'');
+  const bearing=Math.atan2(dx,dz)-P.yaw,steer=Math.sin(bearing);
+  $('objT').textContent='Crystals '+run.n+'/8 • '+(60-run.t).toFixed(1)+'s • '+(Math.cos(bearing)<-.93?'Turn around':steer>.24?'Left':steer<-.24?'Right':'Ahead')+(Math.abs(dy)>1?(dy>0?' ↑':' ↓'):'');
   function deltaForNext(){
    const p=gates[run.n].p;return [SP[0]+p[0]-P.x,SP[1]+p[1]-P.y-1.62,SP[2]+p[2]-P.z]
   }
@@ -7110,11 +7137,12 @@ function stationInterior(){
   if(b.id==='moon'){b.pos=SPACE.moon;b.rr=90;continue}
   if(b.id==='earth'){b.pos=earthPos;b.rr=2600;b.here=true;continue}
   const p=[SSX0+b.au*AUK,SSY,SSZ];b.pos=p;b.rr=b.r;
-  const n=spaceNode(b.id==='sun'?hiSphere(0xffe28a,40):texSphere(b.id,b.r),p);
-  if(b.id==='sun')n.s=[b.r,b.r,b.r];
+  const n=spaceNode(texSphere(b.id,b.r,96),p);
+  (b.id==='sun'?hqLitSigns:planetMaps).add(n.mesh.tex);
   n.spin=.23;n.lesson=b;n.vis=false;
   if(b.id==='saturn'){
-   const ring=spaceNode(build(g=>{g.add(TOR,col(0xd9c38e),Z3,[1,1,.04]);g.add(TOR,col(0xbfa676),Z3,[.8,.8,.03])}),p,[b.r*2.1,b.r*2.1,b.r*2.1],[Math.PI/2-.35,0,.2]);
+   const band=torP(.096,128,8);
+   const ring=spaceNode(build(g=>{g.add(band,col(0xd9c38e),Z3,[1,1,.04]);g.add(band,col(0xbfa676),Z3,[.8,.8,.03])}),p,[b.r*2.1,b.r*2.1,b.r*2.1],[Math.PI/2-.35,0,.2]);
    ring.lesson=b;ring.vis=false
   }
  }
@@ -7379,6 +7407,7 @@ function openConsole(){if(state!=='play')return;state='panel';panelKind='console
 }
 function lookAt3(b){SPACE.look=b;const e=[SP[0],SP[1]+5,SP[2]-17],d=Math.hypot(b.pos[0]-e[0],b.pos[1]-e[1],b.pos[2]-e[2]);SPACE.fov=clamp(2*Math.atan(b.rr*(b.id==='saturn'?1.87:1.33)/d),.004,1);
  if(b.id==='earth')SPACE.fov=1.68;
+ if(b.id==='jupiter')spaceNodes.find(n=>n.lesson===b).r[1]=Math.atan2(e[0]-b.pos[0],e[2]-b.pos[2])+.26*Math.PI;
  camOv=[e[0],e[1],e[2],b.pos[0],b.pos[1],b.pos[2]];$('obj').classList.remove('hide');$('objT').textContent=`${b.name}: ${b.au==null?b.km:b.au===0?'the star at the center':b.au+' AU from the Sun'}. Move or tap to look away.`;lookT=.6}
 let lookT=0;
 function stopLook(){if(!SPACE.look)return;if(SPACE.exterior)player.vis=true;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
