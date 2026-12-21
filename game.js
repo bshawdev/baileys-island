@@ -6491,13 +6491,27 @@ const spaceNodes=[];
 function spaceNode(mesh,p,s,r){const n=addRoot(node(mesh));n.p=p;if(s)n.s=s;if(r)n.r=r;n.space=true;n.noShadow=true;spaceNodes.push(n);return n}
 function sphereUV(a,r,seg){const sg=seg||32,rs=sg/2;for(let j=0;j<rs;j++)for(let i=0;i<sg;i++){const P2=(ii,jj)=>{const u=ii/sg,v=jj/rs,th=u*Math.PI*2,ph=v*Math.PI;const n=[Math.sin(ph)*Math.cos(th),Math.cos(ph),-Math.sin(ph)*Math.sin(th)];return[n.map(q=>q*r),n,u,1-v]};
  const A=P2(i,j),B=P2(i+1,j),C=P2(i+1,j+1),D=P2(i,j+1);for(const q of [A,B,C,A,C,D])a.push(q[0][0],q[0][1],q[0][2],q[1][0],q[1][1],q[1][2],q[2],q[3])}}
-function planetTex(kind){return canvasTex(512,256,(x,w,h)=>{const r=(a,b)=>a+Math.random()*(b-a);
+function orbitalImage(name){
+ const file=name+'.jpg',url='assets/textures/'+file,bank=window.TEX_B64;
+ const data=bank&&(bank[name]||bank[file]||bank[url]);
+ return data?(data.startsWith('data:')?data:'data:image/jpeg;base64,'+data):url
+}
+function planetTex(kind){
+ // The WebGL fallback has no Three.js materials. Use the same photographic maps.
+ if(kind==='earth'||kind==='moon'){
+  const img=new Image(),tex=texOf(document.createElement('canvas'),true);
+  img.onload=()=>{
+   gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)
+  };
+  img.src=orbitalImage(kind==='earth'?'earth_atmos_2048':'moon_1024');
+  return tex
+ }
+ return canvasTex(512,256,(x,w,h)=>{const r=(a,b)=>a+Math.random()*(b-a);
  const fill=c=>{x.fillStyle=c;x.fillRect(0,0,w,h)};const blobs=(n,cols,s0,s1,al)=>{for(let i=0;i<n;i++){x.globalAlpha=al;x.fillStyle=cols[(Math.random()*cols.length)|0];x.beginPath();x.ellipse(r(0,w),r(h*.08,h*.92),r(s0,s1),r(s0,s1)*.6,r(0,3),0,7);x.fill()}x.globalAlpha=1};
  const bands=cols=>{let y=0;while(y<h){const bh=r(6,26);x.fillStyle=cols[(Math.random()*cols.length)|0];x.fillRect(0,y,w,bh+1);y+=bh}for(let i=0;i<260;i++){x.globalAlpha=.25;x.fillStyle=cols[(Math.random()*cols.length)|0];x.fillRect(r(0,w),r(0,h),r(20,90),r(2,5))}x.globalAlpha=1};
- if(kind==='earth'){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1d4f91');g.addColorStop(.5,'#2a74c4');g.addColorStop(1,'#1d4f91');x.fillStyle=g;x.fillRect(0,0,w,h);
-  blobs(26,['#3f8f3a','#5a9e3a','#8a7a4a','#3a7d35'],18,60,1);blobs(40,['#4f9a40','#c9b27a'],6,18,.9);x.fillStyle='#f4f8fb';x.fillRect(0,0,w,h*.07);x.fillRect(0,h*.93,w,h*.07);
-  for(let i=0;i<70;i++){x.globalAlpha=.55;x.fillStyle='#ffffff';x.beginPath();x.ellipse(r(0,w),r(h*.1,h*.9),r(14,50),r(3,8),r(-.3,.3),0,7);x.fill()}x.globalAlpha=1}
- else if(kind==='moon'||kind==='mercury'){fill(kind==='moon'?'#b8b8b4':'#9c958d');blobs(60,['#8e8e8a','#a6a6a2','#cfcfcb'],3,16,.7)}
+ if(kind==='mercury'){fill('#9c958d');blobs(60,['#8e8e8a','#a6a6a2','#cfcfcb'],3,16,.7)}
  else if(kind==='venus'){fill('#e8cf8f');bands(['#e3c784','#f0dba4','#d9b874'])}
  else if(kind==='mars'){fill('#c4562c');blobs(50,['#a8461f','#d9743f','#8f3a1a'],6,30,.7);x.fillStyle='#f4f0ea';x.fillRect(0,0,w,h*.05)}
  else if(kind==='jupiter'){bands(['#d8b48a','#c49a6c','#efe0c8','#a8774f','#e3c9a5']);x.fillStyle='#b5552e';x.beginPath();x.ellipse(w*.62,h*.64,26,13,0,0,7);x.fill()}
@@ -6512,10 +6526,7 @@ function orbitalSky(T,scene){
  scene.add(group);
  const uniforms={lightDir:{value:new T.Vector3(...SPACE.L)}};
  function map(slot,name){
-  const file=name+'.jpg',url='assets/textures/'+file,bank=window.TEX_B64;
-  const data=bank&&(bank[name]||bank[file]||bank[url]);
-  const src=data?(data.startsWith('data:')?data:'data:image/jpeg;base64,'+data):url;
-  const texture=loader.load(src);
+  const texture=loader.load(orbitalImage(name));
   texture.wrapS=T.RepeatWrapping;
   uniforms[slot]={value:texture}
  }
@@ -6544,25 +6555,29 @@ function orbitalSky(T,scene){
   const o=new T.Mesh(new T.SphereGeometry(radius,segments,segments/2),material);
   group.add(o);o.position.fromArray(pos);return o
  }
- const center=[SP[0],SP[1]-2700,SP[2]-1600];
+ const center=SPACE.earthPos;
  const surface=globe(2600,192,center,`
   vec4 shade(vec3 n,vec3 v,float sun,float face){
    float day=smoothstep(-.12,.15,sun),ocean=texture2D(sea,st).r;
    vec3 base=pow(texture2D(land,st).rgb,vec3(2.2));
    vec3 lamps=texture2D(cities,st).rgb;
+   float streets=texture2D(cities,fract(st*17.)).r;
+   float fine=texture2D(weather,fract(st*51.)).r;
    float glint=pow(max(0.,dot(reflect(-lightDir,n),v)),72.);
    vec3 color=base*(.055+day*(.28+1.18*max(0.,sun)));
    color+=vec3(.007,.043,.15)*ocean*(.11+day*.88);
    color+=vec3(1.,.78,.49)*glint*ocean*day*.56;
-   color+=vec3(1.,.54,.16)*max(0.,lamps.r-.14)*1.64*(1.-day);
+   color+=vec3(1.,.62,.27)*smoothstep(.22,.85,lamps.r)*(.15+1.55*fine+streets*.77)*(1.-day);
    color+=vec3(.018,.09,.31)*pow(1.-face,2.)*(.28+.72*day);
    return vec4(color,1.);
   }`);
  const clouds=globe(2615,160,center,`
   vec4 shade(vec3 n,vec3 v,float sun,float face){
    float w=texture2D(weather,st).r;
-   float detail=texture2D(weather,fract(st*5.)).r;
-   w=smoothstep(.02,.89,w*(.92+.54*detail));
+   float detail=texture2D(weather,vec2(st.x*5.,fract(st.y*5.))).r;
+   detail+=texture2D(weather,vec2(st.x*19.,fract(st.y*14.))).r*.63;
+   float deck=texture2D(weather,vec2(st.x*3.+.21,fract(st.y*3.))).r;
+   w=smoothstep(.09,.93,(w*.71+deck*.43)*(.8+1.37*detail));
    float day=smoothstep(-.16,.19,sun);
    vec3 color=mix(vec3(.029,.049,.098),vec3(.84,.91,1.)*(.51+.59*max(sun,0.)),day);
    return vec4(color,min(.94,w*1.23));
@@ -6570,9 +6585,9 @@ function orbitalSky(T,scene){
  const air=globe(2640,192,center,`
   vec4 shade(vec3 n,vec3 v,float sun,float face){
    float rim=pow(1.-face,5.)*smoothstep(0.,.19,face);
-   float dawn=exp(-abs(sun)*12.);
+   float dawn=exp(-abs(sun)*16.);
    vec3 c=mix(vec3(.07,.36,1.),vec3(1.,.44,.085),dawn);
-   return vec4(c,rim*(.44+1.28*smoothstep(-.46,.12,sun)+1.85*dawn));
+   return vec4(c,rim*(.53+1.47*smoothstep(-.46,.12,sun)+1.85*dawn));
   }`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending});
  air.renderOrder=2;
  const moon=globe(90,96,SPACE.moon,`
@@ -6613,11 +6628,11 @@ function orbitalSky(T,scene){
  return ()=>{
   group.visible=SPACE.on;
   if(!SPACE.on)return;
-  const id=SPACE.look?.id;
+  const id=SPACE.exterior?null:SPACE.look?.id;
   surface.visible=clouds.visible=air.visible=!id||id==='earth';
   moon.visible=!id||id==='moon';
-  surface.rotation.set(-.49,-2.09+time*.002,0);
-  clouds.rotation.set(-.49,-2.09+time*.0029,0)
+  surface.rotation.set(-.43,-2.04+time*.002,0);
+  clouds.rotation.set(-.43,-2.04+time*.0029,0)
  }
 }
 const BODIES=[
@@ -6653,8 +6668,8 @@ const SSZ=SP[2]-3300,SSY=SP[1]+430,SSX0=SP[0]-2700,AUK=180;
  addBox(CONS[0],CONS[2],10.4,2.6,y+2.4,y-1);
  const lg=sign(['B.A.S Robotics','Space Station'],'#1d4ed8',x0,y+8,z0+SPD-.4,Math.PI,9,4.5);lg.space=true;spaceNodes.push(lg);
  SPACE.room=spaceNodes.slice();
- SPACE.moon=[x0+1050,y+470,z0-2500];
- const earthPos=[x0,y-2700,z0-1600];
+ SPACE.moon=[x0+960,y+770,z0-2500];
+ const earthPos=SPACE.earthPos=[x0,y-2630,z0-2960];
  if(!R3){
   SPACE.earth=spaceNode(texSphere('earth',2600,120),earthPos);
   SPACE.earth.spin=.006;
@@ -6674,7 +6689,200 @@ const SSZ=SP[2]-3300,SSY=SP[1]+430,SSX0=SP[0]-2700,AUK=180;
   }
  }
 })();
+// One exterior coordinate frame. The room and the exterior use separate
+// visibility passes, so the hull never sits between the window and Earth.
+function buildStation(){
+ const body=spaceNode(null,SP.slice(),O3,[.38,0,0]),half=Math.PI/2,tau=2*Math.PI;
+ const silver=col(0xbac9e0,.39),white=col(0xf1f4ff,.45),navy=col(0x132444,.51),
+ dark=col(0x0c172d,.45),steel=col(0x586b8f,.44),cyan=col(0x35f5ff,1),
+ amber=col(0xffbe57,.88),purple=col(0x9e52ff,.63),green=col(0x62d84a,.59),
+ red=col(0xff3032,1),lime=col(0x4aff91,1),glass=col(0x5691bc,.48);
+ const drum=cylP(1,1,64);
+ function batch(fn){
+  return build(g=>{
+   const box=(c,x,y,z,w,h,d,rot)=>g.add(BOX,c,[x,y,z],[w,h,d],rot);
+   const disk=(c,y,r,h,x=0,z=0)=>g.add(drum,c,[x,y,z],[r,h,r]);
+   const ring=(c,y,r,w)=>g.add(TORT,c,[0,y,0],[r,r,w/.022],[half,0,0]);
+   const strut=(c,a,b,r)=>ztube(g,c,[a,b],[r,r],{seg:8,sub:1});
+   fn(g,box,disk,ring,strut)
+  })
+ }
+ function windows(g,r,y,h,count,lit){
+  for(let i=0;i<count;i++){
+   const a=i*tau/count,s=Math.sin(a),c=Math.cos(a);
+   g.add(BOX,i%7===3?glass:lit,[s*r,y,c*r],[tau*r/count*.86,h,.45],[0,a,0]);
+   g.add(BOX,navy,[s*(r+.26),y-.4,c*(r+.26)],[tau*r/count*.92,.26,.26],[0,a,0])
+  }
+ }
+ kid(body,batch((g,b,d,ring,rod)=>{
+  g.add(SPH,silver,[0,0,0],[36,20,36]);
+  for(const [y,r,h,c] of [[-16,21,3,steel],[-13,26,4,navy],[-9,31,5,silver],[-4,34,6,white],
+   [1,36,5,navy],[4,38,1.5,silver],[5.3,38,.88,cyan],[7,37,2.4,steel],
+   [9,33,2,white],[11,31,2,navy],[15,27,8,navy],[19.3,28,1.2,silver],[20.5,28,.85,cyan],
+   [21.6,27,1.4,white],[24,20,2,steel],[25.5,14,1.2,navy],[26.5,12,.6,cyan]])d(c,y,r,h);
+  g.add(cylP(.7,1,64),silver,[0,23,0],[26,3.1,26]);
+  windows(g,27,15,5.6,30,amber);
+  windows(g,34,-3.5,1.65,28,amber);
+  for(const [y,r,c] of [[-11,30,cyan],[2,40,steel],[3,40,cyan],[10,31,cyan],[22.54,25,navy]])ring(c,y,r,.44);
+  for(let i=0;i<16;i++){
+   const a=tau*i/16,u=Math.sin(a),v=Math.cos(a);
+   b(silver,u*37,2,v*37,1.8,1,7,[0,a,0]);
+   b(steel,u*33,-6,v*33,2.1,8,3,[.24,a,0]);
+   b(cyan,u*34.75,-6,v*34.75,.77,2,.58,[0,a,0]);
+   b(navy,u*23,23.35,v*23,.48,.39,7,[.42,a,0]);
+   if(i%2){
+    const x=u*22,z=v*22;
+    d(navy,-16,3.5,4,x,z);d(silver,-18,3.2,1,x,z);d(cyan,-18.65,2.71,.39,x,z);
+    d(dark,-19,2.3,.3,x,z)
+   }
+  }
+  // Four independent hinged wings, paired around two braced booms.
+  for(const s of [-1,1]){
+   for(const y of [0,27]){
+    for(const t of [-1,1])b(silver,s*45,y+t*2,-22,53,.65,1);
+    for(let i=0;i<8;i++)b(steel,s*(22+6*i),y,-22,7.4,.59,.84,[0,0,(i%2?.59:-.59)]);
+    for(const dx of [35,67]){
+     g.add(CYL20,steel,[s*dx,y,-22],[3,5,3],[0,0,half]);
+     g.add(CYL20,amber,[s*(dx+1.65),y,-22],[3.13,.69,3.13],[0,0,half])
+    }
+   }
+   b(silver,s*32,14,-22,2,31,2);b(steel,s*66,14,-22,1.5,29,1.5);
+   for(const [dx,h] of [[19,36],[25,29],[32,34]]){
+    d(navy,22,1.56,4,s*dx,-9);d(silver,h/2+10,.37,h-20,s*dx,-9);
+    d(white,h-4,.85,2,s*dx,-9);
+    g.add(SPH,s<0?red:lime,[s*dx,h,-9],[.77,.77,.77])
+   }
+  }
+  // Dish and feed.
+  d(steel,25,1.25,10,-33,0);
+  g.add(cylP(6,1.45,32),white,[-33,30,0],[1,3.8,1],[.47,0,.64]);
+  rod(navy,[-33,30,0],[-37,35,2],.42);
+  g.add(SPH,red,[-37,35,2],[.72,.72,.72])
+ }));
+ const emblem=kid(body,batch((g,b,d,ring)=>{
+  for(const y of [-8,-4,0,4,8])ring(cyan,y,Math.sqrt(100-y*y),.13);
+  for(let j=0;j<6;j++)g.add(TORT,cyan,Z3,[10,10,6],[0,j*Math.PI/6,0]);
+  g.add(TORT,cyan,Z3,[16,16,23],[1.23,0,-.34]);
+  g.add(SPH,cyan,[14,4,3],[1.04,1.04,1.04])
+ }),[0,38,0]);
+ kid(emblem,build(g=>g.add(sphP(32,20),col(0x0691af,.75),Z3,[9.9,9.9,9.9]))).alpha=.54;
+ const panel=batch((g,b)=>{
+  b(navy,0,0,0,51,18,.92);
+  for(const s of [-1,1]){
+   b(white,0,9*s,0,52,.59,1.3);b(silver,25.6*s,0,0,.6,18,1.32);
+   for(const t of [-1,1])g.add(SPH,t<0?red:lime,[25.6*t,9*s,.1],[.76,.76,.76])
+  }
+  for(let i=0;i<12;i++)for(let j=0;j<4;j++){
+   const x=(i-5.5)*4.21,y=(j-1.5)*4.4;
+   b(col((i+j)%3?0x18276b:0x203887,.53),x,y,.51,4.02,4.17,.15);
+   b(col(0x759df7,.56),x,y,.61,.06,4,.05)
+  }
+  for(let i=-2;i<=2;i++)b(silver,i*12.6,0,.69,.15,17.6,.12)
+ });
+ const arrays=[];
+ for(const s of [-1,1])for(const y of [0,27])arrays.push(kid(body,panel,[s*93,y,-22],[.46,0,-.05*s]));
+ // Corrugated pressure tunnels from the hub to the three outboard pods.
+ function pod(x,y,z,c){
+  const yaw=Math.atan2(x,z),dist=Math.hypot(x,z);
+  kid(body,batch((g,b,d)=>{
+   for(const [a,r,h,k] of [[dist/2,6.4,dist,steel],[35,8,5,navy],[38,7.45,1,cyan],[dist-16,7.4,2,c]]){
+    g.add(CYL20,k,[0,0,a],[r,h,r],[half,0,0])
+   }
+   for(let j=39;j<dist-15;j+=2)g.add(TORZ,silver,[0,0,j],[6.7,6.7,4])
+  }),[0,y,0],[0,yaw,0]);
+  return kid(body,null,[x,y,z])
+ }
+ const garden=pod(-47,-2,39,green);
+ kid(garden,batch((g,b,d,ring)=>{
+  g.add(SPH,steel,[0,-4,0],[17.45,5.35,17.45]);d(steel,-4,17,5);d(navy,-6.48,14,1.4);d(white,-1.5,17.5,2);d(green,0,17.4,1.2);ring(lime,.65,17,.29);
+  d(navy,.56,16.8,.4);
+  for(let j=0;j<17;j++){
+   const a=j*2.4,r=3+11*j/17,x=Math.sin(a)*r,z=Math.cos(a)*r,h=3+j%5;
+   b(amber,x,1,z,3,.46,3);b(steel,x,h/2,z,.33,h,.33);
+   g.add(SPHM,col([0x45af37,0x98e347,0x208b55][j%3],.61),[x,h,z],[2,2.9,2])
+  }
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6;
+   const pts=Array.from({length:10},(_,k)=>{
+    const t=k*Math.PI/18;
+    return [17*Math.cos(t)*Math.sin(a),1+14*Math.sin(t),17*Math.cos(t)*Math.cos(a)]
+   });
+   ztube(g,silver,pts,pts.map(()=>.28),{seg:6,sub:1})
+  }
+  ring(white,6,15.9,.34);ring(green,11,11.7,.46);d(green,15,4,2);d(lime,16,2,.6)
+ }));
+ // Clip the greenhouse skin to its equator.
+ kid(garden,build(g=>g.add(loftP([[0,0,0,17,17,2],[5,0,0,15.8,15.8,2],[10,0,0,11.7,11.7,2],[14,0,0,3,3,2]],40,true),glass,[0,1,0],O3,[-half,0,0]))).alpha=.22;
+ const dome=pod(51,8,3,purple);
+ kid(dome,batch((g,b,d,ring)=>{
+  d(navy,0,15,16);windows(g,15,0,4,16,amber);
+  for(const s of [-1,1]){d(white,s*5,15.6,3);d(purple,s*7,15.8,1.15)}
+  g.add(sphP(40,24),col(0x472586,.62),[0,7,0],[15,13,15]);
+  ring(col(0xc985ff,1),8,15,.31);
+  for(let i=0;i<48;i++){
+   const a=i*2.4,t=i*.029,h=i%4?.18:.38;
+   g.add(SPHL,white,[15*Math.cos(t)*Math.sin(a),7+13*Math.sin(t),15*Math.cos(t)*Math.cos(a)],[h,h,h])
+  }
+ }));
+ const lounge=pod(39,-5,51,navy);
+ kid(lounge,batch((g,b,d,ring)=>{
+  for(const s of [-1,1])g.add(sphP(40,16),steel,[0,s*7.5,0],[19.42,4.36,19.42]);
+  d(navy,0,15,16);
+  d(steel,-5.9,18.3,1.4);
+  d(navy,11.71,8,.97);d(white,12.48,5.36,.75);d(amber,13,2.9,.42);
+  ring(cyan,10.62,13,.29);
+  for(let j=0;j<18;j++){
+   const a=j*tau/18;
+   b(navy,18*Math.sin(a),0,18*Math.cos(a),1,12,.8,[0,a,0]);
+   b(amber,16*Math.sin(a),5.61,16*Math.cos(a),3,.4,1,[0,a,0])
+  }
+  for(const s of [-1,1]){
+   d(silver,s*7.45,19,2.6);d(white,s*9,17,1.5);ring(cyan,s*6.25,18,.21);
+   d(steel,s*10,14,1);d(navy,s*10.8,8,1);d(amber,s*11.35,4,.27)
+  }
+  for(let j=-6;j<=6;j++){
+   const a=j*.2,u=Math.sin(a),v=Math.cos(a);
+   b(j%3?col(0xdf903a,.71):amber,15*u,0,15*v,3,10.96,.32,[0,a,0]);
+   b(navy,15.48*u,2.1,15.48*v,3.2,.38,.42,[0,a,0]);
+   b(white,16.9*u,3.81,16.9*v,2.8,.21,.44,[0,a,0]);
+   b(steel,16.45*u,-4.1,16.45*v,2.85,3,1.6,[0,a,0]);
+   b(amber,17.39*u,-3.7,17.39*v,1.71,.32,.14,[0,a,0]);
+   b(navy,18.4*u,-2,18.4*v,3.7,.48,.28,[0,a,0]);
+   if(j%3===0)b(steel,18.6*u,0,18.6*v,.65,12,.72,[0,a,0]);
+   b(navy,18.4*u,5.7,18.4*v,3.9,.69,.68,[0,a,0])
+  }
+ }));
+ kid(lounge,build(g=>g.add(CYL20,glass,Z3,[18.17,11.7,18.17]))).alpha=.24;
+ // Skin the underside around the capture collar.
+ const collar=kid(body,batch((g,b,d,ring)=>{
+  d(steel,4,8,11);d(silver,1.7,8.42,1.5);d(navy,0,6.2,4);d(white,-1.5,5.5,1);
+  ring(cyan,-2,4.75,.43);ring(amber,-2.4,3.15,.28);d(dark,-2.1,4.38,.42);
+  for(const s of [-1,1])b(amber,s*6,-1,0,1.74,3,2)
+ }),[-3,-13,26],[-.75,0,-.29]);
+ const docked=kid(collar,rocket.mesh,[0,-31,0]);
+ const thrust=kid(docked,port.fire.mesh);
+ thrust.vis=false;
+ return {body,arrays,emblem,docked,thrust}
+}
+let station;
+function inspectStation(){
+ closePanel();showStation();SPACE.look={id:'station'};SPACE.fov=.61;lookT=.6;
+ const [x,y,z]=SP;
+ camOv=[x+12,y-26,z+263,x,y-16,z];
+ $('obj').classList.remove('hide');$('objT').textContent='B.A.S Robotics • Docked at the station. Move or tap to look away.'
+}
+function showStation(){
+ if(!station)station=buildStation();
+ SPACE.exterior=true;player.vis=false
+}
 function stepSpace(dt){
+ if(station){
+  station.body.vis=!!SPACE.exterior;
+  if(SPACE.exterior){
+   station.emblem.r[1]+=dt*.17;
+   station.arrays.forEach((n,i)=>n.r[0]=.41+.2*Math.sin(time*.14+i*.41))
+  }
+ }
  if(!SPACE.on)port.boats.forEach((b,i)=>{b.p[1]=.14*Math.sin(time*1.9+i*3);b.r[2]=.052*Math.sin(time*1.5+i)});
  if(!SPACE.on)return;
  for(const n of SPACE.room)n.vis=!SPACE.exterior&&!SPACE.look;
@@ -6683,14 +6891,29 @@ function stepSpace(dt){
   if(n.spin)n.r[1]+=n.spin*dt
  }
 }
-function enterSpace(){SPACE.fov=0;countdown(null);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+10;P.yaw=Math.PI;P.vy=0;P.spd=0;
+function enterSpace(){
+ showStation();SPACE.on=true;state='cutscene';CUT='dock';cine(true);
+ LAUNCH.t=LAUNCH.fx=0;countdown(null);port.fire.vis=false;
+ FRS.forEach(f=>f.root.vis=false);
+ fade(1,'#000','');stepDock(0)
+}
+function stepDock(dt){
+ const t=LAUNCH.t+=dt,k=sstep(0,4,t),[x,y,z]=SP;
+ station.thrust.vis=t<2.7;station.thrust.s[1]=(.24+.035*Math.cos(t*42))*(1-sstep(1.2,2.7,t));
+ station.docked.p[1]=-31-58*(1-sstep(0,3.24,t));
+ camOv=[x-74+86*k,y-62+36*k,z+223+40*k,x,y-32+16*k,z+20*(1-k)];
+ SPACE.fov=.86-.25*k;
+ fade(1-sstep(0,.42,t)+sstep(3.55,4,t),'#000');
+ if(t>=4)enterRoom()
+}
+function enterRoom(){SPACE.exterior=false;SPACE.fov=0;countdown(null);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+10;P.yaw=Math.PI;P.vy=0;P.spd=0;
  player.vis=true;rocket.p=[PAD[0],PAD[1]+1.1,PAD[2]];LAUNCH.fx=0;cam.x=P.x;cam.z=P.z+9;cam.y=P.y+4;camYaw=0;camPitch=0;modeUI();fade(1,'#000','');
  let k=1;const iv=setInterval(()=>{k-=.08;fade(Math.max(0,k),'#000');if(k<=0)clearInterval(iv)},40);
  banner('Space Station!','Walk to the glowing console to look at the planets.','',5);SFX.win();if(!S.spaceVisits)S.spaceVisits=0;S.spaceVisits++;if(S.spaceVisits===1){addXP(80);addCoins(100)}save()}
 function exitSpace(){
  if(!SPACE.on||state!=='play')return;
  state='cutscene';CUT='landing';cine(true);hideFlightBeacon();homeShown=null;LAUNCH.t=0;
- SPACE.on=false;SPACE.look=null;SPACE.fov=0;player.vis=false;
+ SPACE.on=false;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;player.vis=false;
  Object.assign(P,{x:PAD[0],z:PAD[2],y:PAD[1]+1.1,yaw:Math.PI/2,spd:0,vy:0,onG:true,wet:false,mode:0,prev:0,tr:0});
  fade(1,'#000','');SFX.rumble();stepLanding(0)
 }
@@ -6714,15 +6937,16 @@ function openConsole(){if(state!=='play')return;state='panel';panelKind='console
  $('panelC').innerHTML=`<div class="ph"><h2>Space console</h2><button class="x" id="pX" aria-label="Close">✕</button></div>
  <p class="tiny" style="margin:0 0 10px">Choose Look to see one world at a time. One AU is about 150 million km, the distance from Earth to the Sun.</p>
  <div class="clist">${BODIES.map(b=>`<div class="ci"><b>${b.name}</b><small>${b.au==null?b.km:b.au===0?'The center of the solar system':b.au+' AU • '+b.km+' from the Sun'}</small><p>${b.fact}</p><button data-look="${b.id}">Look</button></div>`).join('')}</div>
- <div class="btns" style="margin-top:12px"><button class="big" data-home="1">Fly back to Earth</button></div>`;
+ <div class="btns" style="margin-top:12px"><button class="big alt" data-station>View station</button><button class="big" data-home="1">Fly back to Earth</button></div>`;
  $('panel').classList.remove('hide');$('pX').addEventListener('click',closePanel);
  $('panelC').querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{const bd=BODIES.find(x=>x.id===b.dataset.look);closePanel();lookAt3(bd)}));
+ $('panelC').querySelector('[data-station]').onclick=inspectStation;
  $('panelC').querySelector('[data-home]').addEventListener('click',()=>{closePanel();exitSpace()})}
 function lookAt3(b){SPACE.look=b;const e=[SP[0],SP[1]+5,SP[2]-SPD+3],d=Math.hypot(b.pos[0]-e[0],b.pos[1]-e[1],b.pos[2]-e[2]);SPACE.fov=clamp(2*Math.atan(b.rr*3.2/d),.02,1);
- if(b.id==='earth')SPACE.fov=2.14;
+ if(b.id==='earth')SPACE.fov=1.62;
  camOv=[e[0],e[1],e[2],b.pos[0],b.pos[1],b.pos[2]];$('obj').classList.remove('hide');$('objT').textContent=`${b.name}: ${b.au==null?b.km:b.au===0?'the star at the center':b.au+' AU from the Sun'}. Move or tap to look away.`;lookT=.6}
 let lookT=0;
-function stopLook(){if(!SPACE.look)return;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
+function stopLook(){if(!SPACE.look)return;if(SPACE.exterior)player.vis=true;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
 // context button (rocket + console)
 let RG=null;
 // The old form garages were labels. Offer the normal form action on
@@ -6746,7 +6970,7 @@ function updRgo(){
  if(a!==RG){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':a==='console'?'Use the space console':a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
 function rgoAct(){if(RG==='launch')launchStart();else if(RG==='console')openConsole();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
 $('rgo').addEventListener('click',rgoAct);
-function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
+function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='dock')stepDock(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
 function stepV5(dt){stepHome();stepFriends(dt);stepHelpers(dt);stepGPS(dt);stepBaseFriends(dt);stepCrew(dt);stepAnimals(dt);stepMissionaries(dt);stepSea(dt);stepSharks(dt);stepBeams(dt);updRgo();if(SPACE.look){lookT-=dt;if(lookT<0&&(Math.abs(inp.x)>.2||Math.abs(inp.y)>.2||inp.up))stopLook()}}
 function postEnv(){if(SPACE.on){ENV.L=SPACE.L;ENV.SH=SPACE.L;ENV.sunD=SPACE.L;ENV.sunC=[1.05,1,.94];ENV.ambS=[.34,.37,.46];ENV.ambG=[.24,.24,.28];ENV.top=[0,0,0];ENV.hor=[0,0,.008];ENV.fog=[0,0,0];ENV.night=0;ENV.set=0;ENV.day=1;return}
  const k=Math.max(LAUNCH.fx,OM.fx);if(k>0){const sp=LAUNCH.fx>=OM.fx;ENV.top=mixv(ENV.top,sp?[0,0,0]:[.10,.02,.16],k);ENV.hor=mixv(ENV.hor,sp?[0,0,.02]:[.38,.14,.32],k);ENV.fog=ENV.hor;if(sp)ENV.night=Math.max(ENV.night,k*.9)}}
@@ -9893,7 +10117,7 @@ function openTeleport(){if(state!=='play')return;state='panel';panelKind='tp';re
 function teleportTo(id){const p=PLACES().find(q=>q.id===id);if(!p||state!=='play')return;if(act)endMission(false,true);clearGPS();
  if(p.space){if(!SPACE.on)enterSpace();return}
  fade(1,'#fff','');SFX.tf();
- setTimeout(()=>{if(SPACE.on){SPACE.on=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
+ setTimeout(()=>{if(SPACE.on){SPACE.on=false;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
   let x=p.x,z=p.z;if(p.water){if(P.mode!==4)transform(4,true);P.sub=false;P.y=0}else{[x,z]=safeSpot(p.x,p.z);if(P.mode===4){P.sub=false;transform(0,true)}}
   P.x=x;P.z=z;P.vy=0;P.spd=0;if(p.face)P.yaw=Math.atan2(p.face[0]-x,p.face[1]-z);
   if(!p.water)P.y=groundAt(x,z,H(x,z)+3)+(P.mode===3?30:P.mode===2?6:.1);anchorYaw=P.yaw;
