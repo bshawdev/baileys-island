@@ -1190,7 +1190,7 @@ function cityArch(x,y,z,r,h){
    const x=-695+j*20;
    garden(x,120+s*15,17,5.5);
    lamp(x,120+s*11,s<0?0:Math.PI);
-   if(s>0&&(x===-675||x===-655))continue;
+   if(s>0&&x===-675)continue;
    pine(x,120+s*24,1.15);
    garden(x,120+s*24,15,4)
   }
@@ -2356,7 +2356,7 @@ const academy=(()=>{
   }
   g.add(RB(9.9,.66,4,.32),white,[0,6.75,10],O3);
   for(const [rad,c,d] of [[5,white,8.6],[4.56,navy,9]])g.add(CYL20,c,[0,8,d],[rad,.76,rad],[half,0,0]);
-  g.add(RB(9.3,2,1,.48),navy,[0,6.9,10.84],O3);
+  g.add(RB(9.3,2,1,.48),navy,[0,6.9,11.76],O3);
   disk(white,11,1.2,1.6);disk(cyan,13,.32,4);g.add(SPH,cyan,[0,15,0],[.87,.87,.87])
  }),-678,4,150,half);
  solids.push({x:-678,z:150,r:9.63,top:16,plane:true});
@@ -2370,8 +2370,14 @@ const academy=(()=>{
   }
   g.add(CYL,white,[0,1.79,0],[.12,.86,.12]);g.add(SPH,cyan,[0,2.3,0],[.33,.33,.33])
  }),-668.29,13.67,150,half);
- hqSign(['ROBOT ACADEMY'],'#123763',-666.58,10.92,150,half,8.9,1.82);
+ hqSign(['ROBOT ACADEMY'],'#123763',-665.67,10.92,150,half,8.9,1.82);
  pad(-662,150,4.12,3.7,'academy');
+ place(build(g=>{
+  g.add(CYL20,navy,Z3,[3.6,.16,3.6]);
+  for(const s of [-1,1]){
+   for(const dx of [-.77,.77])g.add(BOX,cyan,[dx,.11,s*.75],[.37,.08,1.92],[0,s*.59,0])
+  }
+ }),-662,4.12,150);
  place(build(g=>{
   const flat=[half,0,0];
   g.add(drum,navy,[0,.1,0],[18,.2,18]);g.add(drum,teal,[0,.207,0],[9,.014,9]);
@@ -2400,7 +2406,6 @@ const academy=(()=>{
   for(let j=0;j<6;j++)g.add(RB(1.56,1.52,1.55,.18),[red,yellow,cyan][j%3],[3+j%2*1.64,1+(j===5?1.55:0),j===5?0:(Math.floor(j/2)-1)*1.7],O3)
  }),x,4,z);
  const targetMesh=build(g=>{
-  g.add(CYL,navy,[0,-1.55,0],[.14,3.1,.14]);
   for(const [rad,c,d] of [[1.51,cyan,0],[1.38,red,.09],[1,white,.18],[.54,red,.27]])
    g.add(CYL20,c,[0,0,d],[rad,.14,rad],[half,0,0])
  });
@@ -2408,6 +2413,12 @@ const academy=(()=>{
   const a=(i-2.5)*.32;
   return place(targetMesh,x-8+12*Math.cos(a),i%2?10.7:7.42,z+11*Math.sin(a),-half-a)
  });
+ place(build(g=>{
+  for(const {p:[u,h,v]} of discs){
+   g.add(CYL,navy,[u,(h+4)/2,v],[.13,h-4,.13]);
+   g.add(CYL,white,[u,4.36,v],[.57,.23,.57])
+  }
+ }),0,0,0);
  return {x,z,r,discs,place}
 })();
 const barrierMesh=build(g=>g.add(cylP(1,1,48),col(0x67f0ff,.85),Z3,O3));
@@ -4499,11 +4510,18 @@ function step(dt){const m=P.mode;readInput();const ix=inp.x,iy=inp.y;P.bumpT-=dt
   P.vy-=30*dt;if(inp.up&&(P.onG||P.wet)&&P.vy<=.5){P.vy=P.wet?9:(S.own.boots?19:13);P.onG=false;SFX.jump();if(S.own.boots)emit(P.x,P.y,P.z,14,FLAME,4,.5,.4,-2)}
   if(inp.a1p&&!P.cannon){P.cannon=true;P.cannonT=0;SFX.tf();actUI();selOpen('cannon');toast(touchUI()?'Pick a cannon on the bar, then tap Fire!':`Pick a cannon with 1-${SEL.items.length}, then F to fire. G puts it away.`,3.2)}
   else if(P.cannon&&inp.a1&&P.cannonT>.35&&P.fireCD<=0)fireCannon();
-  if(inp.a2p&&P.cannon){if(S.cannon==='hyper')toggleOmega();else{P.cannon=false;actUI()}}if(P.cannon)P.cannonT+=dt}
+  if(inp.a2p&&P.cannon){if(S.cannon==='hyper'&&!trials.practice)toggleOmega();else{P.cannon=false;actUI()}}if(P.cannon)P.cannonT+=dt}
  else if(m===1){const top=((S.own.turbo?44:34)+(P.boostT>0?16:0))*SNK*(inp.boost?1.45:1);
   if(iy>.1)P.spd=Math.min(top,P.spd+(P.boostT>0?50:26)*iy*dt);else if(iy<-.1)P.spd=Math.max(-12,P.spd+(P.spd>0?45:16)*iy*dt);else P.spd*=1-Math.min(1,dt*.9);
   if(P.boostT>0||inp.boost&&iy>.1)P.spd=Math.min(top,P.spd+30*dt);if(P.spd>top)P.spd+=(top-P.spd)*Math.min(1,dt*2);
-  if(P.wet)P.spd=clamp(P.spd,-4,8);if(trials.driving)P.spd=Math.min(P.spd,23);P.steer+=(ix-P.steer)*Math.min(1,dt*10);P.yaw-=P.steer*1.9*dt*clamp(P.spd/8,-1,1);move(P.spd*dt);
+  if(P.wet)P.spd=clamp(P.spd,-4,8);
+  // Scale the practice car's steering with speed so a held turn follows the bend from rest.
+  let turnRate=1.9;
+  if(trials.driving){
+   P.spd=Math.min(P.spd,23);
+   turnRate=Math.max(8,Math.abs(P.spd))/(academy.r-1)
+  }
+  P.steer+=(ix-P.steer)*Math.min(1,dt*10);P.yaw-=P.steer*turnRate*dt*clamp(P.spd/8,-1,1);move(P.spd*dt);
   P.vy-=30*dt;if(inp.up&&P.onG&&P.vy<=.5){P.vy=10;P.onG=false;SFX.hop()}
   if(inp.a1p){if(P.boostCD<=0){P.boostT=S.own.nitro?2.6:1.5;P.boostCD=S.own.nitro?3:5;SFX.boost()}else toast('Boost is charging...',1)}
   if(inp.a2p)SFX.horn();if(P.boostT>0&&Math.random()<dt*40){const b=l2w(0,.6,-2.3);emit(b[0],b[1],b[2],2,FLAME,3,.6,.3,0)}}
@@ -4582,7 +4600,10 @@ function stepShots(dt){CURSHOT=null;for(let i=shots.length-1;i>=0;i--){const s=s
  s.vy-=s.g*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;BFX.trail(s);
  if((s.k==='water'||s.k==='flame')&&SPRAY.length&&sprayAt(s)){shots.splice(i,1);continue}
  if(s.k==='flame'&&!BFX.ok()&&Math.random()<.5)emit(s.x,s.y,s.z,1,FLAME,1,.7,.3,-2);
- if(s.practice&&trials.strike(s)){shots.splice(i,1);continue}
+ if(s.practice){
+  if(trials.strike(s)||s.life<=0||s.y<4)shots.splice(i,1);
+  continue
+ }
  let hit=null;for(const t of targets){if(!t.alive)continue;const dx=t.x-s.x,dy=t.y-s.y,dz=t.z-s.z;if(dx*dx+dy*dy+dz*dz<(t.r+s.r)**2){hit=t;break}}
  if(!hit){const sk=sharkHit(s.x,s.y,s.z,s.r+(s.blast||0)*.3);if(sk){scareShark(sk);s.life=0}}
  const gy=groundAt(s.x,s.z,s.y+2),under=s.y<Math.max(gy,0);
@@ -4664,8 +4685,8 @@ const trials=(()=>{
  });
  const medals={};
  for(const [name,hex] of Object.entries(colors))medals[name]=build(g=>{
-  for(const s of [-1,1])g.add(BOX,s?col(0xff3549,.56):ice,[s*.42,1.11,0],[.5,1.56,.16],[0,0,s*.38]);
-  g.add(CYL20,col(hex,.62),Z3,[1,1,.23],[Math.PI/2,0,0]);
+  for(const s of [-1,1])g.add(BOX,s>0?col(0xff3549,.56):ice,[s*.42,1.11,0],[.5,1.56,.16],[0,0,s*.38]);
+  g.add(CYL20,col(hex,.62),Z3,[1,.23,1],[Math.PI/2,0,0]);
   g.add(TOR,col(hex,.91),[0,0,.14],[.86,.86,.86]);
   for(let i=0;i<5;i++){
    const a=i*Math.PI*.4;
@@ -4677,7 +4698,14 @@ const trials=(()=>{
   place(plinth,u,5.73,100.6);hqSign([events[id].name],'#163164',u,6.76,101.91,0,2.84,1.04);
   return {id,n:place(null,u,8.99,100.6)}
  });
- const counts=Array.from({length:4},(_,i)=>sign(['TROPHY HALL  '+i+' / 3'],'#17355e',-733,12.71,100,0,12.1,2.6,'#6bffff'));
+ place(build(g=>{
+  g.add(RB(12.9,8.4,.54,.26),blue,Z3,O3);
+  for(const s of [-1,1])g.add(BOX,ice,[s*6.18,0,.29],[.1,7.8,.06])
+ }),-733,10.1,99.35);
+ const counts=Array.from({length:4},(_,i)=>{
+  const n=sign(['TROPHY HALL  '+i+' / 3'],'#17355e',-733,12.71,100,0,11.65,2.6,'#6bffff');
+  hqLitSigns.add(n.mesh.tex);return n
+ });
  function refresh(){
   let total=0;
   for(const {id,n} of stands){
@@ -4695,10 +4723,10 @@ const trials=(()=>{
   $('panelC').innerHTML='<div class="ph"><h2>Robot Academy</h2><button class="x" id="pX" aria-label="Close">✕</button></div>'+
    Object.entries(events).map(([id,e])=>{
     const b=S.academy[id],button=(m,label)=>`<button class="big" data-event="${id}" data-form="${m}">${label}</button>`;
-    return `<div style="padding:12px;border-bottom:1px solid #99bcd6"><b>${e.name} · ${b?b.medal+' '+b.time.toFixed(2)+' s':'No medal yet'}</b>
-     <p>${e.goal} · Gold ${e.gold}s · Silver ${e.silver}s</p>
+    return `<div style="padding:14px;margin:8px 0;background:#edf6ff;border-radius:18px;display:flex;align-items:center;flex-wrap:wrap;gap:10px"><div style="flex:1 1 300px"><b style="color:#104a98;font-size:19px">${e.name} · ${b?b.medal+' '+b.time.toFixed(2)+' s':'No medal yet'}</b>
+     <div style="margin-top:4px">${e.goal}</div><small>Gold ${e.gold}s · Silver ${e.silver}s</small></div>
      <div class="btns">${id==='fly'?button(2,'Helicopter')+button(3,'Plane'):id==='drive'?button(1,'Car'):button(0,'Robot')}</div></div>`
-   }).join('')+'<p>Gold earns 100 coins, silver 60 and bronze 30. Finish within 60 seconds.</p>';
+   }).join('')+'<div style="text-align:center;padding:8px">Finish in 60s • Gold 100 coins • Silver 60 • Bronze 30</div>';
   $('panel').classList.remove('hide');$('pX').onclick=closePanel;
   for(const b of $('panelC').querySelectorAll('[data-event]'))b.onclick=()=>start(b.dataset.event,+b.dataset.form);
   SFX.hook()
@@ -4745,7 +4773,7 @@ const trials=(()=>{
    const j=Math.floor(Math.max(0,a.arc)*4/Math.PI)+1,b=j*Math.PI/4;
    if(j>a.n){a.n=j;SFX.tick()}
    gate.vis=true;gate.p=[x+r*Math.sin(b),4.3,z-r*Math.cos(b)];gate.r[1]=Math.PI/2-b;
-   goal='Lap '+Math.floor(Math.max(0,a.arc)*50/Math.PI)+'% · Turn right'
+   goal='Lap '+Math.floor(Math.max(0,a.arc)*50/Math.PI)+'% · Drive + turn right'
   }else if(a.id==='fly'){
    const [u,v,w]=flight[a.n].p;
    // Sweep across the gate plane, including a retry from the far side.
@@ -4769,10 +4797,10 @@ const trials=(()=>{
  // Use the regular basic cannon trajectory without changing the player's loadout.
  // Only Bolt's own practice shots are eligible, never friends or splash damage.
  function aim(tip,f){
-  let best=.76,target=null;
+  let best=Math.cos(.45),target=null;
   for(const n of discs)if(n.vis){
    const [x,y,z]=n.p,dx=x-tip[0],dz=z-tip[2],dot=(dx*f[0]+dz*f[2])/Math.hypot(dx,dz);
-   if(dot>best){best=dot;target={x,y,z}}
+   if(dot>best&&Math.hypot(dx,dz)>1){best=dot;target={x,y,z}}
   }
   return target
  }
@@ -4782,7 +4810,8 @@ const trials=(()=>{
   if(!n)return false;
   n.vis=false;run.n++;emit(...n.p,24,CONF,8,.5,.7,7);SFX.pop();return true
  }
- return {open,update,stop,aim,strike,get practice(){return run?.id==='cannon'?run:null},get driving(){return run?.id==='drive'}}
+ return {open,update,stop,aim,strike,get practice(){return readInput!==splRead&&run?.id==='cannon'?run:null},
+  get driving(){return readInput!==splRead&&run?.id==='drive'}}
 })();
 function checkPads(){for(const p of pads){const d=dist2(P.x,P.z,p.x,p.z),inside=d<p.r&&Math.abs(P.y-p.y)<9;
  if(inside&&!p.inside){p.inside=true;if(p.kind==='academy')trials.open();else if(p.kind==='shop')openShop();else if(p.kind==='paint')openPanel('paint',['Paint']);else if(p.kind==='buy')buyPlot(p.plot);else if(p.kind==='vbuy')openVBuy(p.slot)}else if(!inside)p.inside=false}
@@ -9817,7 +9846,7 @@ function galCarve(x,z,R,yb){let ch=false;for(const t of terrains){const pa=t.pa;
  const i0=Math.max(0,Math.floor((x-R-pa.x0)/pa.cell)),i1=Math.min(pa.seg,Math.ceil((x+R-pa.x0)/pa.cell)),j0=Math.max(0,Math.floor((z-R-pa.z0)/pa.cell)),j1=Math.min(pa.seg,Math.ceil((z+R-pa.z0)/pa.cell));
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=dist2(pa.x0+i*pa.cell,pa.z0+j*pa.cell,x,z);if(d>R)continue;const k=j*pa.nv+i;const g0=pa.g0?pa.g0[k]:pa.g[k];if(g0<-1)continue;
   const tg=Math.min(g0-2.5,yb-6),f=1-sstep(R*.5,R,d),v=g0+(tg-g0)*f;if(v<pa.g[k]-.05){if(!pa.g0)pa.g0=pa.g.slice();pa.g[k]=v;digMark(pa,k);t.dirty=true;ch=true}}}return ch}
-function stepGalaxy(dt){const want=state==='play'&&P.mode===0&&P.cannon&&S.cannon==='galaxy'&&inp.a1&&P.cannonT>.35&&!SPACE.on&&!KO.on;
+function stepGalaxy(dt){const want=!trials.practice&&state==='play'&&P.mode===0&&P.cannon&&S.cannon==='galaxy'&&inp.a1&&P.cannonT>.35&&!SPACE.on&&!KO.on;
  if(want&&!GAL.on)galStart();else if(!want&&GAL.on)galStop();if(!GAL.on)return;
  GAL.t+=dt;const tip=l2w(-.84,2.08,2.1),f=fwd(0),Lb=2900,yb=tip[1],gr=Math.min(1,GAL.t/.3),w=(2.3+.35*Math.sin(time*41))*gr;
  const R0=[0,P.yaw,0],FL=34,mid=(a,L)=>[tip[0]+f[0]*(a+L/2),yb,tip[2]+f[2]*(a+L/2)];GAL.n.p=mid(0,Lb);GAL.n.r=R0;GAL.n.s=[w,w,Lb];
