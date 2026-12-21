@@ -2386,7 +2386,7 @@ const academy=(()=>{
    const a=tau*i/40,u=Math.sin(a),v=Math.cos(a);
    g.add(BOX,i%2?red:white,[u*17.35,.24,v*17.35],[2.76,.06,.81],[0,a,0]);
    g.add(BOX,white,[u*r,.24,v*r],[1.1,.045,.16],[0,a,0]);
-   if(i%4===2){
+   if(i%4===2&&i!==30){ // keep the west firing line clear
     g.add(CONE,col(0xff6411,.65),[u*8.7,.94,v*8.7],[.48,1.45,.48]);
     g.add(CYL,white,[u*8.7,.92,v*8.7],[.29,.21,.29])
    }
@@ -4582,7 +4582,7 @@ function fireCannon0(){const practice=trials.practice,ck=practice?'basicCannon':
  const mega=ck==='megaCannon';P.fireCD=mega?.35:.6;
  let v=[f[0]*55,8,f[2]*55];const t=practice?trials.aim(tip,f):nearestTarget(tip[0],tip[1],tip[2],f,75,.45);
  if(t){const dx=t.x-tip[0],dy=t.y-tip[1],dz=t.z-tip[2],d=Math.hypot(dx,dz),tt=d/55;v=[dx/tt,dy/tt+.5*20*tt,dz/tt]}
- shots.push({k:'ball',practice,x:tip[0],y:tip[1],z:tip[2],vx:v[0],vy:v[1],vz:v[2],life:4,r:1,g:20,blast:mega?8:4.5});SFX.cannon();if(BFX.ok())BFX.muzzle(mega?'mega':'cannon',tip,f);else emit(tip[0],tip[1],tip[2],10,SMOKE,4,.7,.6,-1);P.spd-=2}
+ shots.push({k:'ball',practice,x:tip[0],y:tip[1],z:tip[2],vx:v[0],vy:v[1],vz:v[2],life:4,r:1,g:20,blast:mega?8:4.5});SFX.cannon();if(BFX.ok())BFX.muzzle(mega?'mega':'cannon',tip,f);else emit(tip[0],tip[1],tip[2],10,SMOKE,4,.7,.6,-1);if(!practice)P.spd-=2}
 const GUNS={blaster:{rate:.12,spd:130,k:'blaster'},laser:{rate:.08,spd:200,k:'laser'},bubble:{rate:.22,spd:60,k:'bubble'}};
 function fireGuns0(){const gd=GUNS[S.gun]||GUNS.blaster;P.fireCD=gd.rate;P.gunSide*=-1;const jet=S.own.jet,m=P.mode,tw=S.own.twinHeli,bb=S.boatK==='bigBoat';
  const o=m===2?l2w(P.gunSide*.12,tw?.78:.84,tw?3.7:3.05,0):m===4?l2w(P.gunSide*.14,bb?1.65:1.05,bb?4.7:2.6,0):l2w(P.gunSide*(jet?1.0:1.8),jet?.82:.86,jet?2.1:2.35,P.pitch);
@@ -4736,10 +4736,10 @@ const trials=(()=>{
   selClose(false);clearGPS();
   if(P.mode!==mode)transform(mode,true);
   const flying=id==='fly',driving=id==='drive';
-  Object.assign(P,{x:id==='cannon'?x-r:x,y:flying?24:driving?4.26:5.23,z:driving?z-r:z,
+  Object.assign(P,{x:id==='cannon'?x-9:x,y:flying?24:4.26,z:driving?z-r:z,
    yaw:flying?0:Math.PI/2,spd:mode===3?25:0,vy:0,pitch:0,bank:0,steer:0,boostT:0,
    onG:!flying,cannon:id==='cannon',cannonT:1,omega:false,fireCD:0});
-  camYaw=camPitch=0;cam.x=P.x-Math.sin(P.yaw)*9;cam.z=P.z-Math.cos(P.yaw)*9;cam.y=P.y+5;
+  camYaw=camPitch=0;cam.d=camDist(mode);cam.x=P.x-Math.sin(P.yaw)*cam.d;cam.z=P.z-Math.cos(P.yaw)*cam.d;cam.y=P.y+5;
   run={id,t:0,n:0,prevZ:P.z,prevX:P.x,prevY:P.y,angle:0,arc:0};
   flight.forEach((n,i)=>{n.vis=flying;n.mesh=i?waiting:active});
   $('obj').classList.remove('hide');modeUI();SFX.tick();update(0)
