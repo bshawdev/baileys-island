@@ -608,6 +608,10 @@ function onDeck(x,z,y){
  return x>=-605&&x<=-277&&Math.abs(z-120)<=10.25&&y>=deck61(x)-2
 }
 function hqSurface(x,z,y){
+ if(Math.abs(x+642)<=18&&Math.abs(z-176)<=18&&Math.hypot(x+642,z-176)<=18){
+  if(Math.abs(Math.abs(x+642)-13.5)<3.3)return 4.22+Math.max(0,1-Math.abs(z-176)/4);
+  return 4.22
+ }
  if(x< -835&&z>125&&z<215){
   const r=Math.hypot(x+850,z-140);
   if(r<=15)return r<=13?5.1:r<=14.4?4.93:4.46;
@@ -1186,6 +1190,7 @@ function cityArch(x,y,z,r,h){
    const x=-695+j*20;
    garden(x,120+s*15,17,5.5);
    lamp(x,120+s*11,s<0?0:Math.PI);
+   if(s>0&&(x===-675||x===-655))continue;
    pine(x,120+s*24,1.15);
    garden(x,120+s*24,15,4)
   }
@@ -1214,7 +1219,7 @@ function cityArch(x,y,z,r,h){
  }
  // Landscaped verges around the launch reserve and the crew footpaths.
  for(const [x,z,w,d] of [[-843,88,53,18],[-821,112,14,22],[-868,156,10,8],[-862,110,12,12],[-894,155,9,7],[-895,189,8,6],
-  [-656,80,44,10],[-660,154,49,9],[-805,148,16,14],[-784,91,11,15]]){
+  [-656,80,44,10],[-805,148,16,14],[-784,91,11,15]]){
   box(leaf,x,4.04,z,w,.072,d);
   for(let j=0;j<Math.floor(w/5);j++){
    const u=x-w/2+3+j*5,v=z+Math.sin(j*3.87)*d*.29;
@@ -2322,6 +2327,89 @@ const pads=[];
 function pad(x,z,y,r,kind,extra){const n=addRoot(node(build(g=>{g.add(TORF,col(kind==='shop'?0x2fb36a:kind==='paint'?0x8b5cf6:0xffc93c,.9),Z3,[r,r,r],[Math.PI/2,0,0])})));n.p=[x,y+.3,z];
  const p=Object.assign({x,z,y,r,kind,n,inside:false},extra||{});pads.push(p);return p}
 pad(SHOP[0],SHOP[1]+14,4,8,'shop');pad(SHOP[0],SHOP[1]+146,0,8,'shop');pad(...HQ_PAINT,4,7,'paint');
+// Robot Academy • the track and its checkpoints use the same centre line.
+const academy=(()=>{
+ const x=-642,z=176,r=13.5,half=Math.PI/2,tau=Math.PI*2;
+ const navy=col(0x132957,.49),white=col(0xe4f4ff,.5),cyan=col(0x37faff,1),
+ teal=col(0x007ca4,.55),amber=col(0xffb839,.89),yellow=col(0xffca27,.61),red=col(0xff304c,.61);
+ function place(mesh,x,y,z,yaw=0){
+  const n=addRoot(node(mesh));n.p=[x,y,z];n.r[1]=yaw;return n
+ }
+ const drum=cylP(1,1,56);
+ place(build(g=>{
+  const disk=(c,h,w,d)=>g.add(drum,c,[0,h,0],[w,d,w]);
+  disk(white,.28,10,.6);disk(navy,4.4,9.5,7.8);
+  for(let j=2;j<=22;j++){
+   const a=j*tau/24;
+   g.add(RB(2.15,4.3,.32,.15),amber,[9.42*Math.sin(a),4.4,9.42*Math.cos(a)],O3,[0,a,0])
+  }
+  for(const h of [1,7.45]){
+   disk(white,h,9.86,.75);disk(cyan,h+.43,9.89,.17)
+  }
+  disk(teal,8.15,9.77,.46);disk(white,8.58,9.55,.55);disk(navy,9,8.65,.49);
+  g.add(SPH,teal,[0,9,0],[8,2,8]);
+  for(const s of [-1,1]){
+   g.add(RB(1.1,8,2.8,.42),white,[s*4,4.1,9],O3);
+   g.add(BOX,cyan,[s*4,4.4,10.42],[.24,6.5,.09]);
+   g.add(RB(3.26,5.9,.44,.18),teal,[s*1.7,3.24,9.64],O3);
+   g.add(BOX,cyan,[s*.21,3.35,9.89],[.12,4.76,.1])
+  }
+  g.add(RB(9.9,.66,4,.32),white,[0,6.75,10],O3);
+  for(const [rad,c,d] of [[5,white,8.6],[4.56,navy,9]])g.add(CYL20,c,[0,8,d],[rad,.76,rad],[half,0,0]);
+  g.add(RB(9.3,2,1,.48),navy,[0,6.9,10.84],O3);
+  disk(white,11,1.2,1.6);disk(cyan,13,.32,4);g.add(SPH,cyan,[0,15,0],[.87,.87,.87])
+ }),-678,4,150,half);
+ solids.push({x:-678,z:150,r:9.63,top:16,plane:true});
+ // A raised face badge looks east, over the starting pad.
+ place(build(g=>{
+  g.add(RB(5,2.9,.54,1),white,Z3,O3);
+  g.add(RB(4.38,2.32,.57,.8),navy,[0,0,.09],O3);
+  for(const s of [-1,1]){
+   g.add(SPH,cyan,[s*.92,0,.4],[.33,.48,.16]);
+   g.add(RB(.34,1.34,.45,.15),cyan,[s*2.8,0,0],O3)
+  }
+  g.add(CYL,white,[0,1.79,0],[.12,.86,.12]);g.add(SPH,cyan,[0,2.3,0],[.33,.33,.33])
+ }),-668.29,13.67,150,half);
+ hqSign(['ROBOT ACADEMY'],'#123763',-666.58,10.92,150,half,8.9,1.82);
+ pad(-662,150,4.12,3.7,'academy');
+ place(build(g=>{
+  const flat=[half,0,0];
+  g.add(drum,navy,[0,.1,0],[18,.2,18]);g.add(drum,teal,[0,.207,0],[9,.014,9]);
+  for(const radius of [9,17.9])g.add(TORT,cyan,[0,.24,0],[radius,radius,2],flat);
+  for(let i=0;i<40;i++){
+   const a=tau*i/40,u=Math.sin(a),v=Math.cos(a);
+   g.add(BOX,i%2?red:white,[u*17.35,.24,v*17.35],[2.76,.06,.81],[0,a,0]);
+   g.add(BOX,white,[u*r,.24,v*r],[1.1,.045,.16],[0,a,0]);
+   if(i%4===2){
+    g.add(CONE,col(0xff6411,.65),[u*8.7,.94,v*8.7],[.48,1.45,.48]);
+    g.add(CYL,white,[u*8.7,.92,v*8.7],[.29,.21,.29])
+   }
+  }
+  for(let j=0;j<10;j++)for(let i=0;i<2;i++)
+   g.add(BOX,(i+j)%2?navy:white,[i*.74-.37,.27,-17.1+j*.8],[.74,.07,.8]);
+  for(const s of [-1,1]){
+   for(const t of [-1,1]){
+    const rot=[t*.245,0,0];
+    g.add(BOX,teal,[r*s,.57,t*2],[6.6,.29,4.15],rot);
+    for(const k of [-1,1])g.add(BOX,yellow,[r*s+k*3,.75,t*2],[.42,.1,4.15],rot)
+   }
+   g.add(CYL,white,[0,2.1,r+s*4.5],[.36,4,.36]);
+   g.add(CYL,cyan,[0,3.91,r+s*4.5],[.45,.4,.45])
+  }
+  for(const [size,c] of [[5,white],[4.7,cyan]])g.add(TORZ,c,[0,5,r],[size,size,5],[0,half,0]);
+  for(let j=0;j<6;j++)g.add(RB(1.56,1.52,1.55,.18),[red,yellow,cyan][j%3],[3+j%2*1.64,1+(j===5?1.55:0),j===5?0:(Math.floor(j/2)-1)*1.7],O3)
+ }),x,4,z);
+ const targetMesh=build(g=>{
+  g.add(CYL,navy,[0,-1.55,0],[.14,3.1,.14]);
+  for(const [rad,c,d] of [[1.51,cyan,0],[1.38,red,.09],[1,white,.18],[.54,red,.27]])
+   g.add(CYL20,c,[0,0,d],[rad,.14,rad],[half,0,0])
+ });
+ const discs=Array.from({length:6},(_,i)=>{
+  const a=(i-2.5)*.32;
+  return place(targetMesh,x-8+12*Math.cos(a),i%2?10.7:7.42,z+11*Math.sin(a),-half-a)
+ });
+ return {x,z,r,discs,place}
+})();
 const barrierMesh=build(g=>g.add(cylP(1,1,48),col(0x67f0ff,.85),Z3,O3));
 const barriers=[{x:HQ[0],z:HQ[1],r:188,need:UNLOCK.hq,name:'Robot HQ'},{x:SHOP[0],z:SHOP[1],r:150,need:UNLOCK.shop,name:'Shop Island'},
  ...PLOTS.map(p=>({x:p.x,z:p.z,r:80,need:UNLOCK.plots,name:'the build islands'}))];
