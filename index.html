@@ -183,16 +183,13 @@ button.big.danger{background:#dc2626!important;color:#fff!important}
 .flist.wide{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 .mi.next{outline:3px solid #22c55e}.mi .num{width:30px;height:30px;border-radius:50%;background:#e2e8f0;display:grid;place-items:center;font-weight:900;flex:none}
 
-#homeBtn{position:fixed;right:12px;top:calc(var(--sat) + 140px);display:flex;align-items:center;gap:8px;height:52px;padding:0 20px 0 14px;border:0;border-radius:999px;
- background:#16a34a;color:#fff;font-weight:900;font-size:18px;box-shadow:0 5px 0 rgba(0,0,0,.25),0 10px 24px rgba(0,0,0,.25);z-index:20}#homeBtn svg{width:26px;height:26px}
-#homeBtn.hide{display:none}body.cine #homeBtn{display:none}
 .tplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .tp{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:0;border-radius:14px;padding:12px 14px;min-height:64px;background:#2563eb;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .tp b{font-size:16px}.tp small{font-weight:800;opacity:.85;font-size:12px}.tp:disabled{background:#cbd5e1;color:#475569;box-shadow:none}
 .anilist{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
 .ani{border:0;padding:0;border-radius:18px;overflow:hidden;aspect-ratio:1;background:#0f172a;box-shadow:0 4px 0 rgba(0,0,0,.25)}.ani img{width:100%;height:100%;object-fit:cover;display:block}
 .ani.on{outline:5px solid #22c55e;outline-offset:2px}
-@media (max-height:500px){#homeBtn{top:calc(var(--sat) + 116px);height:46px;font-size:16px}#rgo,.touch #rgo{bottom:calc(var(--sab) + 82px);height:50px;font-size:16px}}
+@media (max-height:500px){#rgo,.touch #rgo{bottom:calc(var(--sab) + 82px);height:50px;font-size:16px}}
 @media (prefers-reduced-motion:reduce){#toast,#banner{transition:none}#mgo,#rgo{animation:none}}
 </style>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bailey's Island"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -242,7 +239,6 @@ button.big.danger{background:#dc2626!important;color:#fff!important}
 <div id="obj" class="hide"><span id="objT"></span><button id="objX" aria-label="Stop mission">✕</button></div>
 <button id="mgo" class="hide"><svg><use id="mgoI" href="#i-flag"/></svg><span id="mgoT"></span><kbd>Enter</kbd></button>
 <button id="rgo" class="hide"><svg><use href="#i-flag"/></svg><span id="rgoT"></span><kbd>E</kbd></button>
-<button id="homeBtn" class="hide"><svg><use href="#i-pin"/></svg>Back to Earth</button>
 <div id="fade"></div><div id="fadeT"></div>
 <div id="banner" role="status" aria-live="polite"><b id="bnT"></b><span id="bnS"></span><div class="reward" id="bnR"></div></div>
 

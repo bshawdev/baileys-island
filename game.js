@@ -2494,7 +2494,7 @@ function eyes(g,y,z,sep,s,rot){for(const sx of [-1,1]){g.add(RB(.36*s,.32*s,.05,
    SAVE STATE + PLAYER FORMS
    ===================================================================== */
 const DEF_COLORS={main:0xd62828,second:0x1d4ed8,trim:0xc0c7cf,eyes:0x67f0ff};
-const S={academy:{},coins:0,xp:0,cores:[],rings:[],mdone:{},own:{},gun:'blaster',colors:Object.assign({},DEF_COLORS),plots:{},pos:null,muted:false,won:false,gfx:LOWDEV?'low':window.BIAndroid?'fast':'fancy',gfxSet:false,tmode:'night',tmV2:true,music:true,tod:.02,friends:['turbo'],buddy:'turbo',out:['turbo'],boatK:'smallBoat',animalCore:false,animal:'trex',seen:{},cannon:'basicCannon',wreck:false,spaceVisits:0};
+const S={garden:[0,0,0],academy:{},coins:0,xp:0,cores:[],rings:[],mdone:{},own:{},gun:'blaster',colors:Object.assign({},DEF_COLORS),plots:{},pos:null,muted:false,won:false,gfx:LOWDEV?'low':window.BIAndroid?'fast':'fancy',gfxSet:false,tmode:'night',tmV2:true,music:true,tod:.02,friends:['turbo'],buddy:'turbo',out:['turbo'],boatK:'smallBoat',animalCore:false,animal:'trex',seen:{},cannon:'basicCannon',wreck:false,spaceVisits:0};
 let FR=null,WIPED=false;const OM={on:false,fx:0},SPACE={on:false,L:[0,1,0],look:null,fov:0};
 // ===== Blast effects (docs/art/fx/blast-fx-sheet.jpg) =====
 // Textured glowing sprites, smoke, flames, water, stars, streaks, shockwave
@@ -4238,7 +4238,7 @@ function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE)||'null')}
  if(!d&&!window.BI_UNLOCK){try{const o=JSON.parse(localStorage.getItem('boltIsland.v1')||'null');if(o){d={cores:o.c||[],rings:o.r||[],coins:(o.c||[]).length*25+(o.r||[]).length*15,xp:(o.c||[]).length*10+(o.r||[]).length*15,muted:!!o.muted}}}catch(e){}}
  if(!d)return;
  for(const k of ['coins','xp','gun','won','muted','gfx','gfxSet','tmode','music','tod','buddy','cannon','wreck','spaceVisits','boatK','animalCore','animal','ssGift','unlockInit','gday','tmV2'])if(d[k]!=null)S[k]=d[k];if(Array.isArray(d.out))S.out=d.out.filter(x=>typeof x==='string');if(d.seen&&typeof d.seen==='object')S.seen=d.seen;if(d.gen)S.gen=d.gen;if(!d.boatK&&S.own&&d.own&&d.own.bigBoat)S.boatK='bigBoat';if(Array.isArray(d.friends))S.friends=d.friends.filter(x=>typeof x==='string');if(!['cycle','day','night'].includes(S.tmode))S.tmode='night';if(!d.tmV2){if(S.tmode==='cycle')S.tmode='night';S.tmV2=true}
- for(const k of ['mdone','own','plots','academy'])if(d[k]&&typeof d[k]==='object')S[k]=d[k];
+ for(const k of ['mdone','own','plots','academy','garden'])if(d[k]&&typeof d[k]==='object')S[k]=d[k];
  if(d.colors)for(const k in DEF_COLORS)if(Number.isFinite(d.colors[k]))S.colors[k]=d.colors[k];
  S.coins=Math.max(0,S.coins|0);S.xp=Math.max(0,S.xp|0);if(S.gfx!=='fast'&&S.gfx!=='low')S.gfx='fancy';
  for(const id of d.cores||[]){const c=cores[id];if(c){c.got=true;c.n.vis=false}}for(const id of d.rings||[]){const r=rings[id];if(r){r.got=true;r.n.vis=false}}
@@ -4361,7 +4361,7 @@ function addCoins(n){S.coins+=n;hud()}
 function addXP(n){const before=level();S.xp+=n;const after=level();hud();if(after>before){SFX.lvl();emit(P.x,P.y+4,P.z,70,CONF,14,.7,1.8,6,6);banner('Level '+after+'!',UNLOCK_TXT[after]||'Bolt is getting stronger!','',6);if(after>=10&&before<10&&!S.animalCore)setTimeout(()=>setGPS(ZC[0],ZC[1],'the Animal Core'),800)}}
 const ACT_INFO=[{up:'Jump',kUp:'jump'},{up:'Hop',kUp:'hop'},{up:'Up',kUp:'fly up',dn:'Down'},{up:'Climb',kUp:'climb',dn:'Dive'},{up:'Hop',kUp:'hop',dn:'Dive'}];
 function actUI(){const m=P.mode;let a1=null,a2=null;
- if(m===0){const hy=S.cannon==='hyper';a1=P.cannon?[P.omega?'OMEGA':S.cannon==='galaxy'?'Hold Fire':'Fire','i-fire']:['Cannon','i-cannon'];a2=P.cannon?(hy?[P.omega?'Normal':'Omega x100',P.omega?'i-cannon':'i-fire']:['Put away','i-robot']):null}
+ if(m===0&&!interior?.racing){const hy=S.cannon==='hyper';a1=P.cannon?[P.omega?'OMEGA':S.cannon==='galaxy'?'Hold Fire':'Fire','i-fire']:['Cannon','i-cannon'];a2=P.cannon?(hy?[P.omega?'Normal':'Omega x100',P.omega?'i-cannon':'i-fire']:['Put away','i-robot']):null}
  if(m===1){a1=['Boost','i-boost'];a2=['Horn','i-horn']}if(m===2){a1=[P.carry?'Drop':'Hook','i-hook'];a2=['Fire','i-fire']}
  if(m===3){a1=['Fire','i-fire'];a2=S.own.jet?['Missile','i-missile']:null}if(m===5){const an=ANIM[S.animal]||ANIM.trex;a1=[an.a1,'i-fire'];a2=['Animals','i-paw']}
  if(m===4){a1=['Horn','i-horn'];a2=!P.sub?['Fire','i-fire']:null;$('upL').textContent=P.sub?'Rise':'Hop';$('dnL').textContent=P.sub?'Sink':'Dive'}
@@ -4369,6 +4369,7 @@ function actUI(){const m=P.mode;let a1=null,a2=null;
  $('a2L').textContent=a2?a2[0]:'';$('a2I').setAttribute('href','#'+(a2?a2[1]:'i-horn'));$('bA2').classList.toggle('inv',!a2);
  $('kA1').textContent=a1?a1[0].toLowerCase():'—';$('kA2').textContent=a2?a2[0].toLowerCase():'—'}
 function modeUI(){document.querySelectorAll('.fb').forEach(b=>b.classList.toggle('on',+b.dataset.m===P.mode));let i=ACT_INFO[P.mode];if(P.mode===5){const c=(ANIM[S.animal]||ANIM.trex).cat;i=c==='fly'?{up:'Fly up',kUp:'fly up',dn:'Down'}:c==='swim'?{up:'Swim up',kUp:'swim up',dn:'Dive'}:{up:'Jump',kUp:'jump'}}
+ if(SPACE.on&&interior?.racing)i={up:'Up',kUp:'rise',dn:'Down'};
  $('upL').textContent=i.up;$('kUp').textContent=i.kUp;$('dnL').textContent=i.dn||'';$('bDn').classList.toggle('inv',!i.dn);actUI()}
 const mq=[];let modalOpen=false;
 function queueModal(m){mq.push(m);if(!modalOpen&&state==='play')showNextModal()}
@@ -4403,7 +4404,7 @@ $('reset').addEventListener('click',()=>{if(!resetArm){resetArm=true;$('reset').
  try{localStorage.removeItem(SAVE);localStorage.removeItem('boltIsland.v1')}catch(e){}location.reload()});
 setMuted(S.muted);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(AC&&AC.suspend)AC.suspend()}});
-$('objX').addEventListener('click',()=>{trials.stop();if(act){endMission(false,true);toast('Mission stopped. You can start it again at its beacon.',3)}});
+$('objX').addEventListener('click',()=>{if(SPACE.look)return stopLook();if(interior?.racing)return interior.stop();trials.stop();if(act){endMission(false,true);toast('Mission stopped. You can start it again at its beacon.',3)}});
 const touchUI=()=>document.body.classList.contains('touch');
 
 /* =====================================================================
@@ -4417,8 +4418,8 @@ const CTR=m=>{m=m==null?P.mode:m;return m===5?(ANIM[S.animal]||ANIM.trex).ctr:[1
 function roadSurf(x,z){let best=-1e9;
  for(const r of ROADS)for(let i=0;i<r.length-1;i++)if(segDist(x,z,r[i],r[i+1])<4.5){const town=inTown(r[0][0],r[0][1])&&inTown(r[r.length-1][0],r[r.length-1][1]);const y=town?ROADY:H(x,z)+.24;if(y>best)best=y}
  if(segDist(x,z,RUNWAY[0],RUNWAY[1])<11)best=Math.max(best,H(x,z)+.16);if(segDist(x,z,HQRUN[0],HQRUN[1])<11)best=Math.max(best,4.06);return best}
-function groundAt(x,z,y){let g=Math.max(H(x,z),roadSurf(x,z),hqSurface(x,z,y));for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g)g=b.top;return g}
-function collide(r,h,isPlane){let hit=false;
+function groundAt(x,z,y){if(SPACE.on&&y>SP[1]-30&&interior)return interior.ground(x,z);let g=Math.max(H(x,z),roadSurf(x,z),hqSurface(x,z,y));for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g)g=b.top;return g}
+function collide(r,h,isPlane){if(SPACE.on&&interior)return interior.collideBolt(r);let hit=false;
  // Only the visible deck rail catches ground traffic. Water and air stay open.
  if(P.x>-604&&P.x< -277&&P.y>=deck61(P.x)-1&&P.y<deck61(P.x)+1.5&&Math.abs(P.z-120)<10.3){
   const limit=9.88-r;
@@ -4503,7 +4504,9 @@ function transform(m,force){if(state==='play'&&m===0&&P.mode===0&&P.cannon){P.ca
 function l2w(lx,ly,lz,pitch){const cp=Math.cos(pitch||0),sp=Math.sin(pitch||0);const y1=ly*cp+lz*sp,z1=-ly*sp+lz*cp;
  const c=Math.cos(P.yaw),s=Math.sin(P.yaw);return[P.x+lx*c+z1*s,P.y+y1,P.z-lx*s+z1*c]}
 function fwd(pitch){const cp=Math.cos(pitch||0);return[Math.sin(P.yaw)*cp,Math.sin(pitch||0),Math.cos(P.yaw)*cp]}
-function step(dt){const m=P.mode;readInput();const ix=inp.x,iy=inp.y;P.bumpT-=dt;P.fireCD-=dt;P.missCD-=dt;P.boostCD-=dt;P.boostT-=dt;
+function step(dt){const m=P.mode;readInput();
+ if(SPACE.on&&interior.racing)return interior.float(dt);
+ const ix=inp.x,iy=inp.y;P.bumpT-=dt;P.fireCD-=dt;P.missCD-=dt;P.boostCD-=dt;P.boostT-=dt;
  const prevY=P.y;
  P.snackT=Math.max(0,(P.snackT||0)-dt);P.turCD=(P.turCD||0)-dt;const SNK=P.snackT>0?1.2:1;
  if(m===0){P.yaw-=ix*2.7*dt;const tgt=(iy>0?iy*10*SNK*(inp.boost?1.5:1):iy*5)*(P.wet?.55:1);P.spd+=(tgt-P.spd)*Math.min(1,dt*8);move(P.spd*dt);
@@ -4541,7 +4544,7 @@ function step(dt){const m=P.mode;readInput();const ix=inp.x,iy=inp.y;P.bumpT-=dt
   P.vy-=30*dt;if(inp.up&&P.onG&&P.vy<=.5){P.vy=9;P.onG=false;SFX.hop()}if(inp.a1p)SFX.horn();
   if(water&&Math.abs(P.spd)>4&&Math.random()<dt*40){const b=l2w((Math.random()-.5)*(bat?6:2),0,bat?-15:big?-5.4:-2.8);emit(b[0],.3,b[2],2,SPLASH,3,.7,.7,6,2.5)}}
  P.vy=Math.max(P.vy,-45);P.y+=P.vy*dt;
- const ceil=SPACE.on?1e9:m===3?260:230;if(P.y>ceil){P.y=ceil;if(P.vy>0)P.vy=0;if(m===3&&P.pitch>0)P.pitch*=.5}
+ const ceil=SPACE.on?SP[1]+interior.ceiling(P.x-SP[0],P.z-SP[2])-3.29:m===3?260:230;if(P.y>ceil){P.y=ceil;if(P.vy>0)P.vy=0;if(m===3&&P.pitch>0)P.pitch*=.5}
  if(P.kbx||P.kbz){P.x+=P.kbx*dt;P.z+=P.kbz*dt;const f=Math.max(0,1-dt*3);P.kbx*=f;P.kbz*=f;if(Math.abs(P.kbx)+Math.abs(P.kbz)<.2)P.kbx=P.kbz=0}
  const g=groundAt(P.x,P.z,P.y);const acat=m===5?(ANIM[S.animal]||ANIM.trex).cat:'';const floor=m===0||acat==='walk'||acat==='hop'?Math.max(g,-1.9):m===1?Math.max(g,-.9):m===4&&P.sub?g+1.3:acat==='swim'?(H(P.x,P.z)<-.6&&!onDeck(P.x,P.z,P.y)?Math.min(g+1,-.6):g):Math.max(g,0);
  if(P.sub&&P.y>-1.4){if(inp.up&&P.vy>3)surface();else{P.y=-1.4;if(P.vy>0)P.vy=0}}
@@ -5234,6 +5237,7 @@ function camera(dt){
  if(inBox(eye[0],eye[1],eye[2])){for(let s=.9;s>=.15;s-=.075){const x=P.x+(cam.x-P.x)*s,y=P.y+CTR(m)+(cam.y-P.y-CTR(m))*s,z=P.z+(cam.z-P.z)*s;eye[0]=x;eye[1]=y;eye[2]=z;if(!inBox(x,y,z))break}}
  PLIGHT[0]=P.x;PLIGHT[1]=P.y+(P.mode===0?4.2:3.2);PLIGHT[2]=P.z;PLIGHT[3]=SPACE.on||state==='title'?0:ENV.night*1.15;
  if(CAMKICK>0){CAMKICK=Math.max(0,CAMKICK-dt);const k=CAMKICK*.5;eye[1]+=Math.sin(time*55)*k;eye[0]+=Math.sin(time*47)*k*.6}
+ if(SPACE.on&&!camOv&&interior)interior.cameraClip();
  if(camOv){eye[0]=camOv[0];eye[1]=camOv[1];eye[2]=camOv[2];tgt[0]=camOv[3];tgt[1]=camOv[4];tgt[2]=camOv[5]}}
 const SKYB=upload([-1,-1,3,-1,-1,3]);
 let camYaw=0,camPitch=0,dragT=0;const drag={id:null,x:0,y:0};
@@ -6484,9 +6488,9 @@ function stepLaunch(dt){
  if(t>13.85)fade(sstep(13.85,14.5,t),'#000','');
  if(t>=14.5)enterSpace()
 }
-const SP=[880,6000,880],SPW=30,SPD=20,SPHT=12;
+const SP=[880,6000,880];
 SPACE.L=nrm([.96,.12,.23]);
-const CONS=[SP[0]-16,SP[1],SP[2]-SPD+5];
+
 const spaceNodes=[];
 function spaceNode(mesh,p,s,r){const n=addRoot(node(mesh));n.p=p;if(s)n.s=s;if(r)n.r=r;n.space=true;n.noShadow=true;spaceNodes.push(n);return n}
 function sphereUV(a,r,seg){const sg=seg||32,rs=sg/2;for(let j=0;j<rs;j++)for(let i=0;i<sg;i++){const P2=(ii,jj)=>{const u=ii/sg,v=jj/rs,th=u*Math.PI*2,ph=v*Math.PI;const n=[Math.sin(ph)*Math.cos(th),Math.cos(ph),-Math.sin(ph)*Math.sin(th)];return[n.map(q=>q*r),n,u,1-v]};
@@ -6631,7 +6635,9 @@ function orbitalSky(T,scene){
   const id=SPACE.exterior?null:SPACE.look?.id;
   surface.visible=clouds.visible=air.visible=!id||id==='earth';
   moon.visible=!id||id==='moon';
-  surface.rotation.set(-.43,-2.04+time*.002,0);
+  const spin=id==='earth'?time*.127:time*.002;
+  moon.rotation.y=id==='moon'?time*.12-1.45:-1.45;
+  surface.rotation.set(-.43,-2.04+spin,0);
   clouds.rotation.set(-.43,-2.04+time*.0029,0)
  }
 }
@@ -6647,27 +6653,451 @@ const BODIES=[
  {id:'neptune',name:'Neptune',au:30.1,r:24,km:'4.5 billion km',fact:'The farthest planet from the Sun and the windiest one too.'},
  {id:'moon',name:'The Moon',au:null,r:0,km:'384,400 km from Earth',fact:'Earth’s Moon is about one quarter as wide as Earth. Astronauts first walked on it in 1969.'}];
 const SSZ=SP[2]-3300,SSY=SP[1]+430,SSX0=SP[0]-2700,AUK=180;
-(()=>{// room
- const y=SP[1],x0=SP[0],z0=SP[2],MT={t:T.metal,r:4},PN={t:T.panel,r:3};
- const room=build(g=>{g.add(BOX,col(0x9aa3ad),[x0,y-.25,z0],[SPW*2,.5,SPD*2],0,MT);g.add(BOX,col(0xe8ecf0),[x0,y+SPHT+.25,z0],[SPW*2,.5,SPD*2],0,PN);
-  g.add(BOX,col(0xe8ecf0),[x0-SPW,y+SPHT/2,z0],[.5,SPHT,SPD*2],0,PN);g.add(BOX,col(0xe8ecf0),[x0+SPW,y+SPHT/2,z0],[.5,SPHT,SPD*2],0,PN);g.add(BOX,col(0xe8ecf0),[x0,y+SPHT/2,z0+SPD],[SPW*2,SPHT,.5],0,PN);
-  // window wall: frame around a big opening
-  const wz=z0-SPD;g.add(BOX,col(0x2b2f36),[x0,y+.6,wz],[SPW*2,1.2,.8]);g.add(BOX,col(0x2b2f36),[x0,y+SPHT-.7,wz],[SPW*2,1.4,.8]);
-  for(let i=-3;i<=3;i++)g.add(BOX,col(0x3a3f47),[x0+i*(SPW*2-2)/6,y+SPHT/2,wz],[i===-3||i===3?2:.5,SPHT,.8]);
-  for(let i=-2;i<=2;i++)g.add(BOX,col(0xffffff,1),[x0+i*10,y+SPHT-.05,z0],[1.2,.1,SPD*1.6]);
-  g.add(BOX,col(0x5cc8ff,1),[x0,y+.05,z0-SPD+2.2],[SPW*2-4,.04,.2]);
-  for(const s of [-1,1]){g.add(BOX,col(0xc0c7cf),[x0+s*(SPW-1.5),y+SPHT/2,z0+4],[2,SPHT,2],0,MT);g.add(BOX,col(0x5cc8ff,1),[x0+s*(SPW-.3),y+6,z0+8],[.1,4,6])}
-  // console
-  const cz=CONS[2],x0c=CONS[0];g.add(TBX(10,10,2.2,1.4,2.2,.3),col(0x3a3f47),[x0c,y+1.1,cz]);g.add(BOX,col(0x2b2f36),[x0c,y+2.35,cz-.2],[10.4,.3,2.6],[-.35,0,0]);
-  for(let i=-2;i<=2;i++){g.add(BOX,col(i%2?0x5cc8ff:0x7dff9a,1),[x0c+i*1.9,y+2.55,cz-.25],[1.5,.05,1.1],[-.35,0,0]);g.add(BOX,col(0x111418),[x0c+i*1.9,y+3.6,cz-1.1],[1.6,1.2,.15],[.15,0,0]);g.add(BOX,col([0x5cc8ff,0xffd166,0xff8fd1,0x7dff9a,0x5cc8ff][i+2],1),[x0c+i*1.9,y+3.6,cz-1.02],[1.4,1.0,.05],[.15,0,0])}
-  for(let i=0;i<10;i++)g.add(CYL7,col([0xff3b3b,0xffd166,0x7dff9a,0x5cc8ff][i%4],1),[x0c-4.4+i*.98,y+2.62,cz+.75],[.18,.1,.18],[-.35,0,0])});
- spaceNode(room,[0,0,0]);
- const glass=spaceNode(build(g=>g.add(BOX,col(0x9fd8ff,1),[0,0,0],[SPW*2-2,SPHT-2.6,.1])),[x0,y+SPHT/2,z0-SPD]);glass.alpha=.012;
- // collision: floor and walls
- addBox(x0,z0,SPW*2,SPD*2,y,y-4);addBox(x0-SPW-1,z0,2,SPD*2,y+SPHT+2,y-1);addBox(x0+SPW+1,z0,2,SPD*2,y+SPHT+2,y-1);addBox(x0,z0+SPD+1,SPW*2,2,y+SPHT+2,y-1);addBox(x0,z0-SPD-1,SPW*2,2,y+SPHT+2,y-1);
- addBox(CONS[0],CONS[2],10.4,2.6,y+2.4,y-1);
- const lg=sign(['B.A.S Robotics','Space Station'],'#1d4ed8',x0,y+8,z0+SPD-.4,Math.PI,9,4.5);lg.space=true;spaceNodes.push(lg);
- SPACE.room=spaceNodes.slice();
+// Deck coordinates are metres relative to SP. Build only on the first visit.
+// Each bulkhead segment supplies both its visible skin and its collision edge.
+let interior;
+function stationInterior(){
+ const root=spaceNode(null,SP.slice()),half=Math.PI/2,tau=2*Math.PI;
+ const blue=col(0x172749,.43),ink=col(0x08132e,.41),steel=col(0x536887,.36),
+ tile=col(0x7387a6,.36),pearl=col(0xcddbeb,.4),ice=col(0x44faff,1),
+ gold=col(0xffb33f,1),mint=col(0x51ffac,.95),violet=col(0xbb64ff,.98),
+ leaf=col(0x31964c,.45),lime=col(0x93dd3a,.57),rose=col(0xff495c,.72);
+ const drum=cylP(1,1,48),shell=cylP(1,1,64),walls=[],props=[],pods=[],helpers=[],worlds=[],gates=[];
+ const origin=(x,y,z)=>[SP[0]+x,SP[1]+y,SP[2]+z];
+ const label=(text,x,y,z,yaw,w,h,bg='#123459')=>{
+  const t=signTex([text],bg,'#ffffff');hqLitSigns.add(t);
+  kid(root,texMesh(a=>quadUV(a,w,h,0,.02,0),t),[x,y,z],[0,yaw,0])
+ };
+ function batch(fn){
+  return build(g=>{
+   const box=(c,x,y,z,w,h,d,a=0,r=0)=>g.add(r?RB(w,h,d,r):BOX,c,[x,y,z],r?O3:[w,h,d],typeof a==='number'?[0,a,0]:a);
+   const disc=(c,x,y,z,r,h)=>g.add(r>6?shell:CYL20,c,[x,y,z],[r,h,r]);
+   const ring=(c,x,y,z,r,w=.055)=>g.add(r>3?TORT:TORZ,c,[x,y,z],[r,r,w/(r>3?.022:.06)],[half,0,0]);
+   const ball=(c,x,y,z,w,h=w,d=w,rot)=>g.add(SPH,c,[x,y,z],[w,h,d],rot);
+   fn(g,box,disc,ring,ball)
+  })
+ }
+ const block=(x,z,r,h=6)=>props.push({x,z,r,h});
+ const rooms=[
+  [0,0,8,9,ice],[0,-22,11.5,10,gold],[-22,0,10.7,10,violet],
+  [22,0,10.7,10,mint],[0,22,11.5,14,ice]
+ ];
+ const frame= batch((g,b,d,ring)=>{
+  for(const [radius,c,w] of [[3.35,ink,.52],[3.17,pearl,.31],[3.01,ice,.085]])
+   g.add(TORZ,c,[0,2.86,0],[radius,radius,w/.06]);
+  for(const k of [-1,1])b(gold,k*3.19,2.85,.42,.2,1.1,.15,0,.07)
+ });
+ for(const [i,[x,z,r,h,accent]] of rooms.entries()){
+  const yaw=Math.atan2(x,z),da=tau/48;
+  kid(root,batch((g,b,d,ring)=>{
+   d(tile,0,-.17,0,r+.06,.34);
+   d(blue,0,h+.15,0,r+.2,.3);
+   for(const j of [-6,-3,0,3,6]){
+    const l=2*Math.sqrt(r*r-j*j);
+    b(steel,j,.006,0,.028,.01,l);b(steel,0,.006,j,l,.01,.028)
+   }
+   ring(steel,0,.021,0,r-1.15);ring(accent,0,.028,0,r-1.34,.034);
+   ring(accent,0,h-.28,0,r-1.36,.11);
+   d(steel,0,h-.24,0,4.24,.43);d(ink,0,h-.55,0,3.6,.3);
+   ring(gold,0,h-.74,0,3.05,.15);d(blue,0,h-.81,0,2.81,.25);
+   ring(accent,0,h-.98,0,1.58,.08);
+   for(let j=0;j<48;j++){
+    const a=(j+.5)*da,s=Math.sin(a),c=Math.cos(a),w=2*r*Math.tan(da/2)+.018;
+    const door=i===0?Math.min(j%12,11-j%12)<3:Math.cos(a-yaw)<-Math.cos(2*da);
+    const window=i===1&&c<-.25;
+    const panel=(color,y,ht,depth,off=0,width=w)=>b(color,(r-off)*s,y,(r-off)*c,width,ht,depth,a);
+    if(!door)walls.push([x+r*Math.sin(j*da),z+r*Math.cos(j*da),x+r*Math.sin((j+1)*da),z+r*Math.cos((j+1)*da)]);
+    if(window){
+     panel(blue,.32,.64,.57);panel(steel,h-.46,.92,.55);
+     panel(ice,.65,.07,.62);panel(gold,1.56,.09,.13,.47);
+     if(j%5===1){
+      panel(blue,h/2,h,.6,0,.29);panel(pearl,1,.99,.22,.47,.22);
+      panel(ice,1.16,.38,.24,.48,.14)
+     }
+    }else{
+     const bottom=door?5.92:0;
+     panel(j%4<2?tile:steel,(bottom+h)/2,h-bottom,.38);
+     if(!door){
+      panel(blue,.45,.9,.55);panel(accent,.79,.064,.58);
+      panel(blue,h-1,1.52,.56);panel(j%3===0?gold:steel,h-1.09,.21,.65,0,w*.77);
+      if(j%4===0){
+       panel(blue,h/2,h,.88,.06,.48);panel(pearl,h/2,h-.8,.26,.4,.18);
+       panel(accent,h*.52,2,.34,.42,.12)
+      }
+     }
+    }
+    panel(blue,h-.42,.82,1.48,.45);
+    if(j%4===0)b(steel,s*r*.63,h-.19,c*r*.63,.37,.37,r*.71,a)
+   }
+  }),[x,0,z]);
+  if(!i)continue;
+  // Gently bowed corridors, with a continuous guide strip on each side.
+  const u=Math.sin(yaw),v=Math.cos(yaw),lo=8*Math.cos(3*da),hi=22-r*Math.cos(2*da);
+  const point=(t,k)=>{const m=lerp(lo,hi,t),l=Math.sin(t*Math.PI)*.47+k;
+   return [u*m+v*l,v*m-u*l]};
+  kid(root,batch((g,b)=>{
+   b(tile,u*(lo+hi)/2,-.18,v*(lo+hi)/2,7.4,.34,hi-lo+1.2,yaw);
+   b(blue,u*(lo+hi)/2,6.3,v*(lo+hi)/2,7.4,.65,hi-lo+1.2,yaw);
+   for(const side of [-1,1])for(let j=0;j<5;j++){
+    const [ax,az]=point(j/5,3.02*side),[bx,bz]=point((j+1)/5,3.02*side);
+    walls.push([ax,az,bx,bz]);
+    const a=Math.atan2(bx-ax,bz-az),l=Math.hypot(bx-ax,bz-az)+.1;
+    const cx=(ax+bx)/2,cz=(az+bz)/2;
+    // Coordinates here are already in the hub frame.
+    g.add(BOX,steel,[cx,3,cz],[.33,6,l],[0,a,0]);
+    g.add(BOX,accent,[cx-side*v*1.65,.05,cz+side*u*1.65],[.14,.05,l],[0,a,0])
+   }
+  }),Z3);
+  for(const t of [0,.5,1]){
+   const [px,pz]=point(t,0);
+   kid(root,frame,[px,0,pz],[0,yaw,0])
+  }
+  label(['','OBSERVATION','PLANETARIUM','GARDEN LAB','ZERO GRAVITY'][i],u*6.88,6.96,v*6.88,yaw+Math.PI,5.3,1.14,
+   ['','#91550b','#713ba3','#08704e','#006798'][i]);
+  label('AIRLOCK',u*(hi+.64),6.86,v*(hi+.64),yaw,4.87,1.08)
+ }
+ const hatch=kid(root,batch((g,b,d,ring,ball)=>{
+  g.add(drum,steel,Z3,[3,.32,3],[half,0,0]);
+  for(const [r,c] of [[2.76,blue],[2.57,ice],[1.08,ink],[.83,ice]])
+   g.add(TORZ,c,[0,0,-.19],[r,r,1.5]);
+  for(let i=0;i<6;i++){
+   const a=i*tau/6;
+   b(blue,2.31*Math.sin(a),2.31*Math.cos(a),-.29,.47,1.03,.31,[0,0,-a],.07)
+  }
+  ball(blue,0,0,-.25,.72,.72,.19)
+ }),[0,2.9,7.43]);
+ const charger=batch((g,b,d,ring)=>{
+  b(blue,0,2.55,0,2.38,5.1,1.32,0,.43);
+  b(ink,0,2.55,.64,1.94,4.69,.26,0,.13);
+  for(const k of [-1,1])b(ice,k*.87,2.38,.81,.079,3.65,.1);
+  for(let j=0;j<4;j++)b(mint,0,2.84+.23*j,.83,.67,.14,.08);
+  b(gold,0,4.7,.74,1.21,.18,.18);
+  d(steel,0,.2,1.3,1.23,.39);ring(ice,0,.41,1.3,1.03,.11)
+ });
+ const locker=batch((g,b)=>{
+  for(let i=0;i<2;i++){
+   b(blue,0,1.37+2.49*i,0,2.12,2.46,1.21,0,.19);
+   b(pearl,0,1.37+2.49*i,.63,1.89,2.19,.23,0,.1);
+   b(ink,.6,1.35+2.49*i,.78,.19,.87,.13);
+   b(gold,.6,1.52+2.49*i,.87,.11,.4,.06)
+  }
+ });
+ for(const s of [-1,1])for(const t of [-1,1]){
+  const a=Math.atan2(s,t),x=6.82*Math.sin(a),z=6.82*Math.cos(a);
+  if(s<0&&t>0)continue;
+  kid(root,t>0?charger:locker,[x,0,z],[0,a+Math.PI,0]);
+  block(x,z,1.39)
+ }
+ kid(root,batch((g,b,d,ring,ball)=>{
+  for(const s of [-1,1])for(const a of [0,half]){
+   b(ice,Math.cos(a)*s*1.44,.04,Math.sin(a)*s*1.44,.13,.05,14.92,a)
+  }
+  ring(ice,0,.06,0,1.13,.06);
+ }),Z3);
+ kid(root,batch((g,b,d,ring,ball)=>{
+  b(blue,0,1.42,0,2.72,2.84,1.47,0,.21);
+  b(pearl,0,2.38,0,3.08,1.12,1.8,0,.21);
+  b(ink,0,3.56,0,2.88,2,.36,0,.17);
+  b(gold,0,.56,.78,2,.17,.11);
+  ball(ice,0,3.72,.18,.57,.57,.12)
+ }),[-4.74,0,4.74],[0,Math.PI*.75,0]);
+ label('RETURN TO EARTH',-4.41,2.48,4.41,Math.PI*.75,2.64,.89);
+ block(-4.74,4.74,1.51);
+ const planter=batch((g,b,d,ring,ball)=>{
+  d(pearl,0,.69,0,.87,1.35);ring(gold,0,.32,0,.89);d(ink,0,1.39,0,.79,.1);
+  for(let j=0;j<8;j++){
+   const a=j*2.4;
+   ball(j%2?leaf:lime,.57*Math.sin(a),2.24+j*.091,.57*Math.cos(a),.31,1.23,.2,[.63,a,0])
+  }
+ });
+ function plant(x,z){kid(root,planter,[x,0,z]);block(x,z,.94,3.8)}
+ const seat=batch((g,b,d,ring,ball)=>{
+  d(ink,0,.18,0,.93,.35);d(steel,0,.56,0,1.07,.66);
+  ball(blue,0,.89,0,1.08,.32,1.08);ring(ice,0,.29,0,.94,.035)
+ });
+ const table=batch((g,b,d,ring,ball)=>{
+  d(blue,0,.68,0,.71,1.34);d(pearl,0,1.37,0,1.31,.17);ring(gold,0,1.29,0,1.28,.09);
+  d(steel,0,1.69,0,.32,.5);ball(lime,0,2.11,0,.32,.42,.32)
+ });
+ kid(root,batch((g,b,d,ring)=>{
+  for(let j=0;j<3;j++){
+   d(j===2?tile:blue,0,.17+.33*j,-26,5.41-j*.47,.34);
+   ring(gold,0,.21+.33*j,-26,5.42-j*.47,.055)
+  }
+ }),Z3);
+ for(const s of [-1,1]){
+  plant(s*8,-26);plant(s*6,-15);
+  kid(root,table,[s*6.21,0,-20]);block(s*6.21,-20,1.27,2.4);
+  for(const [x,z] of [[4.4,-18.26],[8.41,-19.15],[6.96,-22.25]]){
+   kid(root,seat,[s*x,0,z]);block(s*x,z,1.06,1.24)
+  }
+ }
+ // Orrery. Orbit spacing is compressed here, true distances stay in Look.
+ kid(root,batch((g,b,d,ring,ball)=>{
+  d(blue,0,.39,0,4.45,.76);d(pearl,0,1.13,0,4.18,.84);
+  d(ink,0,1.64,0,4.37,.21);ring(violet,0,1.76,0,4.35,.09);
+  ring(gold,0,.43,0,4.45,.096);ring(violet,0,.08,0,5.34,.06);
+  for(let j=0;j<8;j++)ring(j%2?violet:ice,0,3.52+j*.06,0,1.17+.47*j,.025);
+  ball(gold,0,3.7,0,.81);ring(gold,0,3.7,0,.92,.04);
+  for(let j=0;j<8;j++){
+   const a=j*tau/8;
+   b(blue,4.2*Math.sin(a),1.25,4.2*Math.cos(a),1.24,.72,.35,a,.1);
+   b(ice,4.4*Math.sin(a),1.25,4.4*Math.cos(a),.89,.24,.05,a)
+  }
+ }),[-22,0,0]);block(-22,0,4.33,1.8);
+ kid(root,build(g=>g.add(SPH,ice,Z3,[5.02,2.29,5.02])),[-22,3.7,0]).alpha=.065;
+ for(const [i,c] of [0xd8c1ad,0xff9038,0x35caff,0xeb4930,0xff9551,0xffce6c,0x7affdd,0x658aff].entries()){
+  const radius=[.14,.19,.23,.18,.45,.35,.28,.27][i];
+  worlds.push(kid(root,build(g=>{
+   g.add(SPH,col(c,.84),Z3,[radius,radius,radius]);
+   if(i===5)g.add(TOR,gold,Z3,[.67,.67,.44],[1.14,0,.3])
+  })))
+ }
+ kid(root,batch((g,b,d,ring,ball)=>{
+  for(let j=0;j<3;j++){
+   const a=tau*j/3;
+   b(pearl,.55*Math.sin(a),1.54,.55*Math.cos(a),.21,3.21,.22,[-.35,a,0])
+  }
+  ball(steel,0,3.16,0,.56);
+  for(const [r,len,pos,c] of [[.72,4,0,blue],[.86,.49,1.8,pearl],[.77,.17,2.11,ice],[.27,1,-2.27,steel]]){
+   g.add(CYL20,c,[-pos*.8,3.78+pos*.6,0],[r,len,r],[0,0,.927])
+  }
+ }),[-27,0,-5]);block(-27,-5,1.3);
+ for(let j=0;j<5;j++){
+  const a=.28+j*.52;
+  kid(root,seat,[-22-8*Math.cos(a),0,8*Math.sin(a)]);block(-22-8*Math.cos(a),8*Math.sin(a),1,1.3)
+ }
+ // Greenhouse incubation cylinders and the common experiment bench.
+ const pod=batch((g,b,d,ring,ball)=>{
+  d(pearl,0,.51,0,1.49,1.02);d(blue,0,1,0,1.41,.26);
+  for(const h of [.32,1.16,5.51])ring(mint,0,h,0,1.42,.085);
+  d(blue,0,5.87,0,1.5,.56);d(steel,0,6.3,0,1.25,.31);
+  d(gold,0,5.54,0,1.02,.08);
+  for(const s of [-1,1])b(pearl,s*1.38,3.32,0,.15,4.36,.24);
+  for(let i=0;i<7;i++)ball(i%2?lime:leaf,.68*Math.cos(i),1.66,.68*Math.sin(i),.31,.67,.2,[.57,i,0])
+ });
+ const veggie=batch((g,b,d,ring,ball)=>{
+  ball(col(0xff5b26,.77),0,1.15,0,1.02,1.22,1.02);
+  ball(col(0xffb564,.86),-.4,1.58,.87,.17,.26,.07);
+  for(let j=0;j<6;j++)ball(lime,.41*Math.cos(j),2.58,.41*Math.sin(j),.24,.74,.24,[.74,j,0])
+ });
+ const pane=build(g=>g.add(CYL20,col(0x6efed8,.63),Z3,[1.38,4.3,1.38]));
+ for(const x of [18.3,22,25.7]){
+  const z=x===22?-8.3:-7.23;
+  kid(root,pod,[x,0,z]);kid(root,pane,[x,3.33,z]).alpha=.135;
+  pods.push(kid(root,veggie,[x,1.19,z]));block(x,z,1.5)
+ }
+ for(let j=0;j<6;j++)plant(22+8.92*Math.cos(j*.27-.5),8.92*Math.sin(j*.27-.5));
+ const bench=batch((g,b,d,ring,ball)=>{
+  b(blue,0,.89,0,5.8,1.78,2,0,.38);
+  b(pearl,0,1.82,0,6.12,.25,2.33,0,.12);b(mint,0,1.59,1,5.27,.085,.07);
+  b(steel,-1.46,2.67,0,1.92,1.41,.24,[-.17,0,0],.1);
+  for(let j=0;j<5;j++)b(ice,-2+j*.28,2.51, .16,.18,.22+j*.1,.17);
+  for(let j=0;j<3;j++){
+   d(pearl,.55+j*.77,2.49,0,.17,1.1);
+   ball([rose,mint,violet][j],.55+j*.77,2.28,0,.36,.39,.36)
+  }
+ });
+ for(const s of [-1,1]){
+  kid(root,bench,[22+3.91*s,0,6.8],[0,Math.PI,0]);
+  for(const u of [-2,0,2])block(22+3.91*s+u,6.8,1.19,2)
+ }
+ const bot=batch((g,b,d,ring,ball)=>{
+  for(const s of [-1,1])ball(blue,s*.49,.31,0,.21,.32,.32);
+  ball(pearl,0,.81,0,.64,.62,.51);ball(pearl,0,1.57,0,.81,.67,.68);
+  ball(ink,0,1.59,.39,.72,.46,.34);
+  for(const s of [-1,1]){
+   ball(mint,s*.27,1.62,.718,.095,.17,.06);
+   ball(leaf,s*.68,.92,.07,.19,.39,.19,[0,0,s*.4])
+  }
+  ball(ice,0,.8,.5,.15)
+ });
+ for(let i=0;i<2;i++)helpers.push(kid(root,bot));
+ const hoop=c=>batch((g,b,d,ring,ball)=>{
+  g.add(TORZ,blue,Z3,[2.35,2.35,5.1]);g.add(TORZ,c,[0,0,.02],[2.24,2.24,3]);
+  for(let i=0;i<4;i++)ball(c,2.36*Math.sin(i*half),2.36*Math.cos(i*half),0,.31)
+ });
+ const crystal=batch((g,b)=>{
+  g.add(OCT,col(0x79ffff,.92),Z3,[.58,1,.58]);
+  g.add(TORZ,violet,Z3,[.78,.78,.78],[1.18,.41,0])
+ });
+ const hot=hoop(gold),cool=hoop(ice);
+ for(let i=0;i<8;i++){
+  const a=(i+1)*tau/8;
+  const gate=kid(root,cool,[7.1*Math.sin(a),[4,6,7,8,7,5,4,3][i],22-7.1*Math.cos(a)],[0,half-a,0]);
+  kid(gate,crystal);gates.push(gate)
+ }
+ kid(root,batch((g,b,d,ring)=>{
+  ring(gold,0,.07,14.9,2.22,.12);ring(ice,0,.05,22,7.1,.07);
+  d(ink,0,.06,22,3,.12);ring(violet,0,.17,22,2.83,.12);
+  for(let i=0;i<8;i++){
+   const a=i*tau/8;
+   b(gold,7.1*Math.sin(a),.07,22-7.1*Math.cos(a),1.14,.09,.19,-a)
+  }
+ }),Z3);
+ label('CRYSTAL RUN',0,7.89,33,Math.PI,8,1.76);
+ let opened=0,run=null;
+ function update(dt){
+  const want=Math.abs(P.x-SP[0])<4.7&&Math.abs(P.z-SP[2]-7.43)<5.6;
+  opened=clamp(opened+(want?1:-1)*dt*1.85,0,1);
+  hatch.p[1]=2.9+6.39*sstep(0,1,opened);hatch.r[2]=opened*half;
+  hatch.vis=opened<1;
+  worlds.forEach((n,i)=>{
+   const a=time*(.45-.042*i)+i*2.4,r=1.17+i*.47;
+   n.p=[-22+r*Math.sin(a),3.52+.06*i,r*Math.cos(a)]
+  });
+  helpers.forEach((n,i)=>{
+   const a=time*.55+i*Math.PI;
+   n.p=[22+4.7*Math.sin(a),0,3.13*Math.cos(a)];n.r[1]=Math.atan2(4.7*Math.cos(a),-3.13*Math.sin(a))
+  });
+  pods.forEach((n,i)=>{
+   const end=S.garden[i];n.vis=!!end;
+   n.s.fill(.18+.82*clamp(1-(end-Date.now())/120000,0,1))
+  });
+  gates.forEach((n,i)=>{
+   n.vis=!run||i>=run.n;n.mesh=i===(run?.n||0)?hot:cool;
+   n.kids[0].r[1]=time*1.33+i
+  })
+ }
+ function ground(x,z){
+  const r=Math.hypot(x-SP[0],z-SP[2]+26);
+  return SP[1]+(r<4.47?1:r<4.94?.67:r<5.41?.34:0)
+ }
+ function ceiling(x,z){
+  if(Math.hypot(x,z)<7.5)return 8.05;
+  for(let i=1;i<rooms.length;i++){
+   const [u,v,r,h]=rooms[i];
+   if(Math.hypot(x-u,z-v)<r-.6)return h-1
+  }
+  return 5.53
+ }
+ // Project Bolt out of each wall capsule and round fixture. The camera uses
+ // the same edges so it cannot look back through a neighbouring module.
+ function resolve(pos,r,probe=false){
+  let hit=false;
+  function push(x,z,radius){
+   const dx=pos[0]-x,dz=pos[2]-z,dd=dx*dx+dz*dz;
+   if(dd>=radius*radius)return;
+   hit=true;
+   if(!probe){
+    const f=radius/Math.sqrt(dd||1)-1;
+    pos[0]+=dd?dx*f:radius;pos[2]+=dz*f
+   }
+  }
+  for(const [x,z,u,v] of walls){
+   const dx=u-x,dz=v-z,t=clamp(((pos[0]-x)*dx+(pos[2]-z)*dz)/(dx*dx+dz*dz),0,1);
+   push(x+dx*t,z+dz*t,r+.21)
+  }
+  if(opened<.97&&Math.abs(pos[0])<3.2)push(pos[0],7.43,r+.18);
+  for(const p of props)if(pos[1]<p.h)push(p.x,p.z,r+p.r);
+  return hit
+ }
+ function collideBolt(r){
+  const p=[P.x-SP[0],P.y-SP[1],P.z-SP[2]],hit=resolve(p,r);
+  if(hit)resolve(p,r);
+  P.x=SP[0]+p[0];P.z=SP[2]+p[2];
+  return hit
+ }
+ function cameraClip(){
+  const x=P.x-SP[0],z=P.z-SP[2],h=P.y-SP[1]+2.46;
+  const dx=eye[0]-P.x,dz=eye[2]-P.z,dy=eye[1]-P.y-2.46;
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.38));
+  for(let i=1;i<=steps;i++){
+   const k=i/steps,p=[x+dx*k,h+dy*k,z+dz*k];
+   if(p[1]>ceiling(p[0],p[2])-.47||p[1]<1.1||resolve(p,.36,true))break;
+   eye[0]=SP[0]+p[0];eye[1]=SP[1]+p[1];eye[2]=SP[2]+p[2]
+  }
+ }
+ const names={home:'Return to Earth',console:'Explore the solar system',course:'Start Crystal Run',quit:'Stop Crystal Run'};
+ function action(){
+  if(run)return 'quit';
+  const x=P.x-SP[0],z=P.z-SP[2];
+  if(Math.hypot(x+4.74,z-4.74)<3.97)return 'home';
+  if(Math.hypot(x+22,z)<6.94||Math.hypot(x+27,z+5)<3.24)return 'console';
+  if(Math.hypot(x,z-14.9)<4.1||Math.hypot(x,z-22)<11)return 'course';
+  const i=pods.findIndex(n=>Math.hypot(x-n.p[0],z-n.p[2])<3.48);
+  if(i>=0)return 'pod'+i
+ }
+ function prompt(a){
+  if(names[a])return names[a];
+  const i=Number(a.slice(3)),left=S.garden[i]-Date.now();
+  return !S.garden[i]?'Water pod '+(i+1):left>0?'Growing • '+Math.ceil(left/1000)+'s':'Harvest giant veggie • 50 coins'
+ }
+ function interact(a){
+  if(state!=='play'||SPACE.look||a!==action())return;
+  if(a==='home'){exitSpace();return}
+  if(a==='console'){openConsole();return}
+  if(a==='course'){start();return}
+  if(a==='quit'){stop();return}
+  const i=Number(a.slice(3)),n=pods[i],end=S.garden[i];
+  if(!end){
+   S.garden[i]=Date.now()+120000;SFX.splash();
+   emit(...origin(n.p[0],4,n.p[2]),26,SPLASH,2,.22,1,5);
+   toast('Watered! Come back in two minutes for a giant veggie.',4)
+  }else if(end<=Date.now()){
+   S.garden[i]=0;SFX.coin();addCoins(50);
+   emit(...origin(n.p[0],3,n.p[2]),30,CONF,4,.28,1,6);
+   toast('Giant space tomato! +50 coins',3)
+  }else return;
+  save()
+ }
+ function start(){
+  const best=S.academy.crystal;
+  state='panel';panelKind='crystal';releaseAll();
+  $('panelC').innerHTML=`<div class="ph"><h2>Crystal Run</h2><button class="x" id="pX" aria-label="Close">✕</button></div>
+   <p>Float through all eight gold rings in order. Each ring holds a space crystal.</p>
+   <p>${touchUI()?'Steer with the stick. Use Up and Down.':'Move with W, A, S, D. Hold Space to rise or Shift to descend.'}</p>
+   <p>Gold 20s • Silver 35s • Bronze 60s</p>
+   <div class="btns"><button class="big" id="floatGo">Start</button></div>
+   <p>${best?'Best • '+best.medal+' in '+best.time.toFixed(2)+'s':'Earn 30, 60 or 100 coins!'}</p>`;
+  $('panel').classList.remove('hide');$('pX').onclick=closePanel;
+  $('floatGo').onclick=()=>{
+   closePanel();if(state!=='play')return;
+   run={n:0,t:0};P.x=SP[0];P.z=SP[2]+14.9;P.y=SP[1]+1.4;P.yaw=half-.39;
+   P.spd=P.vy=0;P.onG=false;camYaw=camPitch=0;P.cannon=false;selClose(false);modeUI();
+   $('obj').classList.remove('hide');SFX.tick();float(0)
+  }
+ }
+ function stop(win=false){
+  if(!run)return;
+  const time=Math.round(run.t*100)/100;run=null;
+  $('obj').classList.add('hide');P.spd=P.vy=0;modeUI();
+  if(!win){toast('Crystal Run ended. Try again!',3);return}
+  const medal=time<=20?'Gold':time<=35?'Silver':'Bronze',coins=time<=20?100:time<=35?60:30;
+  if(!S.academy.crystal||time<S.academy.crystal.time)S.academy.crystal={time,medal};
+  addCoins(coins);SFX.win();save();banner(medal+' • Crystal Run',time.toFixed(2)+' seconds • 8 crystals','+'+coins+' coins',4)
+ }
+ function float(dt){
+  run.t+=dt;if(run.t>60)return stop();
+  const n=gates[run.n],a=n.r[1],sx=Math.sin(a),sz=Math.cos(a);
+  const delta=()=>[P.x-SP[0]-n.p[0],P.y+1.62-SP[1]-n.p[1],P.z-SP[2]-n.p[2]];
+  const [x,y,z]=delta(),before=x*sx+z*sz;
+  P.yaw-=inp.x*2.4*dt;
+  P.spd=lerp(P.spd,inp.y*8,1-Math.exp(-5*dt));
+  P.vy=lerp(P.vy,inp.up?5:inp.dn?-5:0,1-Math.exp(-6*dt));
+  P.x+=Math.sin(P.yaw)*P.spd*dt;P.z+=Math.cos(P.yaw)*P.spd*dt;
+  P.y=clamp(P.y+P.vy*dt,SP[1]+.18,SP[1]+9.1);
+  const dist=Math.hypot(P.x-SP[0],P.z-SP[2]-22);
+  if(dist>10.35){
+   P.x=SP[0]+(P.x-SP[0])*10.35/dist;
+   P.z=SP[2]+22+(P.z-SP[2]-22)*10.35/dist
+  }
+  const [u,v,w]=delta(),after=u*sx+w*sz;
+  if(before!==after&&before*after<=0&&Math.hypot(u*sz-w*sx,v)<2.24){
+   emit(...origin(...n.p),20,CONF,4,.27,.6,2);SFX.coin();
+   if(++run.n===8)return stop(true)
+  }
+  const [dx,dy,dz]=deltaForNext();
+  const steer=Math.sin(Math.atan2(dx,dz)-P.yaw);
+  $('objT').textContent='Crystals '+run.n+'/8 • '+(60-run.t).toFixed(1)+'s • '+(steer>.24?'Left':steer<-.24?'Right':'Ahead')+(Math.abs(dy)>1?(dy>0?' ↑':' ↓'):'');
+  function deltaForNext(){
+   const p=gates[run.n].p;return [SP[0]+p[0]-P.x,SP[1]+p[1]-P.y-1.62,SP[2]+p[2]-P.z]
+  }
+ }
+ return {root,update,action,prompt,interact,ground,ceiling,collideBolt,cameraClip,float,stop,get racing(){return !!run}}
+}
+(()=>{
+ const [x0,y,z0]=SP;
  SPACE.moon=[x0+960,y+770,z0-2500];
  const earthPos=SPACE.earthPos=[x0,y-2630,z0-2960];
  if(!R3){
@@ -6682,7 +7112,7 @@ const SSZ=SP[2]-3300,SSY=SP[1]+430,SSX0=SP[0]-2700,AUK=180;
   const p=[SSX0+b.au*AUK,SSY,SSZ];b.pos=p;b.rr=b.r;
   const n=spaceNode(b.id==='sun'?hiSphere(0xffe28a,40):texSphere(b.id,b.r),p);
   if(b.id==='sun')n.s=[b.r,b.r,b.r];
-  n.spin=.05;n.lesson=b;n.vis=false;
+  n.spin=.23;n.lesson=b;n.vis=false;
   if(b.id==='saturn'){
    const ring=spaceNode(build(g=>{g.add(TOR,col(0xd9c38e),Z3,[1,1,.04]);g.add(TOR,col(0xbfa676),Z3,[.8,.8,.03])}),p,[b.r*2.1,b.r*2.1,b.r*2.1],[Math.PI/2-.35,0,.2]);
    ring.lesson=b;ring.vis=false
@@ -6885,7 +7315,10 @@ function stepSpace(dt){
  }
  if(!SPACE.on)port.boats.forEach((b,i)=>{b.p[1]=.14*Math.sin(time*1.9+i*3);b.r[2]=.052*Math.sin(time*1.5+i)});
  if(!SPACE.on)return;
- for(const n of SPACE.room)n.vis=!SPACE.exterior&&!SPACE.look;
+ if(interior){
+  interior.root.vis=!SPACE.exterior&&!SPACE.look;
+  if(interior.root.vis)interior.update(dt)
+ }
  for(const n of spaceNodes){
   if(n.lesson)n.vis=SPACE.look===n.lesson;
   if(n.spin)n.r[1]+=n.spin*dt
@@ -6906,13 +7339,15 @@ function stepDock(dt){
  fade(1-sstep(0,.42,t)+sstep(3.55,4,t),'#000');
  if(t>=4)enterRoom()
 }
-function enterRoom(){SPACE.exterior=false;SPACE.fov=0;countdown(null);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+10;P.yaw=Math.PI;P.vy=0;P.spd=0;
+function enterRoom(){
+ if(!interior)interior=stationInterior();
+ SPACE.exterior=false;SPACE.fov=0;countdown(null);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+1;P.yaw=Math.PI;P.vy=0;P.spd=0;
  player.vis=true;rocket.p=[PAD[0],PAD[1]+1.1,PAD[2]];LAUNCH.fx=0;cam.x=P.x;cam.z=P.z+9;cam.y=P.y+4;camYaw=0;camPitch=0;modeUI();fade(1,'#000','');
  let k=1;const iv=setInterval(()=>{k-=.08;fade(Math.max(0,k),'#000');if(k<=0)clearInterval(iv)},40);
- banner('Space Station!','Walk to the glowing console to look at the planets.','',5);SFX.win();if(!S.spaceVisits)S.spaceVisits=0;S.spaceVisits++;if(S.spaceVisits===1){addXP(80);addCoins(100)}save()}
+ banner('Space Station!','Follow the lights. The airlock terminal takes you home.','',5);SFX.win();if(!S.spaceVisits)S.spaceVisits=0;S.spaceVisits++;if(S.spaceVisits===1){addXP(80);addCoins(100)}save()}
 function exitSpace(){
  if(!SPACE.on||state!=='play')return;
- state='cutscene';CUT='landing';cine(true);hideFlightBeacon();homeShown=null;LAUNCH.t=0;
+ state='cutscene';CUT='landing';cine(true);hideFlightBeacon();LAUNCH.t=0;
  SPACE.on=false;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;player.vis=false;
  Object.assign(P,{x:PAD[0],z:PAD[2],y:PAD[1]+1.1,yaw:Math.PI/2,spd:0,vy:0,onG:true,wet:false,mode:0,prev:0,tr:0});
  fade(1,'#000','');SFX.rumble();stepLanding(0)
@@ -6934,16 +7369,16 @@ function stepLanding(dt){
  SPACE.fov=0;state='play';CUT='';cine(false);modeUI();save()
 }
 function openConsole(){if(state!=='play')return;state='panel';panelKind='console';releaseAll();showGo();
- $('panelC').innerHTML=`<div class="ph"><h2>Space console</h2><button class="x" id="pX" aria-label="Close">✕</button></div>
+ $('panelC').innerHTML=`<div class="ph"><h2>Planetarium</h2><button class="x" id="pX" aria-label="Close">✕</button></div>
  <p class="tiny" style="margin:0 0 10px">Choose Look to see one world at a time. One AU is about 150 million km, the distance from Earth to the Sun.</p>
  <div class="clist">${BODIES.map(b=>`<div class="ci"><b>${b.name}</b><small>${b.au==null?b.km:b.au===0?'The center of the solar system':b.au+' AU • '+b.km+' from the Sun'}</small><p>${b.fact}</p><button data-look="${b.id}">Look</button></div>`).join('')}</div>
- <div class="btns" style="margin-top:12px"><button class="big alt" data-station>View station</button><button class="big" data-home="1">Fly back to Earth</button></div>`;
+ <div class="btns" style="margin-top:12px"><button class="big alt" data-station>View station</button></div>`;
  $('panel').classList.remove('hide');$('pX').addEventListener('click',closePanel);
  $('panelC').querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{const bd=BODIES.find(x=>x.id===b.dataset.look);closePanel();lookAt3(bd)}));
  $('panelC').querySelector('[data-station]').onclick=inspectStation;
- $('panelC').querySelector('[data-home]').addEventListener('click',()=>{closePanel();exitSpace()})}
-function lookAt3(b){SPACE.look=b;const e=[SP[0],SP[1]+5,SP[2]-SPD+3],d=Math.hypot(b.pos[0]-e[0],b.pos[1]-e[1],b.pos[2]-e[2]);SPACE.fov=clamp(2*Math.atan(b.rr*3.2/d),.02,1);
- if(b.id==='earth')SPACE.fov=1.62;
+}
+function lookAt3(b){SPACE.look=b;const e=[SP[0],SP[1]+5,SP[2]-17],d=Math.hypot(b.pos[0]-e[0],b.pos[1]-e[1],b.pos[2]-e[2]);SPACE.fov=clamp(2*Math.atan(b.rr*(b.id==='saturn'?1.87:1.33)/d),.004,1);
+ if(b.id==='earth')SPACE.fov=1.68;
  camOv=[e[0],e[1],e[2],b.pos[0],b.pos[1],b.pos[2]];$('obj').classList.remove('hide');$('objT').textContent=`${b.name}: ${b.au==null?b.km:b.au===0?'the star at the center':b.au+' AU from the Sun'}. Move or tap to look away.`;lookT=.6}
 let lookT=0;
 function stopLook(){if(!SPACE.look)return;if(SPACE.exterior)player.vis=true;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
@@ -6960,18 +7395,18 @@ function updRgo(){
  let a=null;
  if(state==='play'&&(!act||act.m.id==='m8')){
   if(SPACE.on){
-   if(!SPACE.look&&dist2(P.x,P.z,CONS[0],CONS[2]+1.5)<6)a='console'
+   if(!SPACE.look)a=interior.action()||null
   }else if(dist2(P.x,P.z,PAD[0],PAD[2])<17&&P.mode<=1&&level()>=2)a='launch';
   else{
    a=hangarAction();
    if(!a)for(const c of CREW)if(dist2(P.x,P.z,c.x,c.z)<5.5&&Math.abs(P.y-c.root.p[1])<4){a='talk:'+c.id;break}
   }
  }
- if(a!==RG){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':a==='console'?'Use the space console':a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
-function rgoAct(){if(RG==='launch')launchStart();else if(RG==='console')openConsole();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
+ if(a!==RG||a?.startsWith('pod')){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':SPACE.on?interior.prompt(a):a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
+function rgoAct(){if(SPACE.on&&RG)return interior.interact(RG);if(RG==='launch')launchStart();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
 $('rgo').addEventListener('click',rgoAct);
 function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='dock')stepDock(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
-function stepV5(dt){stepHome();stepFriends(dt);stepHelpers(dt);stepGPS(dt);stepBaseFriends(dt);stepCrew(dt);stepAnimals(dt);stepMissionaries(dt);stepSea(dt);stepSharks(dt);stepBeams(dt);updRgo();if(SPACE.look){lookT-=dt;if(lookT<0&&(Math.abs(inp.x)>.2||Math.abs(inp.y)>.2||inp.up))stopLook()}}
+function stepV5(dt){stepFriends(dt);stepHelpers(dt);stepGPS(dt);stepBaseFriends(dt);stepCrew(dt);stepAnimals(dt);stepMissionaries(dt);stepSea(dt);stepSharks(dt);stepBeams(dt);updRgo();if(SPACE.look){lookT-=dt;if(lookT<0&&(Math.abs(inp.x)>.2||Math.abs(inp.y)>.2||inp.up))stopLook()}}
 function postEnv(){if(SPACE.on){ENV.L=SPACE.L;ENV.SH=SPACE.L;ENV.sunD=SPACE.L;ENV.sunC=[1.05,1,.94];ENV.ambS=[.34,.37,.46];ENV.ambG=[.24,.24,.28];ENV.top=[0,0,0];ENV.hor=[0,0,.008];ENV.fog=[0,0,0];ENV.night=0;ENV.set=0;ENV.day=1;return}
  const k=Math.max(LAUNCH.fx,OM.fx);if(k>0){const sp=LAUNCH.fx>=OM.fx;ENV.top=mixv(ENV.top,sp?[0,0,0]:[.10,.02,.16],k);ENV.hor=mixv(ENV.hor,sp?[0,0,.02]:[.38,.14,.32],k);ENV.fog=ENV.hor;if(sp)ENV.night=Math.max(ENV.night,k*.9)}}
 cv.addEventListener('pointerdown',()=>{if(SPACE.look&&lookT<0)stopLook()});
@@ -10114,7 +10549,7 @@ function openTeleport(){if(state!=='play')return;state='panel';panelKind='tp';re
  <div class="tplist">${PLACES().map(p=>{const lock=p.need&&L<p.need,sp=p.space&&!(S.spaceVisits>0);return`<button class="tp" data-tp="${p.id}" ${lock||sp?'disabled':''}><b>${p.name}</b><small>${lock?'Unlocks at Level '+p.need:p.desc}</small></button>`}).join('')}</div>`;
  $('panel').classList.remove('hide');$('pX').addEventListener('click',closePanel);
  $('panelC').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{closePanel();teleportTo(b.dataset.tp)})}
-function teleportTo(id){const p=PLACES().find(q=>q.id===id);if(!p||state!=='play')return;if(act)endMission(false,true);clearGPS();
+function teleportTo(id){if(interior?.racing)interior.stop();const p=PLACES().find(q=>q.id===id);if(!p||state!=='play')return;if(act)endMission(false,true);clearGPS();
  if(p.space){if(!SPACE.on)enterSpace();return}
  fade(1,'#fff','');SFX.tf();
  setTimeout(()=>{if(SPACE.on){SPACE.on=false;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
@@ -10125,8 +10560,6 @@ function teleportTo(id){const p=PLACES().find(q=>q.id===id);if(!p||state!=='play
   for(const f of FRS){const o=slotSpot(f);f.x=o[0];f.z=o[2];f.y=o[1];f.yaw=P.yaw;f.spd=0;f.go=false}
   player.vis=true;modeUI();save();let k=1;const iv=setInterval(()=>{k-=.1;fade(Math.max(0,k),'#fff','');if(k<=0)clearInterval(iv)},40);toast(`Welcome to ${p.name}!`,2.5)},250)}
 $('tpBtn').addEventListener('click',()=>openTeleport());$('tp2').addEventListener('click',()=>{$('menu').classList.add('hide');state='play';openTeleport()});
-$('homeBtn').addEventListener('click',()=>{if(SPACE.on&&state==='play'){stopLook();exitSpace()}});
-let homeShown=false;function stepHome(){const sh=SPACE.on&&state==='play';if(sh!==homeShown){homeShown=sh;$('homeBtn').classList.toggle('hide',!sh)}}
 
 // ---------------- glue ----------------
 function fireTurrets(){if((P.turCD||0)>0)return;P.turCD=1.3;const f=fwd(0);for(const lz of [9,4.5,-9]){const o=l2w(0,lz>0?4.6:4.2,lz+2.6);const t=nearestTarget(o[0],o[1],o[2],f,230,.9);let v=[f[0]*85,9,f[2]*85];
