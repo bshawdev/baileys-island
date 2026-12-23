@@ -931,6 +931,39 @@ function H(x,z){const LL=landOf(x,z);for(const pa of LL?LL.pa:PATCHES){const gx=
   return fx+fz<=1?a+(b-a)*fx+(c-a)*fz:d+(c-d)*(1-fx)+(b-d)*(1-fz)}
  return SEA}
 const inTown=(x,z)=>Math.abs(x)<112&&Math.abs(z)<112;
+/*<LANDS-B36>*/
+// ===== Y Mountain (docs/art/nature/mountain.jpg): where the slanted purple rock stands and where the green ledges run =====
+// One list for everything: the ground colour, the rock pieces, the grass and everybody's feet read it.
+const MTN=(()=>{
+ const R=118,G=12,grid=new Map(),list=[];let made=false;
+ // the columns of each kind of group: across the slope, width, how far they reach up the slope
+ const GR=[[[-4.7,4.4,6.4],[-.6,4.6,8.4],[3.1,3.2,5.2],[5.9,2.7,6.8]],[[-5.5,2.8,4.4],[-2,4.8,7.6],[2.6,5,8.6],[6.1,2.6,5]],[[-4.2,5.2,7.6],[.4,4,5],[4.4,4.7,7]],[[-5.6,2.6,6],[-2.6,3.9,4.6],[1.4,4.9,7.9],[5.3,3.6,5.8]]],zAt=(v,i)=>1.1*(hsh(i*2.3+v*7.1,3.7+v)-.5)-.7;
+ const near=(x,z)=>Math.abs(x-MOUNT[0])<R&&Math.abs(z-MOUNT[1])<R,key=(x,z)=>(Math.floor(x/G)+400)*1000+Math.floor(z/G)+400;
+ const slope=(x,z,q)=>{const a=(H(x+q,z)-H(x-q,z))/(2*q),b=(H(x,z+q)-H(x,z-q))/(2*q);return[a,b,Math.hypot(a,b)]};
+ // free of rock: the peak, the two hidden cores, the big Y and the steep cut above the stadium
+ const free=(x,z,h)=>{const dx=x-MOUNT[0],dz=z-MOUNT[1];if(Math.hypot(dx,dz)<17||dist2(x,z,-165,-235)<12)return false;
+  if(Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66)<7)return false;
+  return!(h>70&&h<146&&dz>0&&Math.abs(dx*.989-dz*.15)<22)};
+ function make(){made=true;const rows=[26,35.5,44,52.3,60.5,69,78,88,99,109];
+  rows.forEach((r0,k)=>{const n=Math.round(Math.PI*2*r0/12.4);for(let i=0;i<n;i++){
+    const a=(i+k*.41+.34*(hsh(i+.5,k*3.1)-.5))/n*Math.PI*2,r=r0+4.8*Math.sin(a*3+k*1.9)+2.6*Math.sin(a*7-k*1.3),x=MOUNT[0]+r*Math.cos(a),z=MOUNT[1]+r*Math.sin(a),h=H(x,z);
+    if(h<13||h>142||!free(x,z,h))continue;
+    // rock comes in clusters with green gullies between them, fewer of them at the foot and round the peak
+    // and more of them on the steep side above the stadium
+    const cut=Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66)<26&&h<78;
+    if(.62*Math.sin(a*2+k*.55+.7)+.5*Math.sin(a*5-k*.8)+.6*(hsh(i*1.3+k,k*7.7)-.5)<(cut?-1.2:k<1?.05:k>7?.42:k>6?.05:-.2))continue;
+    const g=slope(x,z,5);if(g[2]<.5)continue;const s=(cut?1.02:.82)+.46*hsh(k*3.3+i,i*.7),al=Math.atan(g[2]),c=Math.cos(al);
+    const q={x,z,y:h,dx:-g[0]/g[2],dz:-g[1]/g[2],al,s,v:(hsh(i,k+.3)*4)|0,hw:6.7*s,hl:(5+2.6*c)*s*(.35+.65*c)+1,th:Math.min(6,2.2*s/c),c,sd:hsh(i*2.1,k*5.3)};q.yaw=Math.atan2(q.dx,q.dz);list.push(q);
+    const e=q.hw*1.7;for(let X=Math.floor((x-e)/G);X<=Math.floor((x+e)/G);X++)for(let Z=Math.floor((z-e)/G);Z<=Math.floor((z+e)/G);Z++){const K=(X+400)*1000+Z+400,l=grid.get(K);l?l.push(q):grid.set(K,[q])}}})}
+ const at=(x,z)=>{if(!made)make();return grid.get(key(x,z))||NOROCK},uv=(q,x,z)=>{const X=x-q.x,Z=z-q.z;return[(X*q.dz-Z*q.dx)/q.hw,(X*q.dx+Z*q.dz)/q.hl]};
+ return{near,slope,free,rocks:()=>{if(!made)make();return list},
+  // 1 on a rock, fading to 0 on the green around it
+  rock:(x,z)=>{let m=0;for(const q of at(x,z)){const[u,v]=uv(q,x,z);m=Math.max(m,1-sstep(.92,1.5,Math.hypot(u,v)))}return m},
+  // how far the rock stands out above the hill: feet, wheels and paws walk over it
+  lift:(x,z)=>{let m=0;for(const q of at(x,z)){const X=x-q.x,Z=z-q.z,u=(X*q.dz-Z*q.dx)/q.s,y=-(X*q.dx+Z*q.dz)/(q.c*q.s);if(Math.abs(u)>8.6||y>9.4||y<-10)continue;
+   GR[q.v].forEach(([cx,w,h],i)=>{const a=Math.abs(u-cx)-w*.5;if(a<.5&&y<h+.4)m=Math.max(m,q.th*(1+.4*zAt(q.v,i))*(1-sstep(-.5,.5,a))*(1-sstep(h-.9,h+.4,y))*sstep(-9.6,-4.4,y))})}return m},GR,zAt}
+})(),NOROCK=[];
+/*</LANDS-B36>*/
 // A perched basin. Only the visual water and its shoreline use this level.
 const bearPool=SBART&&R3?1.28:0;
 function pondDistance(x,z){
@@ -947,6 +980,11 @@ function terrainColor(h,x,z,sl){
   return mix(sand,basalt,sstep(.3,3.6,h))
  }
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
+ if(BIGW&&h>9&&dist2(x,z,...MOUNT)<116&&Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66)>3){
+  // moss and grass on the ledges and in the gullies, bare rock round every group of columns
+  const n=.5+.3*Math.sin(x*.093+z*.061)+.2*Math.sin(z*.171-x*.117),k=sstep(.34,.62,MTN.rock(x,z)+.24*(n-.5))*sstep(9.5,13.5,h)*(1-sstep(106,113,dist2(x,z,...MOUNT))),v=.86+.26*n;
+  const green=mix(mix(grass,dark,sstep(14,34,h)),[.27,.50,.13],.35*n).map(q=>q*v),light=clamp((h-26)/125,0,1);
+  return mix(green,mix([.38,.26,.53],[.61,.43,.73],light),k)}
  if(SBART&&h>27&&dist2(x,z,...MOUNT)<116){
   // The same mineral palette continues across the terrace walls.
   const light=clamp((h-26)/125,0,1);
@@ -960,14 +998,14 @@ function terrainColor(h,x,z,sl){
  }
  // Inland banks are turf down to the waterline, with a darker wet margin.
  if(SBART&&h<3&&pondDistance(x,z)<4)return mix([.16,.35,.145],grass,sstep(-.7,2.8,h));
- let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
+ let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3&&!(BIGW&&dist2(x,z,...MOUNT)<160)?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
  const v=.95+.05*Math.sin(x*.07+z*.05)*Math.cos(z*.06-x*.03);return[c[0]*v,c[1]*v,c[2]*v]}
 // a low hollow with no sea within 45 units: grass, not beach
 const inland=(x,z)=>{if(pondDistance(x,z)<6)return false;for(let k=0;k<8;k++)for(const r of [15,30,45])if(H(x+r*Math.cos(k*Math.PI/4),z+r*Math.sin(k*Math.PI/4))<.7)return false;return true};
 function terrainVerts(pa){const nv=pa.nv,VL=pa.land&&pa.land.vis?pa.land:null,G=VL?pa.g.map((h,i)=>h>VL.g+1.5?Math.min(h,VL.g+VL.vis(pa.x0+(i%nv)*pa.cell-VL.x,pa.z0+(i/nv|0)*pa.cell-VL.z)):h):pa.g,d=new Float32Array(nv*nv*FL);
  for(let iz=0;iz<nv;iz++)for(let ix=0;ix<nv;ix++){const i=iz*nv+ix,x=pa.x0+ix*pa.cell,z=pa.z0+iz*pa.cell,h=G[i];
   const hl=G[iz*nv+Math.max(0,ix-1)],hr=G[iz*nv+Math.min(pa.seg,ix+1)],hd=G[Math.max(0,iz-1)*nv+ix],hu=G[Math.min(pa.seg,iz+1)*nv+ix];
-  const n=nrm([hl-hr,2*pa.cell,hd-hu]);const dug=pa.g0?pa.g0[i]-h:0;let c=terrainColor(BIGW&&pa===PATCHES[0]&&h>.8&&h<3.4&&inland(x,z)?3.5:h,x,z,Math.hypot(hl-hr,hd-hu)/(2*pa.cell));let t=pa.land?landTile(pa.land,h,x,z):(inTown(x,z)||hqQ(x,z)<149&&h>3.5)?T.concrete:(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122||h>3&&h<122&&(h>72||Math.hypot(hl-hr,hd-hu)/(2*pa.cell)>.9))?T.gravel:h>=122?T.plain:T.grass;
+  const n=nrm([hl-hr,2*pa.cell,hd-hu]);const dug=pa.g0?pa.g0[i]-h:0;let c=terrainColor(BIGW&&pa===PATCHES[0]&&h>.8&&h<3.4&&inland(x,z)?3.5:h,x,z,Math.hypot(hl-hr,hd-hu)/(2*pa.cell));let t=pa.land?landTile(pa.land,h,x,z):(inTown(x,z)||hqQ(x,z)<149&&h>3.5)?T.concrete:(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122||h>3&&h<122&&!(BIGW&&dist2(x,z,...MOUNT)<160)&&(h>72||Math.hypot(hl-hr,hd-hu)/(2*pa.cell)>.9))?T.gravel:h>=122?T.plain:T.grass;
   if(dug>.6){const k=Math.min(1,dug/2.5);c=mixv(c,mixv([.55,.38,.24],[.36,.24,.15],Math.min(1,dug/6)),k);if(k>.5)t=T.dirt}
   d.set([x,h,z,n[0],n[1],n[2],c[0],c[1],c[2],t*2,x/7,z/7],i*FL)}
  return d}
@@ -1234,7 +1272,7 @@ function plant(id,x,y,z,s,angle){
  if(!groves.has(key))groves.set(key,{id,items:[]});
  groves.get(key).items.push({piece:W.pieces[W.pieces.length-1],x,y,z,s,angle});
 }
-function tree(x,z,s,kind){grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/kenneytrees|nort/.test(location.hash)){
+function tree(x,z,s,kind){if(BIGW&&MTN.near(x,z)&&H(x,z)>9&&MTN.rock(x,z)>.25){treeGeo0(NULLGB,x,0,z,s,kind);return}grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/kenneytrees|nort/.test(location.hash)){
  treeGeo0(NULLGB,x,y,z,s,kind);
  plant(kind===0?0:kind===4?4:1,x,y,z,s,hsh(x,z)*6.28)
  }else treeGeo(W,x,y,z,s,kind);const t={x,z,r:.7*s,top:y+7*s};trees.push(t);W.cur.tr.push(t);ungrp()}
@@ -1333,7 +1371,7 @@ if(SBART)for(let i=0;i<46;i++){
  W.add(crag,col(i%3?0x674787:0x493262),[x,y-.12*s,z],scale,rot);
 }
 // Low shrubs on the broadest shelf tops. Keep the world seed intact.
-if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
+if(SBART&&!BIGW)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
  const a=(i*2*Math.PI-row*2.4)/5,dx=Math.cos(a),dz=Math.sin(a);
  const level=shelfLevel(a,row);
  let lo=25,hi=102;
@@ -1349,7 +1387,7 @@ if(SBART)for(let row=0;row<4;row++)for(let i=0;i<5;i++){
  }
 }
 for(let i=0;i<60;i++){const a=R()*Math.PI*2,d=10+R()*70,x=MOUNT[0]+Math.cos(a)*d,z=MOUNT[1]+Math.sin(a)*d,y=H(x,z);if(y<1)continue;
- const s=.8+R()*1.9,c=col(R()<.5?0x60417f:0x805c9a),yaw=R()*3;
+ const s=.8+R()*1.9,c=col(R()<.5?0x60417f:0x805c9a),yaw=R()*3;if(BIGW)continue; // Y Mountain is built by the kit (LANDS-B37)
  W.add(crag,c,[x,y+.2*s,z],[1.8*s,1.48*s,s*1.6],[.15,yaw,.12]);
  if(i%3){
   W.add(SPHL,col(0x408745),[x,y+1.36*s,z],[s,.43*s,.94*s]);
@@ -2714,6 +2752,9 @@ const KIT=(()=>{
    }else if(st<8.5){
     vec3 q=vKW*1.15;float d0=k3(q),d1=k3(q+vec3(.22,.42,.12)),n=clamp(.5+(d0-d1)*1.7,0.,1.);float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);
     kb*=mix(.50,1.22,n)*(.72+.38*max(0.,wN.y));kRo=.7;kEmi=kb*(.12+.34*uKN)+uKN*vec3(.02,.13,.12)*rim*.6+vC*max(0.,vG-.1)*1.5;
+   }else if(st<9.5){ // chipped purple rock: soft mottling, long dark cracks, paler and pinker patches
+    float n=k3(vKW*.36),n2=k3(vKW*1.55+5.),fw=length(fwidth(vKW));vec2 q=vec2((abs(wN.x)>abs(wN.z)?vKW.z:vKW.x)*.27,vKW.y*.12);float crack=(1.-smoothstep(.006,.022+fw*.06,cnet(q,0.)))*smoothstep(.46,.60,k3(vKW*.55+21.))*(1.-smoothstep(.25,.9,fw));
+    kb*=(.76+.34*n+.16*n2)*form*(1.-.52*crack);kb*=mix(vec3(.94,.98,1.06),vec3(1.14,.92,1.02),smoothstep(.3,.72,n));kRo=.8;kEmi=kb*(.14+.30*uKN);
    }else if(st<10.5){
     vec2 g=vU*vec2(6.,9.);float a=step(.45,kh(floor(vec2(g.x+floor(uK*.6),g.y))));float sc=.8+.2*sin(vU.y*70.-uK*6.);kEmi=mix(vC*.35,mix(vC,vec3(1.),.45),a*step(.15,fract(g.y))*step(.08,fract(g.x)))*sc*1.5;kb*=.08;kRo=.15;
    }else if(st<11.5){
@@ -2756,7 +2797,7 @@ const KIT=(()=>{
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
     .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.9)outgoingLight/=1.+1.6*max(0.,pk-.86);}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit72'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit73'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
@@ -5047,6 +5088,63 @@ if(BIGW){
  for(let j=0;j<6;j++)KIT.put('hq_bay',HX-25.4,6.0,HZ-17.5+j*7,-H2,{keep:1});for(const s of [-1,1]){for(let j=0;j<7;j++)KIT.put('hq_bay',HX-21+j*7,6.0,HZ+s*22.4,s>0?0:Math.PI,{keep:1});KIT.put('hq_bay',HX+25.4,6.0,HZ+s*16,H2,{keep:1})}
 }
 /*</LANDS-B34>*/
+/*<LANDS-B37>*/
+// ===== Y Mountain (docs/art/nature/mountain.jpg and style21-target.jpg): slanted purple columns, turf that hangs over them, round bushes and the big metal Y =====
+if(BIGW){
+ const C=col,{CY,ND,GL}=OLD.P,T2=Math.PI*2,H2=Math.PI/2,LF=ST(8),sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  PUR=[C(0x9e66cc,.34),C(0x8a56ba,.33),C(0xb07cdc,.35)],TURF=C(0x57a22e,.42),TURF2=C(0x458c28,.4),TURF3=C(0x74bb3a,.44);
+ // One column: a flat front between two wide chamfers, cut off at a slant (lower in front), with a pale chipped line along
+ // every corner. With turf on top the green lip hangs over the edge in uneven tongues.
+ const shard=(g,c,x,y0,y1,z,w,d,sd,o=KBO)=>{const a=g.a,A=(o.t==null?9:o.t)*2+Math.min(c[3]||0,1),q=i=>hsh(sd*1.7+.3,i*3.1)-.5,far=o.far,e=far?0:Math.min(.17,w*.05),sl=o.sl==null?.34:o.sl,tx=.22*q(9);
+  const P=[[-.5,-.5],[-.5,.1+.16*q(1)],[-.26+.12*q(2),.5],[.24+.14*q(3),.5+.05*q(5)],[.5,.06+.18*q(4)],[.5,-.5]].map(([u,v])=>[u*w,v*d]),n=P.length,top=p=>y1-sl*(p[1]+d*.5)*.8-tx*p[0];
+  const N=[];for(let i=0;i+1<n;i++){const dx=P[i+1][0]-P[i][0],dz=P[i+1][1]-P[i][1],l=Math.hypot(dx,dz);N.push([-dz/l,dx/l,l,dx/l,dz/l])}
+  const cap=o.cap,V=(p,y,nx,ny,nz,k,cc,s)=>{const q=cc||c;a.push(x+p[0],y,z+p[1],nx,ny,nz,q[0]*k,q[1]*k,q[2]*k,s==null?A:s,0,0)};
+  const km=o.foot==null?-4.2:o.foot,back=o.back==null?4.6:o.back,quad=(p,q,yb,yp,yq,np,nq,kb,kt,cc,s)=>{const mid=(yp+yq)/2>km+1&&km>yb,ym=mid?km:yb,pb=[p[0],p[1]-back],qb=[q[0],q[1]-back],k2=mid?lerp(kb,kt,.62):kb;if(mid){V(pb,yb,...np,kb,cc,s);V(qb,yb,...nq,kb,cc,s);V(q,ym,...nq,k2,cc,s);V(pb,yb,...np,kb,cc,s);V(q,ym,...nq,k2,cc,s);V(p,ym,...np,k2,cc,s)}V(p,ym,...np,k2,cc,s);V(q,ym,...nq,k2,cc,s);V(q,yq,...nq,kt,cc,s);V(p,ym,...np,k2,cc,s);V(q,yq,...nq,kt,cc,s);V(p,yp,...np,kt,cc,s)};
+  const S=[];for(let i=0;i<n-1;i++){const m=N[i],E0=i?e:0,E1=i<n-2?e:0,p=[P[i][0]+m[3]*E0,P[i][1]+m[4]*E0],r=[P[i+1][0]-m[3]*E1,P[i+1][1]-m[4]*E1];S.push([p,r]);const nn=[m[0],0,m[1]];quad(p,r,y0,top(p),top(r),nn,nn,.62,1.03)}
+  if(!far)for(let i=1;i<n-1;i++){const p=S[i-1][1],r=S[i][0],m=N[i-1],k=N[i],l=Math.hypot(m[0]+k[0],m[1]+k[1])||1,nn=[(m[0]+k[0])/l,0,(m[1]+k[1])/l];quad(p,r,y0,top(p),top(r),nn,nn,.95,1.5)}
+  // the slanted top: rock, or turf with a lip
+  const cc=cap||c,s=cap?16+Math.min(cap[3],1):A,up=nrm([tx,1,sl*.8]),h=cap?.34:.1,M=[0,(P[1][1]+P[2][1])*.1-.04*d],W=p=>[M[0]+(p[0]-M[0])*(cap?1.03:.94),M[1]+(p[1]-M[1])*(cap?1.03:.94)];
+  for(let i=0;i<n;i++){const p=P[i],r=P[(i+1)%n],u=W(p),v=W(r);V(M,top(M)+h+(cap?.12:0),...up,1.12,cc,s);V(u,top(p)+h,...up,1.02,cc,s);V(v,top(r)+h,...up,1.02,cc,s);
+   if(i<n-1&&(!far||cap)){const m=N[i],b=cap?.42:0,O=t=>[t[0]+m[0]*.1,t[1]+m[1]*.1],pp=cap?O(p):p,rr=cap?O(r):r;V(pp,top(p)-b,m[0]*.8,.5,m[1]*.8,cap?.72:1.3,cc,s);V(rr,top(r)-b,m[0]*.8,.5,m[1]*.8,cap?.72:1.3,cc,s);V(v,top(r)+h,m[0]*.6,.8,m[1]*.6,1.05,cc,s);V(pp,top(p)-b,m[0]*.8,.5,m[1]*.8,cap?.72:1.3,cc,s);V(v,top(r)+h,m[0]*.6,.8,m[1]*.6,1.05,cc,s);V(u,top(p)+h,m[0]*.6,.8,m[1]*.6,1.05,cc,s);
+    // tongues of turf over the edge
+    if(cap&&!far&&i>0&&i<4){const k=Math.max(2,Math.round(m[2]/.52));for(let j=0;j<k;j++){const t0=j/k,t1=(j+1)/k,l=.3+.85*hsh(sd+j*.7,i*2.3+j)*hsh(j*1.9,sd),L=t=>[lerp(P[i][0],r[0],t)+m[0]*.15,lerp(P[i][1],r[1],t)+m[1]*.15],a0=L(t0),a1=L(t1),am=L((t0+t1)/2+.1*(hsh(j,sd)-.5)),y=t=>lerp(top(p),top(r),t)-.36,nn=[m[0]*.94,.34,m[1]*.94];V(a0,y(t0),...nn,.8,cc,s);V(am,y((t0+t1)/2)-l,...nn,.62,cc,s);V(a1,y(t1),...nn,.8,cc,s)}}}}
+ };
+ OLD.P.shard=shard;
+ // groups of columns that lean back into the slope: x across, y up the slope, z out of the hill
+ const {GR,zAt}=MTN;
+ GR.forEach((W,v)=>{const Q=(i,k)=>hsh(i*2.3+v*7.1,k*3.7+v),all=(g,far)=>W.forEach(([x,w,h],i)=>{const z=zAt(v,i),c=PUR[(i+v)%3],cap=Q(i,2)<.72?[TURF,TURF2,TURF3][(i*2+v)%3]:0;
+    if(!far&&Q(i,3)<.5){const cut=-1.5+3.4*Q(i,4);shard(g,PUR[(i+v+1)%3],x+.3*(Q(i,5)-.5),-12,cut,z+1.05,w*.94,5.4,i+v*9+30,{cap:Q(i,6)<.55?TURF2:0})}
+    shard(g,c,x,-12,h,z,w*1.05,5.8,i+v*9,{cap,far})});
+  KIT.def('mrk'+v,{h:9,r:9,near:135,far:2600,hi:g=>{all(g);
+    // blocks that broke off and lie at the foot
+    for(let i=0;i<4;i++){const s=.7+1.1*Q(i,8);shard(g,PUR[i%3],-5.6+i*3.7+1.4*Q(i,9),-9.4,-6.4+s*1.1,.9+.6*Q(i,7),s*1.9,s*1.8+1.6,i+v*5+60,{cap:i%2?TURF:0,sl:.5,foot:-20})}},lo:g=>all(g,1)})});
+ for(const q of MTN.rocks())KIT.put('mrk'+q.v,q.x-q.dx*.2,H(q.x,q.z)-.35,q.z-q.dz*.2,q.yaw,{pitch:-(H2-q.al)*.9,s:q.s,keep:1,nobox:1});
+ // round bushes and blossoms on the ledge above each group, and more of them on the open green
+ const slot=[],room=(x,z,r)=>slot.every(p=>dist2(p[0],p[1],x,z)>p[2]+r)&&trees.every(t=>dist2(t.x,t.z,x,z)>r+.8);
+ const green=(n,x,z,s,r)=>{const X=x-MOUNT[0],Z=z-MOUNT[1],h=H(x,z),d=Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66);if(Math.hypot(X,Z)<9||d<4||dist2(x,z,-165,-235)<7||Z>0&&h>76&&h<128&&Math.abs(X*.989-Z*.15)<19||MTN.rock(x,z)>.55||!room(x,z,r))return;slot.push([x,z,r]);KIT.put(n,x,H(x,z)-.12*s,z,hsh(x,z)*T2,{s,keep:1})};
+ MTN.rocks().forEach((q,i)=>{const up=q.hl+1.6,A=(u,v)=>[q.x+u*q.dz-v*q.dx,q.z-u*q.dx-v*q.dz],h=k=>hsh(i*1.9+k,k*4.3+i);
+  if(h(1)<.8)green(h(2)<.5?'p_bush':'p_bush2',...A((h(3)-.5)*9,up+h(4)),1.25+.9*h(5),1.9);if(h(6)<.42)green('p_bush',...A((h(7)-.5)*11,up+1.5*h(8)),.9+.6*h(9),1.4);
+  if(h(10)<.5)green(h(11)<.5?'p_flw':'p_flp',...A((h(12)-.5)*10,up+.6),1.1+.5*h(13),.9);if(h(14)<.3)green('hq_rock',...A((h(15)-.5)*8,-q.hl-2.6),.7+.8*h(16),2)});
+ for(let i=0;i<460&&slot.length<350;i++){const a=hsh(i,3.1)*T2,r=i<26?10+9*hsh(i,7.7):18+90*Math.sqrt(hsh(i,7.7)),x=MOUNT[0]+r*Math.cos(a),z=MOUNT[1]+r*Math.sin(a),h=H(x,z);if(h<16||MTN.rock(x,z)>.12)continue;const k=hsh(i,9.2);green(k<.42?'p_bush':k<.72?'p_bush2':k<.86?'p_flw':'p_flp',x,z,1+1.1*hsh(i,5.5),2.4)}
+ // ----- the big Y: thick metal plates on a stiff frame that stands just clear of the hill, with a light tube all the way round -----
+ OLD.bigY=lit=>OLD.mesh(g=>{const HW=3.8,TOP=1.5,PL=lit?C(0xd4e2ff,.80):C(0xc4c9e4,.46),RIM=lit?C(0xaebcf2,.62):C(0x9299c4,.38),SIDE=C(0x3b3f78,.22),TB=lit?C(0x4deaff,1):C(0x2fb9e6,.62);
+  const dx=11.6,ds=20.6,l=Math.hypot(dx,ds),da=dx/l,db=ds/l,J=-3.2,E=(R,t,e,o)=>[e*(da*t+o*db*R),J+db*t-o*da*R]; // a point t along an arm, R to its outer (o=1) or inner side
+  // the frame: straight across, one soft bend up the slope, pushed out until nothing of the hill pokes through
+  const S0=[-19,0,20].map(s=>{const[x,z]=YF.pt(0,s);return[x,OLD.hillY(x,z),z]}),base=s=>{const w=[s*(s-20)/(19*39),(s+19)*(s-20)/-380,(s+19)*s/(39*20)];return[0,1,2].map(k=>S0[0][k]*w[0]+S0[1][k]*w[1]+S0[2][k]*w[2])};
+  const nor=s=>{const a=base(s-1),b=base(s+1),u=sub3(b,a),n=nrm(cross(YF.per,u));return n[1]<0?n.map(v=>-v):n};let off=0;
+  for(let s=-19;s<=19;s+=1.5)for(let a=-16;a<=16;a+=1.5){if(Math.abs(a)>(s<-4?5:Math.max(6,(s-J)*.57+6)))continue;const b=base(s),n=nor(s),x=b[0]+YF.per[0]*a,z=b[2]+YF.per[2]*a;off=Math.max(off,(OLD.hillY(x,z)-b[1])*n[1])}
+  const P=(q,o)=>{const b=base(q[1]),n=nor(q[1]),k=o+off+.2;return[b[0]+YF.per[0]*q[0]+n[0]*k,b[1]+n[1]*k,b[2]+YF.per[2]*q[0]+n[2]*k]};
+  const tri=(A,B,D,c,w)=>{let n=nrm(cross(sub3(B,A),sub3(D,A)));if(n[0]*w[0]+n[1]*w[1]+n[2]*w[2]<0){n=n.map(v=>-v);[B,D]=[D,B]}for(const p of [A,B,D])g.a.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],Math.min(c[3],1),0,0)};
+  const inset=(Q,d)=>{const n=Q.length,cx=Q.reduce((s,q)=>s+q[0],0)/n,cy=Q.reduce((s,q)=>s+q[1],0)/n,L=Q.map((p,i)=>{const r=Q[(i+1)%n],x=r[0]-p[0],y=r[1]-p[1],m=Math.hypot(x,y);let a=-y/m,b=x/m;if((cx-p[0])*a+(cy-p[1])*b<0){a=-a;b=-b}return[a,b,a*p[0]+b*p[1]+d]});return Q.map((_,i)=>{const p=L[(i+n-1)%n],q=L[i],D=p[0]*q[1]-p[1]*q[0];return[(p[2]*q[1]-p[1]*q[2])/D,(p[0]*q[2]-p[2]*q[0])/D]})};
+  const plate=Q=>{const A=inset(Q,.13),B=inset(Q,.6),n=Q.length,mid=[A.reduce((s,q)=>s+q[0],0)/n,A.reduce((s,q)=>s+q[1],0)/n],up=nor(mid[1]);for(let i=0;i<n;i++){const j=(i+1)%n,e=[(A[i][0]+A[j][0])/2,(A[i][1]+A[j][1])/2],out=sub3(P(e,0),P(mid,0)),sl=[0,1,2].map(k=>up[k]+out[k]*.1);tri(P(mid,TOP),P(B[i],TOP),P(B[j],TOP),PL,up);tri(P(B[i],TOP),P(A[i],TOP-.45),P(A[j],TOP-.45),RIM,sl);tri(P(B[i],TOP),P(A[j],TOP-.45),P(B[j],TOP),RIM,sl);tri(P(A[i],TOP-.45),P(A[i],-6),P(A[j],-6),SIDE,out);tri(P(A[i],TOP-.45),P(A[j],-6),P(A[j],TOP-.45),SIDE,out)}};
+  const tc=db*HW/da,ts=(HW-db*HW)/da,R1=E(HW,ts,1,1),L1=E(HW,ts,-1,1),n=3;
+  plate([L1,R1,E(HW,tc,1,1),E(HW,tc,1,-1),E(HW,tc,-1,1)]);
+  for(let i=0;i<n;i++){const s0=lerp(-18,R1[1],i/n),s1=lerp(-18,R1[1],(i+1)/n);plate([[-HW,s0],[HW,s0],[HW,s1],[-HW,s1]]);for(const e of [-1,1]){const a=lerp(tc,l,i/n),b=lerp(tc,l,(i+1)/n);plate([E(HW,a,e,1),E(HW,b,e,1),E(HW,b,e,-1),E(HW,a,e,-1)])}}
+  // the tube follows the outline of the whole letter
+  const R=HW+.5,t0=db*R/da,t2=(R-db*R)/da,X=.5,U=[[-R,-18-X],[R,-18-X],E(R,t2,1,1),E(R,l+X,1,1),E(R,l+X,1,-1),E(R,t0,1,-1),E(R,l+X,-1,-1),E(R,l+X,-1,1),E(R,t2,-1,1)];
+  for(let i=0;i<U.length;i++){const p=U[i],r=U[(i+1)%U.length],m=Math.max(1,Math.round(Math.hypot(r[0]-p[0],r[1]-p[1])/4)),K=[];for(let k=0;k<=m;k++)K.push(P([lerp(p[0],r[0],k/m),lerp(p[1],r[1],k/m)],TOP-.7));g.tube(TB,K,.42,{seg:6,sub:1});g.ball(TB,...K[0],.42,.42,.42)}});
+}
+/*</LANDS-B37>*/
 for(const [id,name,x,hex] of HQ_SHOPS){
  const c='#'+hex.toString(16);
  hqBadge(id,x,19.35,195.09,c,8.7);hqSign([name],c,x,13.7,196.94,0,14,3.65)
@@ -7558,7 +7656,7 @@ const CTR=m=>{m=m==null?P.mode:m;return m===5?(ANIM[S.animal]||ANIM.trex).ctr:[1
 function roadSurf(x,z){let best=-1e9;
  for(const r of ROADS)for(let i=0;i<r.length-1;i++)if(segDist(x,z,r[i],r[i+1])<4.5){const town=inTown(r[0][0],r[0][1])&&inTown(r[r.length-1][0],r[r.length-1][1]);const y=town?ROADY:H(x,z)+.24;if(y>best)best=y}
  if(segDist(x,z,RUNWAY[0],RUNWAY[1])<11)best=Math.max(best,H(x,z)+.16);if(segDist(x,z,HQRUN[0],HQRUN[1])<11)best=Math.max(best,4.06);return best}
-function groundAt(x,z,y){if(TEMPLE_IN())return TEMPLE.ground(x,z);if(SPACE.on&&y>SP[1]-30&&interior)return interior.ground(x,z);let g=landOf(x,z)?H(x,z):Math.max(H(x,z),roadSurf(x,z),hqSurface(x,z,y));if(BIGW){const s=spanAt(x,z,y);if(s&&s.y>g)g=s.y}for(const b of boxesAt(x,z))if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g&&!b.off)g=b.top;return g}
+function groundAt(x,z,y){if(TEMPLE_IN())return TEMPLE.ground(x,z);if(SPACE.on&&y>SP[1]-30&&interior)return interior.ground(x,z);let g=landOf(x,z)?H(x,z):Math.max(H(x,z),roadSurf(x,z),hqSurface(x,z,y));if(BIGW){if(MTN.near(x,z))g=Math.max(g,H(x,z)+MTN.lift(x,z));const s=spanAt(x,z,y);if(s&&s.y>g)g=s.y}for(const b of boxesAt(x,z))if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g&&!b.off)g=b.top;return g}
 function collide(r,h,isPlane){if(TEMPLE_IN())return TEMPLE.collide(r);if(SPACE.on&&interior)return interior.collideBolt(r);let hit=false;
  // The two rails separate side approaches from the walkable treads.
  if(P.x> -844.6&&P.x< -837.25&&Math.abs(P.z-140)<1.51+r&&P.y<stairFloor(P.x+850)+1.85){
@@ -8891,19 +8989,19 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=V[j*n+i];if(v>=0&&v<1){let near=false;for(let b=-2;b<=2&&!near;b++)for(let c=-2;c<=2;c++){const x=i+c,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&V[y*n+x]<0){near=true;break}}if(!near)v=2}a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(v,-16,16))}
   const t=LWNT[k]=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true}
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground54';
+ groundMat.customProgramCacheKey=()=>'ground58';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC;\n'+HQGL())}
   // Keep blended slope vertices out of the road and pavement atlas slots.
   sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
-   bool mountain=vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.;
+   bool mountain=vWp.y>${BIGW?'9.':'27.'} && distance(vWp.xz,vec2(-200.))<116.${BIGW?`&&max(abs(vWp.x-(${STAD[0].toFixed(1)}))-44.,abs(vWp.z-(${STAD[1].toFixed(1)}))-66.)>3.`:''};
    vec2 crater=vWp.xz-vec2(-620.,620.);
    bool volcano=dot(crater,crater)<14884. && vWp.y>-.5;
    float tileW=fwidth(vTile),t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);
    // Between a grass corner and a rock corner the number passes 5 and 6 (street, paving). Pick grass or rock there.
    if(t>4.5&&t<6.5&&tileW>.0004)t=vTile>5.6?7.:4.;
-   vec3 gCol=vCol;
+   vec3 gCol=vCol;bool mtG=false;
    ${BIGW?`// The town square and the robot base: paving stops at one clean line, with no in-between tiles or colours.
    if(vWp.y>1.){
     vec2 hq=abs(vWp.xz-vec2(${HQ[0].toFixed(1)},${HQ[1].toFixed(1)}));
@@ -8913,6 +9011,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
       if(!lawn){vec2 sg=abs(fract(vWp.xz*.25)-.5)*4.;float sw=max(fwidth(vWp.x),fwidth(vWp.z));gCol*=1.-.36*(1.-smoothstep(.03,.05+sw*1.3,2.-max(sg.x,sg.y)))*(1.-smoothstep(.12,.55,sw));}
      }
     }else if(tileW>.0004&&vTile>7.005&&vTile<11.995){bool inn=max(abs(vWp.x),abs(vWp.z))<112.;t=inn?12.:7.;gCol=inn?vec3(.612,.579,.500):vec3(.0760,.2740,.0165);}
+   }`:''}
+   ${BIGW?`// Y Mountain: grass and rock meet at one line, with a soft shadow under the edge of the turf
+   if(mountain){float gk=(vCol.g-vCol.b)/(vCol.g+vCol.b+.0001);mtG=gk>0.;
+    if(mtG){t=7.;gCol=mix(vec3(.030,.125,.010),vCol,smoothstep(0.,.7,gk));}
+    else gCol=mix(vec3(.155,.074,.29),vCol,smoothstep(0.,-.34,gk))*(1.-.5*smoothstep(-.2,0.,gk));
    }`:''}
    // The new lands pick their surface per pixel from the painted colour, so paving, trails and cliffs meet cleanly.
    int LD=0;float upf=1.;
@@ -8945,7 +9048,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    // for sand. The warm vertex tint distinguishes coasts from ponds.
    float coast=t==7.?smoothstep(.09,.16,vCol.r)*(1.-smoothstep(2.6,3.6,vWp.y)):0.;
    float beach=0.;
-   vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;').replace('float em=vGlow',`
+   vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;')
+   // on the steep turf of Y Mountain the pattern is laid on from three sides, so it never smears down the slope
+   .replace('vec4 avg=texture2D(uAv',`if(mtG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;raw=atl(tl,vWp.zy/7.)*wn.x+atl(tl,vWp.xz/7.)*wn.y+atl(tl,vWp.xy/7.)*wn.z;}
+     vec4 avg=texture2D(uAv`).replace('float em=vGlow',`
    if(t==7.)base*=mix(vec3(.68,.92,1.22),vec3(.59,.89,1.26),uNight);
    if(coast>=1.){
     float phase=vWp.z*3.6+vWp.x*.7+1.1*sin(vWp.x*1.08)+mn*5.;
@@ -8960,7 +9066,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    }
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
-   if(mountain||volcano){
+   if(mtG){float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;diffuseColor.rgb*=vec3(1.75,1.42,1.)*(.92+.5*smoothstep(.42,.9,up)+.55*(mn-.5));}
+   else if(mountain||volcano){
     vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
     normal=facet;
     // Stable triangular cuts on the terrain's five-unit grid.
@@ -8983,7 +9090,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      totalEmissiveRadiance+=vec3(1.,.105,.014)*heat;
      moss=0.; // Exposed basalt down to the sand.
     }
-    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),vec3(.18,.46,.045),mn),moss);
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.04,.17,.016),${BIGW?'vec3(.085,.30,.026)':'vec3(.18,.46,.045)'},mn),moss);
    }
    if(LD==3&&vWp.y>1.9){
     float steep=1.-smoothstep(.62,.9,upf),bands=sin(vWp.y*1.9+3.*mn+.6*sin(vWp.x*.21+vWp.z*.17));
@@ -9184,6 +9291,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const ok=(x,z)=>{const gd=gardAt(x,z);if(gd){const u=x-gd.x,v=z-gd.z;if(gd.d(u,v)>-.75)return false;{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH&&mask[Z*MW+X]&2)return false}const y=gd.y(u,v);if(H(x,z)<y-.4)return false;return groundAt(x,z,y+30)<=y+.3}
    const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;if(inTown(x,z))return false;
    if(SBART&&((x>262&&x<315&&Math.abs(x+z)<5.8)||(x>118&&x<160&&z>55&&z<90)))return false;
+   if(BIGW&&MTN.near(x,z)){const h=H(x,z);if(h>27&&h<150)return MTN.rock(x,z)<.05&&MTN.slope(x,z,1.5)[2]<1.9}
    const h=H(x,z);if(bearPool&&h<bearPool+.2&&dist2(x,z,-562,-446)<11)return false;
    const hqg=BIGW&&h>3&&hqQ(x,z)<160;if(h<1.1||h>34||(hqg?hqLawn(x,z)>-.7:hqQ(x,z)<160&&h>3)||Math.abs(x-STAD[0])<52&&Math.abs(z-STAD[1])<72||dist2(x,z,VOLC[0],VOLC[1])<125||nearRoad(x,z,9))return false;
    if(!hqg){const tc=terrainColor(h,x,z,0);if(!(tc[1]>tc[0]*1.12&&tc[1]>tc[2]*1.18))return false}if(groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.3};
@@ -15304,7 +15412,7 @@ const PLACES=()=>[
  {id:'town',name:'Town Square',desc:'The middle of the city',x:0,z:25},
  {id:'airport',name:'Airport',desc:'The runway, great for planes',x:-60,z:170},
  {id:'farm',name:'The Farm',desc:'Cows and the big red barn',x:140,z:120},
- {id:'mount',name:'Snowy Mountain',desc:'The top of the island',x:MOUNT[0]+8,z:MOUNT[1]+8},
+ {id:'mount',name:'Y Mountain',desc:'The top of the island',x:MOUNT[0]+8,z:MOUNT[1]+8},
  {id:'stadium',name:'Football Stadium',desc:'Home of the Cougars',x:STAD[0],z:STAD[1]+20,face:[STAD[0],STAD[1]-40]},
  {id:'volcano',name:'Volcano',desc:'Erupts once a week and makes new islands',x:VOLC[0]+80,z:VOLC[1]-12,face:VOLC},
  {id:'zoo',name:'The Zoo',desc:'Lions, elephants and more',x:248,z:-248,face:[ZC[0],ZC[1]]},
