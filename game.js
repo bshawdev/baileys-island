@@ -703,6 +703,8 @@ for(const v of GRID){ROADS.push([[v,-112],[v,112]]);ROADS.push([[-112,v],[112,v]
 ROADS.push([[0,-112],[0,-278]],[[112,0],[268,0]],[[-112,0],[-160,0]],[[0,112],[0,160]],[[112,-112],[175,-175],[245,-245]]);
 const RUNWAY=[[-112,170],[112,170]],HQRUN=[[-880,245],[-630,245]];
 function segDist(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz;const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/L,0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)}
+// is there wet asphalt close enough to be worth mirroring?
+function wetNear(x,z){if(inTown(x*.8,z*.8)||x<-560&&hqQ(x,z)<190||Math.abs(x)<175&&Math.abs(z-170)<70)return true;return nearRoad(x,z,45)||window.LANDS&&LANDS.wet&&LANDS.wet(x,z)}
 function nearRoad(x,z,d){if(onFeeder(x,z,d+4))return true;for(const r of ROADS.concat([RUNWAY]))for(let i=0;i<r.length-1;i++)if(segDist(x,z,r[i],r[i+1])<d)return true;return false}
 const nearGrid=v=>GRID.some(g=>Math.abs(v-g)<7);
 function ribbon(g,pts,w,c,lift,dash,flatY){const S=[];
@@ -5436,7 +5438,7 @@ if(R3){(()=>{const TH=window.THREE,X=window.T3X||{};
  const renderer=new TH.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance',stencil:false});
  renderer.outputColorSpace=TH.SRGBColorSpace;renderer.toneMapping=SBART&&TH.NeutralToneMapping!=null?TH.NeutralToneMapping:TH.ACESFilmicToneMapping;renderer.toneMappingExposure=SBART?1:.9;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=TH.PCFSoftShadowMap;
- const scene=new TH.Scene(),camera=new TH.PerspectiveCamera(60,1,NEAR,FAR);scene.add(camera);
+ const scene=new TH.Scene(),camera=new TH.PerspectiveCamera(60,1,NEAR,FAR);camera.layers.enable(1);scene.add(camera);
  const worldG=new TH.Group();scene.add(worldG);
  // ---- lights ----
  const sun=new TH.DirectionalLight(0xffffff,3);sun.castShadow=true;const MOB=touchUI();sun.shadow.mapSize.set(MOB?1024:4096,MOB?1024:4096);
@@ -5914,8 +5916,8 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
      totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31-.25*tip,.22,.12)+tip*vec3(0.,.19,.27))*(1.-uDay);`)
   };
   mat.customProgramCacheKey=()=>'meadow46';
-  const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;scene.add(IM);
-  const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;scene.add(IMF);
+  const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;IM.layers.set(1);scene.add(IM);
+  const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;IMF.layers.set(1);scene.add(IMF);
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
   const hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
   return{update(){gU.uT.value=time;const far=SPACE.on||state==='title'||eye[1]>H(eye[0],eye[2])+70;IM.visible=IMF.visible=!far;if(far)return;
@@ -5991,17 +5993,21 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  const RFL=(()=>{if(!SBART)return null;const rt=new TH.WebGLRenderTarget(512,256,{type:TH.HalfFloatType});rt.texture.generateMipmaps=false;
   const dummy=new TH.DataTexture(new Uint8Array([0,0,0,255]),1,1);dummy.needsUpdate=true;U.uRefl.value=dummy;
   const vc=new TH.PerspectiveCamera(),N=new TH.Vector3(0,1,0),RP=new TH.Vector3(),CP=new TH.Vector3(),view=new TH.Vector3(),la=new TH.Vector3(),tg=new TH.Vector3(),rot=new TH.Matrix4(),pl=new TH.Plane(),cp=new TH.Vector4(),q=new TH.Vector4(),sz=new TH.Vector2();
-  return{update(on){const K=U.uRK.value;if(!on){K.z=0;return}
-   renderer.getDrawingBufferSize(sz);const w=Math.max(256,(sz.x*SF.rflRes)|0),h=Math.max(128,(sz.y*SF.rflRes)|0);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+  let wetT=0,wet=false,had=false;
+  return{update(on){const K=U.uRK.value;if(!on||!QF.c.rn){K.z=0;had=false;return}
+   // Only streets are wet. Skip the mirror pass out in nature, and reuse it for a frame or two on slower machines.
+   if(--wetT<0){wetT=12;wet=wetNear(P.x,P.z)}if(!wet){K.z=0;had=false;return}
+   if(had&&QF.frame%QF.c.rn)return;
+   renderer.getDrawingBufferSize(sz);const w=Math.max(256,(sz.x*QF.c.rr)|0),h=Math.max(128,(sz.y*QF.c.rr)|0);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
    camera.updateMatrixWorld();CP.setFromMatrixPosition(camera.matrixWorld);const Y=groundAt(P.x,P.z,P.y+2)+.12;RP.set(CP.x,Y,CP.z);
    view.subVectors(RP,CP);if(view.dot(N)>0||CP.y-Y>60){K.z=0;return}view.reflect(N).negate().add(RP);rot.extractRotation(camera.matrixWorld);la.set(0,0,-1).applyMatrix4(rot).add(CP);tg.subVectors(RP,la).reflect(N).negate().add(RP);
-   vc.position.copy(view);vc.up.set(0,1,0).applyMatrix4(rot).reflect(N);vc.lookAt(tg);vc.far=camera.far;vc.near=camera.near;vc.updateMatrixWorld();vc.projectionMatrix.copy(camera.projectionMatrix);
+   vc.position.copy(view);vc.up.set(0,1,0).applyMatrix4(rot).reflect(N);vc.lookAt(tg);vc.far=Math.min(camera.far,900);vc.near=camera.near;vc.updateMatrixWorld();vc.projectionMatrix.copy(camera.projectionMatrix);
    const TM=U.uRM.value;TM.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);TM.multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
    pl.setFromNormalAndCoplanarPoint(N,RP);pl.applyMatrix4(vc.matrixWorldInverse);cp.set(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant);const pm=vc.projectionMatrix.elements;
    q.x=(Math.sign(cp.x)+pm[8])/pm[0];q.y=(Math.sign(cp.y)+pm[9])/pm[5];q.z=-1;q.w=(1+pm[10])/pm[14];cp.multiplyScalar(2/cp.dot(q));pm[2]=cp.x;pm[6]=cp.y;pm[10]=cp.z+1-.003;pm[14]=cp.w;vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
    K.z=0;U.uRefl.value=dummy;const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;const prev=renderer.getRenderTarget();
    renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate=au;
-   U.uRefl.value=rt.texture;K.set(SF.streak*(1+2*ENV.night),SF.rflDay*(1-ENV.night)+SF.rflNight*ENV.night,1)}}})();
+   U.uRefl.value=rt.texture;K.set(SF.streak*(1+2*ENV.night),SF.rflDay*(1-ENV.night)+SF.rflNight*ENV.night,1);had=true}}})();
  const TFXR=(()=>{const mkM=()=>new TH.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,blending:TH.AdditiveBlending,depthWrite:false,side:TH.DoubleSide,toneMapped:false,fog:false});
   const g=(geo,m)=>{const o=new TH.Mesh(geo,m||mkM());o.visible=false;o.frustumCulled=false;o.renderOrder=6;o.castShadow=o.receiveShadow=false;scene.add(o);return o};
   const rg=new TH.RingGeometry(.86,1,72);rg.rotateX(-Math.PI/2);const ring=g(rg),ring2=g(rg);
@@ -6033,22 +6039,80 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  const pMat=new TH.ShaderMaterial({uniforms:{uScale:{value:500}},transparent:true,depthWrite:false,
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
- const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
+ const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;pts.layers.set(1);scene.add(pts);
  BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);GLBA.install(TH,scene);CougarGLB.install(TH,scene);REVX.install(TH,scene,renderer);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ // ---- smart Fancy ----
+ // Every level keeps the shadows, the glow and the wet streets. What changes is how many pixels are drawn and
+ // how often the parts that move slowly (shadows, reflections) are redrawn. The game tunes itself while it runs.
+ const QF={lv:0,frame:0,t:0,n:0,skip:2.5,good:0,bad:0,cap:0,gpu:0,tries:0,
+  L:[{mp:4.5,rr:.5,rn:1,ss:4096,sn:1,bl:1,dr:1},{mp:3.1,rr:.42,rn:2,ss:4096,sn:1,bl:1,dr:1},{mp:2.1,rr:.36,rn:2,ss:2048,sn:2,bl:1,dr:.9},
+   {mp:1.5,rr:.3,rn:3,ss:2048,sn:2,bl:.5,dr:.8},{mp:1.05,rr:.25,rn:4,ss:2048,sn:3,bl:.5,dr:.7},{mp:.75,rr:.2,rn:5,ss:1024,sn:4,bl:.5,dr:.6}],
+  get c(){return QF.L[QF.lv]}};
+ window.QF=QF;
+ (()=>{
+  // First guess from the graphics chip, or from what worked last time on this computer.
+  let name='';try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');name=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER))}catch(e){}
+  QF.name=name;
+  QF.lv=/Apple M\d+ (Max|Pro|Ultra)|RTX|GTX|Radeon (RX|Pro)|Arc/i.test(name)?0:/Apple|NVIDIA/i.test(name)?1:/Intel|UHD|Iris|Radeon|Mali|Adreno/i.test(name)?3:2;
+  try{const k=JSON.parse(localStorage.getItem('baileysIsland.fq')||'null');if(k&&k.g===name&&k.lv>=0&&k.lv<QF.L.length)QF.lv=k.lv}catch(e){}
+  const g=renderer.getContext(),X2=g.getExtension&&g.getExtension('EXT_disjoint_timer_query_webgl2'),Q=[];let open=null;
+  QF.begin=()=>{if(!X2||open||Q.length>3||QF.frame%7)return;try{open=g.createQuery();g.beginQuery(X2.TIME_ELAPSED_EXT,open)}catch(e){open=null}};
+  QF.end=()=>{if(open){g.endQuery(X2.TIME_ELAPSED_EXT);Q.push(open);open=null}
+   if(Q.length&&g.getQueryParameter(Q[0],g.QUERY_RESULT_AVAILABLE)){const q=Q.shift();if(!g.getParameter(X2.GPU_DISJOINT_EXT)){const ms=g.getQueryParameter(q,g.QUERY_RESULT)/1e6;QF.gpu=QF.gpu?QF.gpu*.8+ms*.2:ms}g.deleteQuery(q)}};
+  QF.set=(lv,keep)=>{lv=clamp(lv,0,QF.L.length-1);if(lv===QF.lv)return;QF.lv=lv;QF.skip=1.2;QF.t=QF.n=0;QF.good=0;QF.gpu=0;r3Resize();
+   if(keep!==false)try{localStorage.setItem('baileysIsland.fq',JSON.stringify({g:name,lv}))}catch(e){}};
+  // raw: seconds since the previous frame
+  QF.step=raw=>{
+   if(S.gfx!=='fancy'||PHONEFX||QF.lock||document.hidden||state==='cutscene'||window.SPL&&SPL.on)return;
+   if(raw>.3){QF.skip=Math.max(QF.skip,.6);return}
+   if(QF.skip>0){QF.skip-=raw;return}
+   QF.t+=raw;QF.n++;if(QF.t<1.25)return;
+   const ms=QF.t/QF.n*1000;QF.ms=ms;QF.t=QF.n=0;
+   if(ms>21.5){QF.good=0;QF.bad++;
+    if(ms>36||QF.bad>1){QF.bad=0;if(QF.tries)QF.cap=Math.max(QF.cap,QF.lv+1);
+     if(QF.lv<QF.L.length-1)QF.set(QF.lv+(ms>36?2:1));else QF.floor=(QF.floor||0)+1}
+   }else{QF.bad=0;QF.floor=0;QF.good+=1.25;
+    // Move up when the graphics chip has clear room to spare, or try once in a while when it can't tell us.
+    const room=QF.gpu?QF.gpu<8.2&&QF.good>6:QF.good>40&&QF.tries<2;
+    if(ms<17.6&&room&&QF.lv>QF.cap){QF.tries++;QF.set(QF.lv-1)}}
+  }})();
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
   comp.addPass(new X.RenderPass(scene,camera));
-  if(X.ShaderPass)comp.addPass(new X.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);bool bad=isnan(c.r)||isnan(c.g)||isnan(c.b)||isinf(c.r)||isinf(c.g)||isinf(c.b)||!(abs(c.r)+abs(c.g)+abs(c.b)<1e5);if(bad)c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(clamp(c.rgb,0.,40.),1.);}'}));
+  if(!SBART)if(X.ShaderPass)comp.addPass(new X.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);bool bad=isnan(c.r)||isnan(c.g)||isnan(c.b)||isinf(c.r)||isinf(c.g)||isinf(c.b)||!(abs(c.r)+abs(c.g)+abs(c.b)<1e5);if(bad)c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(clamp(c.rgb,0.,40.),1.);}'}));
   const HF=location.hash||'';if(X.GTAOPass&&!MOB&&!SBART&&!/noao/.test(HF)){try{const ao=new X.GTAOPass(scene,camera,innerWidth,innerHeight);ao.updateGtaoMaterial({radius:2.2,distanceExponent:1.5,thickness:4,scale:1.1,samples:12,distanceFallOff:1});ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:12});ao.blendIntensity=.9;const ov=ao.overrideVisibility.bind(ao);ao.overrideVisibility=function(){ov();for(const o of OBJS)if(o.userData.noAO)o.visible=false};comp.addPass(ao);R3S.ao=ao}catch(e){console.warn('AO off',e)}}
   grade=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:1.12},uCon:{value:1.06}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'uniform sampler2D tDiffuse;uniform float uSat,uCon;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=max(mix(vec3(l),c.rgb,uSat),0.);c.rgb=pow(c.rgb,vec3(uCon));vec2 q=vUv-.5;c.rgb*=1.-dot(q,q)*.38;gl_FragColor=c;}'});
-  bloom=new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF)&&!SBART)comp.addPass(grade);else if(SBART&&X.ShaderPass){const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float uSat,uCon;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb=max(c.rgb,0.);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=max(mix(vec3(l),c.rgb,uSat),0.);c.rgb=pow(c.rgb/.18,vec3(uCon))*.18;gl_FragColor=c;}'});comp.addPass(g2);R3S.g2=g2}
+  bloom=new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF)&&!SBART)comp.addPass(grade);else if(SBART&&X.ShaderPass){const hp=bloom.materialHighPassFilter;if(hp)hp.fragmentShader=hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(!(abs(texel.r)+abs(texel.g)+abs(texel.b)<1e5))texel=vec4(0.,0.,0.,1.);texel.rgb=clamp(texel.rgb,0.,40.);');
+   const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con},uSh:{value:0},uPx:{value:new TH.Vector2(.001,.001)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform float uSat,uCon,uSh;uniform vec2 uPx;varying vec2 vUv;
+   // One pass does what four used to: clean up, smooth the edges, sharpen a little when drawn smaller, grade the colours.
+   vec3 tap(vec2 u){vec3 c=texture2D(tDiffuse,u).rgb;return abs(c.r)+abs(c.g)+abs(c.b)<1e5?clamp(c,0.,40.):vec3(0.);}
+   float lum(vec3 c){float l=dot(c,vec3(.299,.587,.114));return sqrt(l/(1.+l));}
+   void main(){vec3 c=tap(vUv),a=tap(vUv+vec2(-.5,-.5)*uPx),b=tap(vUv+vec2(.5,-.5)*uPx),d=tap(vUv+vec2(-.5,.5)*uPx),e=tap(vUv+vec2(.5,.5)*uPx);
+    float lc=lum(c),la=lum(a),lb=lum(b),ld=lum(d),le=lum(e),mn=min(lc,min(min(la,lb),min(ld,le))),mx=max(lc,max(max(la,lb),max(ld,le)));
+    vec3 soft=(a+b+d+e)*.25;
+    if(mx-mn>max(.035,mx*.09)){
+     vec2 dir=vec2(-((la+lb)-(ld+le)),(la+ld)-(lb+le));float r=max((la+lb+ld+le)*.03125,.0078);
+     dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+r),-6.,6.)*uPx;
+     vec3 A=.5*(tap(vUv+dir*-.1667)+tap(vUv+dir*.1667)),B=A*.5+.25*(tap(vUv+dir*-.5)+tap(vUv+dir*.5));
+     float lB=lum(B);c=lB<mn||lB>mx?A:B;
+    }else c=max(c+(c-soft)*uSh,0.);
+    float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,uSat),0.);c=pow(c/.18,vec3(uCon))*.18;
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`});comp.addPass(g2);R3S.g2=g2}
+  if(R3S.g2)return;
   if(X.ShaderPass&&X.FXAAShader){fxaa=new X.ShaderPass(X.FXAAShader);comp.addPass(fxaa)}comp.addPass(new X.OutputPass())}
  mkComp();
- r3Resize=()=>{const fancy=S.gfx==='fancy',w=innerWidth,h=innerHeight;let dpr=S.gfx==='low'?Math.min(devicePixelRatio||1,1)*.7:Math.min(devicePixelRatio||1,fancy?(PHONEFX?1.75:2):1);if(fancy&&!PHONEFX&&w*h*dpr*dpr>4.5e6)dpr=Math.max(1,Math.sqrt(4.5e6/(w*h)));
+ r3Resize=()=>{const fancy=S.gfx==='fancy',w=innerWidth,h=innerHeight;let dpr=S.gfx==='low'?Math.min(devicePixelRatio||1,1)*.7:Math.min(devicePixelRatio||1,fancy?(PHONEFX?1.75:2):1);if(fancy&&!PHONEFX&&w*h*dpr*dpr>QF.c.mp*1e6)dpr=Math.sqrt(QF.c.mp*1e6/(w*h));
   renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);W_=Math.round(w*dpr);H_=Math.round(h*dpr);if(comp){comp.setPixelRatio(dpr);comp.setSize(w,h)}if(R3S&&R3S.ao)R3S.ao.setSize(w*dpr,h*dpr);
-  if(fxaa)fxaa.material.uniforms.resolution.value.set(1/(w*dpr),1/(h*dpr));renderer.shadowMap.enabled=fancy;sun.castShadow=fancy};
+  if(fxaa)fxaa.material.uniforms.resolution.value.set(1/(w*dpr),1/(h*dpr));renderer.shadowMap.enabled=fancy;sun.castShadow=fancy;
+  if(R3S&&R3S.g2){R3S.g2.uniforms.uPx.value.set(1/W_,1/H_);R3S.g2.uniforms.uSh.value=clamp((Math.min(devicePixelRatio||1,2)/dpr-1)*.45,0,.4)}
+  if(bloom&&fancy&&!PHONEFX)bloom.setSize(W_*QF.c.bl,H_*QF.c.bl);
+  const ss=MOB?1024:QF.c.ss;if(fancy&&sun.shadow.mapSize.x!==ss){sun.shadow.mapSize.set(ss,ss);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  renderer.shadowMap.needsUpdate=true};
  r3Resize();
  // ---- per-node mirror ----
  const OBJS=[],SHOTO=[];let stamp=0;const tmpC=new TH.Color();
@@ -6072,7 +6136,13 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   setC(sun.color,ENV.sunC.map(v=>Math.min(1,v*1.25)));sun.intensity=SPACE.on?3.2:1.2+2.1*ENV.day+1.3*ENV.night;if('environmentIntensity' in scene)scene.environmentIntensity=SPACE.on?.5:.1+.38*ENV.day+.25*ENV.night;
   setC(hemi.color,ENV.ambS);setC(hemi.groundColor,ENV.ambG);hemi.intensity=SPACE.on?1.4:1+.8*ENV.day+2.6*ENV.night;if(SBART&&!SPACE.on){sun.intensity*=SBK.sun;hemi.intensity*=SBK.hemi*(1-SF.nHemi*ENV.night);if('environmentIntensity' in scene)scene.environmentIntensity*=SBK.env;renderer.toneMappingExposure=SBK.exp*(1-(1-SF.expN)*ENV.night)}
   const L=ENV.L,fx=state==='title'?0:P.x+Math.sin(P.yaw)*30,fz=state==='title'?0:P.z+Math.cos(P.yaw)*30,fy=state==='title'?10:clamp(P.y,0,60);
-  sun.target.position.set(fx,fy,fz);sun.position.set(fx+L[0]*400,fy+L[1]*400,fz+L[2]*400);sun.target.updateMatrixWorld();
+  QF.frame++;
+  // Step the shadow map in whole texels, so still objects keep a still shadow while Bolt moves.
+  const shNow=!renderer.shadowMap.enabled||QF.frame%QF.c.sn===0||!sun.shadow.map;
+  if(shNow){const tx=240/sun.shadow.mapSize.x,rl=Math.hypot(L[2],L[0])||1,rx=L[2]/rl,rz=-L[0]/rl,ux=-L[1]*rz*-1,uy=L[2]*rx-L[0]*rz,uz=-L[1]*rx;
+   const a=fx*rx+fz*rz,b=fx*ux+fy*uy+fz*uz,da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b,X0=fx+rx*da+ux*db,Y0=fy+uy*db,Z0=fz+rz*da+uz*db;
+   sun.target.position.set(X0,Y0,Z0);sun.position.set(X0+L[0]*400,Y0+L[1]*400,Z0+L[2]*400);sun.target.updateMatrixWorld()}
+  renderer.shadowMap.autoUpdate=false;
   U.uNight.value=ENV.night;U.uWT.value=time;U.uDayW.value=ENV.day;const ei=SPACE.on?.7:SBART?SF.envDay*ENV.day+SF.envNight*ENV.night:.15+.35*ENV.day;MAT.envMapIntensity=MATR.envMapIntensity=ei;for(const k in MATA)MATA[k].envMapIntensity=ei;
   // sky
   skyO.visible=!UW&&!SPACE.on;skyO.position.copy(camera.position);skyO.scale.setScalar(camera.far*.9);SU.uTop.value.fromArray(ENV.top);SU.uHor.value.fromArray(ENV.hor);SU.uSunD.value.fromArray(ENV.sunD);SU.uMoonD.value.fromArray(ENV.moonD);
@@ -6107,8 +6177,10 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   let k=0;for(const p of parts){const a=clamp(p.life/p.max*1.4,0,1);pdata[k]=p.x;pdata[k+1]=p.y;pdata[k+2]=p.z;pdata[k+3]=p.c[0];pdata[k+4]=p.c[1];pdata[k+5]=p.c[2];pdata[k+6]=a;pdata[k+7]=p.s;k+=8}
   pAttr.needsUpdate=true;pGeo.setDrawRange(0,parts.length);pMat.uniforms.uScale.value=H_*.9;BFX.sync();
   // draw
-  if(RFL)RFL.update(!!SF.rfl&&!!comp&&S.gfx==='fancy'&&!PHONEFX&&!SPACE.on&&!UW&&!OM.on&&!(window.SPL&&SPL.on));if(SBART)U.uHR.value=SF.rimDay*(1-ENV.night)+SF.rimNight*ENV.night;U.uHF.value=SF.heroFill*ENV.night;
-  if(comp&&S.gfx==='fancy'&&!PHONEFX){if(R3S.g2){const n=ENV.night;R3S.g2.uniforms.uSat.value=SF.sat*(1-n)+SF.satN*n;R3S.g2.uniforms.uCon.value=SF.con*(1-n)+SF.conN*n}if(SBART)bloom.threshold=.82+(SF.thrN-.82)*ENV.night;bloom.strength=(SBART?lerp(SF.bloomDay,SF.bloomNight,ENV.night):lerp(.3,.55,ENV.night))+(OM.on?.6:0);if(ENDX.on)ENDX.render(comp);else comp.render()}else if(ENDX.on)ENDX.render(null);else renderer.render(scene,camera)};
+  renderer.shadowMap.needsUpdate=false;QF.begin();
+  if(RFL)RFL.update(!!SF.rfl&&!!comp&&S.gfx==='fancy'&&!PHONEFX&&!SPACE.on&&!UW&&!OM.on&&!(window.SPL&&SPL.on));
+  renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled&&shNow;if(SBART)U.uHR.value=SF.rimDay*(1-ENV.night)+SF.rimNight*ENV.night;U.uHF.value=SF.heroFill*ENV.night;
+  if(comp&&S.gfx==='fancy'&&!PHONEFX){if(R3S.g2){const n=ENV.night;R3S.g2.uniforms.uSat.value=SF.sat*(1-n)+SF.satN*n;R3S.g2.uniforms.uCon.value=SF.con*(1-n)+SF.conN*n}if(SBART)bloom.threshold=.82+(SF.thrN-.82)*ENV.night;bloom.strength=(SBART?lerp(SF.bloomDay,SF.bloomNight,ENV.night):lerp(.3,.55,ENV.night))+(OM.on?.6:0);if(ENDX.on)ENDX.render(comp);else comp.render()}else if(ENDX.on)ENDX.render(null);else renderer.render(scene,camera);QF.end()};
  R3S.forget=n=>{if(n.o3){n.o3.userData.dead=true;n.o3.visible=false;n.o3=null}};
  window.__r3={renderer,scene,camera,sun,hemi,WU,skyO,heroL};
 })()}
@@ -6125,8 +6197,9 @@ function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);
  try{pollPad();coopFrame(dt);const live=state==='play';if(!live){if(GAL.on)galStop();YBTN.classList.add('hide');TUTS.classList.add('hide');tutKey=''}if(live){step(dt);stepV5(dt);stepV12(dt);stepV13(dt);stepShots(dt);trials.update(dt);stepLifts(dt);stepTraffic(dt);stepPeds(dt);stepCows(dt);ambient(dt);
    coinTick+=dt;if(coinTick>15){coinTick=0;const n=built.filter(b=>b.it.t==='fountain').length;if(n){addCoins(n);SFX.coin()}}
    saveT+=dt;if(saveT>10){saveT=0;save()}
-   if(!perf.done&&!S.gfxSet&&(FX.on||R3&&S.gfx!=='low')){perf.t+=Math.min(raw,.5);perf.n++;if(perf.t>8){perf.done=true;if(perf.t/perf.n>1/24){const nx=S.gfx==='fancy'?'fast':'low';S.gfx=nx;applyGfx();if(nx==='fast'&&R3){perf.done=false;perf.t=perf.n=0}if(!window.BI_DEBUG)toast('Switched to '+(nx==='low'?'Low':'Fast')+' graphics so the game runs smoother. You can change it in the pause menu.',5)}}}}
-  else if(state==='title'){stepTraffic(dt);stepPeds(dt);stepCows(dt)}
+   if(window.QF)QF.step(raw);
+   if(!perf.done&&!S.gfxSet&&(FX.on||R3&&S.gfx!=='low')&&!(R3&&S.gfx==='fancy'&&window.QF&&!(QF.floor>4))){perf.t+=Math.min(raw,.5);perf.n++;if(perf.t>8){perf.done=true;if(perf.t/perf.n>1/24){const nx=S.gfx==='fancy'?'fast':'low';S.gfx=nx;applyGfx();if(nx==='fast'&&R3){perf.done=false;perf.t=perf.n=0}if(!window.BI_DEBUG)toast('Switched to '+(nx==='low'?'Low':'Fast')+' graphics so the game runs smoother. You can change it in the pause menu.',5)}}}}
+  else if(state==='title'){if(window.QF)QF.step(raw);stepTraffic(dt);stepPeds(dt);stepCows(dt)}
   else if(state==='cutscene'){stepCut(dt);stepBeams(dt);stepParts(dt)}
   music();
   if(live||state==='title')stepLife(dt);const cs=state==='cutscene';envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
