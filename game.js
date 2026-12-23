@@ -918,6 +918,8 @@ function ribbon(g,pts,w,c,lift,dash,flatY){const S=[];
    if(!inter&&Math.floor(acc/7)%2===0){const A=q(x0,z0,dash),B=q(x0,z0,-dash),E=q(x1,z1,-dash),F=q(x1,z1,dash);for(const p of [A,B,E,F])p[1]+=.04;const dc=dash>.5||flatY===ROADY?col(0xf4f4f4,.35):col(0xf2c64a);g.tri(A,B,E,dc);g.tri(A,E,F,dc)}}}}
 const RD=new GB();RD.pieces=[];(g=>{for(const r of ROADS){const town=inTown(r[0][0],r[0][1])&&inTown(r[1][0],r[1][1]);ribbon(g,r,9,null,town?.08:.24,.2,town?ROADY:null)}
  ribbon(g,RUNWAY,22,null,.16,.9);ribbon(g,HQRUN,22,null,.16,BIGW?0:.9,4.06);if(BIGW)for(const s of [-1,1]){const c=[HQRUN[s<0?0:1][0],4.06,245],uv=p=>[p[0]/8,p[2]/8];for(let i=0;i<14;i++){const P=k=>{const a=-Math.PI/2+k/14*Math.PI;return[c[0]+s*11*Math.cos(a),4.06,245+11*Math.sin(a)]},a=P(s>0?i+1:i),b=P(s>0?i:i+1);g.tri(c,a,b,col(0xffffff),[uv(c),uv(a),uv(b)],T.asphalt)}}
+ // runway paint at the robot base: thresholds, touchdown bars, centre and edge lines, and the two amber taxi lines
+ if(BIGW){const M=col(0xf4f2ff,.5),X=-750,Z=245,b=(x,z,w,d)=>g.add(BOX,M,[X+x,4.1,Z+z],[w,.02,d]);for(let x=-84;x<=84;x+=14)b(x,0,7,.62);for(const s of [-1,1]){b(0,s*9.9,214,.24);for(let i=0;i<6;i++)b(s*101,(i-2.5)*3.1,9,1.5);b(s*92.4,0,.6,18.2);for(const q of [-1,1])b(s*74,q*4.6,9,1.3);const P=[];for(let i=0;i<=16;i++){const t=i/16,a=[s*28,-.9],m=[s*68,-.9],c=[s*68,-19.4];P.push([X+(1-t)*(1-t)*a[0]+2*t*(1-t)*m[0]+t*t*c[0],Z+(1-t)*(1-t)*a[1]+2*t*(1-t)*m[1]+t*t*c[1]])}ribbon(g,P,.36,col(0xffbe2e,.8),0,0,4.105)}}
  for(const x of [-104,104])for(let k=-4;k<=4;k++)ribbon(g,[[x-4,170+k*2.1],[x+4,170+k*2.1]],.9,col(0xf4f4f4),.3,0);
  // zebra crossings
  const Wc=col(0xf4f4f4,.32);for(const ix of GRID)for(const iz of GRID)for(const[dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const ex=ix+dx*7.6,ez=iz+dz*7.6;if(!inTown(ex+dx*5,ez+dz*5))continue;
@@ -1152,7 +1154,7 @@ function tree(x,z,s,kind){grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/k
  plant(kind===0?0:kind===4?4:1,x,y,z,s,hsh(x,z)*6.28)
  }else treeGeo(W,x,y,z,s,kind);const t={x,z,r:.7*s,top:y+7*s};trees.push(t);W.cur.tr.push(t);ungrp()}
 // --- town: sidewalks, buildings, park ---
-let towerTop=0;const OLD_T={tower:null,fount:null,rocks:[],props:[]}; // old shapes that the kit redraws later (LANDS-B26)
+let towerTop=0;const OLD_T={tower:null,fount:null,rocks:[],props:[],beds:[],pines:[]}; // old shapes that the kit redraws later (LANDS-B26)
 // forget what was just drawn into the world, but keep its walls and its group
 function unDraw(a0,p0){for(const q of W.pieces.slice(p0))if(q.g){const i=q.g.pieces.indexOf(q);if(i>=0)q.g.pieces.splice(i,1)}W.pieces.length=p0;W.a.length=a0}
 const BLOCKS=[];for(const bx of [-75,-25,25,75])for(const bz of [-75,-25,25,75])BLOCKS.push([bx,bz]);
@@ -1312,10 +1314,12 @@ function cityArch(x,y,z,r,h){
   disc(frost,x,6.93,z,.39,.22)
  }
  const pine=(x,z,s=1)=>{
+  OLD_T.pines.push([x,z]);
   if(R3)plant(0,x,4,z,s,hsh(x,z)*6);
   else{disc(ink,x,5,z,.3*s,2*s);W.add(CONE,leaf,[x,4+4*s,z],[2.5*s,7*s,2.5*s])}
  };
  function garden(x,z,w,d){
+  if(BIGW){OLD_T.beds.push([x,z,w,d]);return} // flower beds are built by the kit (LANDS-B34)
   box(silver,x,4.37,z,w,.74,d,.34);
   box(leaf,x,4.8,z,w-.6,.39,d-.6,.17);
   for(let j=0;j<Math.floor(w/3);j++){
@@ -1426,7 +1430,7 @@ function cityArch(x,y,z,r,h){
   if(hqQ(x,264)<149)pine(x,264,1.3)
  }
  for(let z=6;z<=222;z+=11)for(const x of [-894,-606]){
-  if(!(x===-894&&z>155)&&hqQ(x,z)<149&&(x< -750||Math.abs(z-120)>20))pine(x,z,1.13+.4*hsh(x,z))
+  if(!(x===-894&&(z>155||BIGW&&Math.abs(z-60)<11.5))&&hqQ(x,z)<149&&(x< -750||Math.abs(z-120)>20))pine(x,z,1.13+.4*hsh(x,z))
  }
  // Landscaped verges around the launch reserve and the crew footpaths.
  for(const [x,z,w,d] of [...(R3?[]:[[-843,88,53,18]]),[-821,112,14,22],[-868,156,10,8],[-862,110,12,12],[-894,155,9,7],[-895,189,8,6],
@@ -1435,7 +1439,7 @@ function cityArch(x,y,z,r,h){
   for(let j=0;j<Math.floor(w/5);j++){
    const u=x-w/2+3+j*5,v=z+Math.sin(j*3.87)*d*.29;
    if(j%3===0)pine(u,v,1.2+hsh(u,j)*.52);
-   else if(R3)plant(j%2?6:8,u,4.12,v,1.8,j)
+   else if(R3&&!BIGW)plant(j%2?6:8,u,4.12,v,1.8,j)
   }
   garden(x,z+d*.5,w-1,2.7);
   for(const k of [-1,1])bollard(x+k*w*.5,z+d*.5)
@@ -1483,8 +1487,8 @@ function cityArch(x,y,z,r,h){
   addBox(-750,120+s*22,50,1,20,3);
   box(blue,-725,12,120+s*16,1,15,12);
   addBox(-725,120+s*16,1,12,20,3);
-  for(let j=0;j<7;j++)box(honey,-771+j*7,12,120+s*22,5.9,8,1.12,.4);
-  box(light,-725,12,120+s*16,1.12,8,8,.43);
+  if(!BIGW){for(let j=0;j<7;j++)box(honey,-771+j*7,12,120+s*22,5.9,8,1.12,.4);
+  box(light,-725,12,120+s*16,1.12,8,8,.43)}
   if(BIGW)continue; // the rooms are furnished by the kit (LANDS-B27)
   box(trim,-765,9,120+s*12,1.1,6,10,.5);
   // Mission route display and the director's gold-framed status board.
@@ -1637,7 +1641,7 @@ function cityArch(x,y,z,r,h){
   for(const s of [-1,1]){
    box(cream,x+s*5,14.72,180,.46,.12,19);
    box(silver,x+s*(BIGW?16.4:15),9.4,BIGW?168:169,3,10,3,1);
-   for(const j of [-1,0,1])box(light,x+s*17.05,10,181+j*7,.23,5,5.5)
+   if(!BIGW)for(const j of [-1,0,1])box(light,x+s*17.05,10,181+j*7,.23,5,5.5)
   }
   for(const s of [-1,1]){
    const u=x+s*16;
@@ -4668,6 +4672,66 @@ if(BIGW){
  HQ_BAYS.forEach((x,i)=>{for(const s of [-1,1])KIT.put('hb_side',x+s*18.1,4.1,24,s*H2,{keep:1});KIT.put('hb_back',x,4.1,6.55,Math.PI,{keep:1,tint:[0xf0304c,0x2f5ff0,0xffa81f,0x8a2ff0,0x18c8c0][i]});for(const[u,w,d,h]of [[14.6,3.7,3.2,3.4],[11.7,2.8,2.5,2.1],[-14.2,2.6,2.2,5.4]])addBox(x+u,6.55-3,w,d,4.1+h,4);hqBadge(['robots','cars','copters','planes','boats'][i],x,23,5.6,'#111650',8.4,'0'+(i+1))});
 }
 /*</LANDS-B32>*/
+/*<LANDS-B34>*/
+// ===== The grounds of Robot HQ (docs/art/ref/hq-island-plan.jpg and rooftops-runway-edges.jpg): kerbs, flower beds, trees, plaza rings, runway, shop backs =====
+if(BIGW){
+ const {C,H2,WH,WH2,NV,ND,AM,CY,PN,GR,GR2,GL,GLS,LF,PW,BK,TT,WG,puff}=OLD.P,T2=Math.PI*2,Y=4,HX=HQ[0],HZ=HQ[1];
+ const W2=C(0xf1edff,.5),LV=C(0xcdc2f6,.46),LV2=C(0x9d92d2,.36),SL=C(0xb9bfe0,.44),AMB=C(0xffb236,.98),SOIL=C(0x4b3326,.2),CAPF={cap:0,m:[.24,.05]},PNK=[C(0xff8fd2,.2),C(0xf468bb,.18),C(0xffb4e2,.24),C(0xdb4fa4,.16)],PNF=[C(0xffc2ea,.42),C(0xff9ad8,.36)];
+ // a light flower for big beds: five round petals in one flat shape
+ const PET=Array.from({length:20},(_,i)=>{const a=i/20*T2,r=.72+.28*Math.cos(5*a);return[r*Math.cos(a),r*Math.sin(a)]}),fl=(g,x,y,z,s,hex)=>{g.prism(PET.map(([u,v])=>[u*s,v*s]),[[y-.02,.55,x,z],[y+.05,1,x,z],[y+.1,.8,x,z]],C(hex,.74));g.add(OCT,C(0xffd54a,.95),[x,y+.13,z],[s*.3,s*.2,s*.3])},FC=[0xff6fb8,0xffd24a,0xff9ad2,0xffffff,0xff4f9c];
+ // ---- kerbs that follow the outline of every lawn ----
+ {const x0=-880,z0=-3,st=1.25,nx=Math.ceil(266/st),nz=Math.ceil(212/st),w=nx+1,V=new Float32Array(w*(nz+1));for(let j=0;j<=nz;j++)for(let i=0;i<w;i++)V[j*w+i]=hqGarden(x0+i*st,z0+j*st)||1e-4;
+  const P=new Map(),N=new Map(),pt=(i,j,h)=>{const k=(j*w+i)*2+h;if(!P.has(k)){const a=V[j*w+i],b=h?V[(j+1)*w+i]:V[j*w+i+1],t=a/(a-b);P.set(k,h?[x0+i*st,z0+(j+t)*st]:[x0+(i+t)*st,z0+j*st]);N.set(k,[])}return k},link=(a,b)=>{N.get(a).push(b);N.get(b).push(a)};
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=V[j*w+i]<0,b=V[j*w+i+1]<0,c=V[(j+1)*w+i+1]<0,d=V[(j+1)*w+i]<0;if(a===b&&b===c&&c===d)continue;const E=[];if(a!==b)E.push(pt(i,j,0));if(b!==c)E.push(pt(i+1,j,1));if(d!==c)E.push(pt(i,j+1,0));if(a!==d)E.push(pt(i,j,1));if(E.length===2)link(E[0],E[1]);else if(a){link(E[0],E[1]);link(E[2],E[3])}else{link(E[0],E[3]);link(E[1],E[2])}}
+  const seen=new Set();let n=0;for(const k0 of P.keys()){if(seen.has(k0))continue;const L=[];let k=k0,prev=-1;while(k!=null&&!seen.has(k)){seen.add(k);L.push(P.get(k));const q=N.get(k).filter(v=>v!==prev&&!seen.has(v));prev=k;k=q[0]}if(L.length<8)continue;
+   // keep the corners, thin out the straight runs
+   const m=L.length,Q=[];let last=-9;for(let i=0;i<m;i++){const a=L[(i+m-2)%m],b=L[i],c=L[(i+2)%m],u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]],cr=Math.abs(u[0]*v[1]-u[1]*v[0])/(Math.hypot(...u)*Math.hypot(...v)||1);if(cr>.05||i-last>9){Q.push(b);last=i}}Q.push(Q[0]);
+   let cx=0,cz=0;for(const q of Q){cx+=q[0]/Q.length;cz+=q[1]/Q.length}let R=0;for(const q of Q)R=Math.max(R,Math.hypot(q[0]-cx,q[1]-cz));const nm='hk_'+n++,T=(g,seg)=>g.tube(LV,Q.map(([x,z])=>[x-cx,.1,z-cz]),Q.map(()=>[.36,.3]),{seg,sub:1});
+   KIT.def(nm,{h:.6,r:R+1,near:150,far:1000,shadow:false,hi:g=>T(g,8),lo:g=>T(g,4)});KIT.put(nm,cx,Y,cz,0,{keep:1})}}
+ // ---- flower beds in the approved planter style, one size at a time ----
+ const bed=(w,d)=>{const n='hq_bd'+w.toFixed(1)+'x'+d.toFixed(1);if(!KIT.has(n)){const r=Math.min(1.15,d*.44),O=rrect2(w,d,r,6),rows=d>4.4?2:1,m=Math.max(2,Math.round((w-1.4)/1.75)),at=[];for(let j=0;j<rows;j++)for(let i=0;i<m;i++)at.push([-w/2+1.0+(i+(rows>1&&j?.35:0))*(w-2.0)/(m-1+(rows>1?.35:0)),rows>1?(j?1:-1)*(d/2-1.35):0,hsh(i*1.7+w,j+d)]);
+   KIT.def(n,{h:1.6,r:Math.max(w,d)/2+.4,near:78,far:460,small:true,shadow:false,hi:g=>{g.prism(O,[[0,1.0],[.08,1.004],[.52,1.004],[.66,.985],[.66,.88]],LV,CAPF);g.prism(O,[[.46,.95],[.54,.93]],SOIL);for(const s of [-1,1])for(let i=0,k=Math.max(1,Math.round(w/6));i<k;i++)g.rb(AMB,-w/2+(i+.5)*w/k,.3,s*(d/2),1.2,.2,.12,.06);at.forEach(([x,z,h],i)=>puff(g,x,.74,z,.6+.22*h));at.forEach(([x,z,h],i)=>{fl(g,x+.2-.4*h,1.34+.1*h,z+.3*(h-.5),.47,FC[i%5]);fl(g,x+.62,1.06,z+.42-.3*h,.4,FC[(i+2)%5]);if(i%3)fl(g,x-.55,1.02,z-.36+.3*h,.38,FC[(i+3)%5])})},
+    lo:g=>{g.prism(rrect2(w,d,r,2),[[0,1],[.62,1]],LV);at.forEach(([x,z,h],i)=>{g.add(OCT,i%3?GR:GR2,[x,.72,z],[.95+.2*h,.72,.86],[0,i,0],LF);g.add(OCT,C(FC[i%5],.72),[x+.2-.4*h,1.36,z+.3*(h-.5)],[.4,.16,.4],[0,i,0]);g.add(OCT,C(FC[(i+2)%5],.72),[x+.66,1.06,z+.42-.3*h],[.34,.16,.34],[0,i,0])})}})}return n};
+ for(const[x,z,w,d]of OLD_T.beds)KIT.put(bed(w,d),x,Y+(hqGarden(x,z)<0?.02:.08),z,0,{keep:1});
+ // ---- blossom trees, flowering bushes and rocks between the pines ----
+ KIT.def('hq_blos',{h:7.4,r:2.9,near:105,far:900,solid:.45,top:6,hi:g=>{const B=C(0x8a5540,.26);g.tube(B,[[0,-.1,0],[.1,1.3,.05],[-.05,2.6,0],[.1,3.8,0]],[[.42,.42],[.3,.3],[.27,.27],[.2,.2]],{seg:9,sub:2});g.tube(B,[[0,2.2,0],[.9,3.1,.3],[1.5,3.9,.5]],.13,{seg:7,sub:2});g.tube(B,[[0,2.4,0],[-.9,3.3,-.2],[-1.4,4.0,-.3]],.12,{seg:7,sub:2});[[0,5.2,0,1.5,0],[1.3,4.6,.5,1.12,1],[-1.3,4.65,-.35,1.16,3],[.3,4.5,-1.25,1.1,1],[-.3,4.4,1.3,1.1,0],[.85,5.8,-.45,.95,2],[-.8,5.85,.4,1.0,0],[1.0,5.0,1.15,.82,0],[-1.0,5.0,-1.2,.82,1],[1.75,4.2,-.5,.72,3],[-1.8,4.2,.45,.74,1],[0,6.35,0,.78,2]].forEach(([x,y,z,r,k],i)=>{g.ball(PNK[k],x,y,z,r,r*.88,r,LF);for(let q=0;q<4;q++){const a=q*1.57+i*1.1,b=.35+.5*((q*3+i)%4)/4,cb=Math.cos(b);g.ball(PNF[(q+i)%2],x+r*.86*cb*Math.cos(a),y+r*.8*Math.sin(b),z+r*.86*cb*Math.sin(a),r*.3,r*.24,r*.3,LF)}});for(let i=0;i<9;i++){const a=i*2.4,r=1.1+1.2*Math.sqrt(((i*5)%9)/9);fl(g,r*Math.cos(a),.05,r*Math.sin(a),.15,i%2?0xffaade:0xff86cc)}},lo:g=>{g.box(C(0x8a5540,.26),0,1.7,0,.5,3.6,.5);g.add(SPHL,PNK[0],[0,5.0,0],[2.6,2.0,2.5],0,LF);g.add(SPHL,PNK[1],[.7,4.3,.6],[1.8,1.2,1.7],0,LF)}});
+ KIT.def('hq_bush',{h:1.7,r:1.7,near:80,far:360,small:true,hi:g=>{for(const[x,z,s]of [[0,0,.95],[.95,.3,.7],[-.9,.2,.74],[.1,-.85,.7]])g.ball(GR,x,.5*s,z,s,s*.85,s,LF);g.ball(GR2,.3,.95,.25,.6,.5,.6,LF);for(let i=0;i<10;i++){const a=i*2.4,q=Math.sqrt((i+.5)/10),x=1.3*q*Math.cos(a),z=1.1*q*Math.sin(a);g.ball(PNK[i%4],x,1.1-.6*q*q+.12,z,.26,.22,.26,LF)}},lo:g=>{g.add(SPHL,GR,[0,.4,0],[1.6,.9,1.4],0,LF);g.add(SPHL,PNK[0],[0,.85,0],[1.0,.5,.9],0,LF)}});
+ KIT.def('hq_rock',{h:1.8,r:2,near:100,far:420,small:true,solid:1.2,top:1.3,hi:g=>{OLD.rock(g,C(0x9a92b8,.34),0,.45,0,1.35,1.05,1.15,3);OLD.rock(g,C(0x837ba6,.32),1.25,.25,.5,.75,.6,.7,7);OLD.rock(g,C(0xaba4c6,.36),-1.05,.2,.7,.6,.5,.55,11)},lo:g=>{g.add(OCT,C(0x9a92b8,.34),[0,.5,0],[1.5,1.1,1.3])}});
+ {const put=[],R=(a,b)=>hsh(a*1.31+7,b*2.17+3),near=(L,x,z,r)=>L.some(q=>Math.abs(q[0]-x)<r&&Math.abs(q[1]-z)<r&&dist2(q[0],q[1],x,z)<r),clear=(x,z,r)=>{for(const b of boxes)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.top>Y+.5)return false;for(const o of solids)if(dist2(x,z,o.x,o.z)<o.r+r)return false;return!near(LAMPS,x,z,r+1.3)&&!OLD_T.beds.some(q=>Math.abs(q[0]-x)<q[2]/2+r&&Math.abs(q[1]-z)<q[3]/2+r)&&!near(OLD_T.pines,x,z,r+2.2)&&!near(put,x,z,r+2.4)};
+  const S=6.6;for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){const x=HX+(i+.8*(R(i,j)-.5))*S,z=HZ+(j+.8*(R(j,i)-.5))*S,q=hqQ(x,z);if(q>154)continue;const sd=hqLawn(x,z);if(sd>-1.5||x>-611&&Math.abs(z-120)<15||x<-884&&Math.abs(z-60)<11.5||x<-886&&z>192&&z<218)continue;const belt=hqGarden(x,z)>0,run=belt&&Math.abs(z-245)<17&&Math.abs(x-HX)<152,k=R(i+31,j+17),y=Math.min(Y,H(x,z));let n,s=1,c;
+   if(!run&&q<151&&sd<-2.7&&k<(belt?.42:.34)){n=R(i,j+50)<(belt?.34:.6)?'hq_blos':'p_pine';s=n==='hq_blos'?.86+.3*R(i+9,j):1.0+.5*R(i+9,j);c=2.2}
+   else if(k<.62){n='hq_bush';s=.8+.4*R(i+5,j);c=1.3}else if(k<.78){n=R(i+2,j)<.5?'p_bush':'p_bush2';s=1.2+.5*R(i+3,j);c=1.2}else if(k<.88&&belt){n='hq_rock';s=.8+.5*R(i+4,j);c=1.5}else continue;
+   if(!clear(x,z,c))continue;put.push([x,z]);KIT.put(n,x,y-.05,z,R(i+1,j+2)*6.28,{keep:1,s})}
+  OLD_T.hqPlants=put.length}
+ // ---- rings of light in the plaza walk ----
+ KIT.def('hq_ring',{h:.3,r:51,near:230,far:900,shadow:false,hi:g=>{const ring=(c,R,w,y)=>g.add(torP(w/R,96,6),c,[0,y,0],[R,R,R*.09/w],[H2,0,0]);ring(LV,46.1,1.5,.03);ring(CY,44.3,.16,.05);ring(CY,47.9,.16,.05);for(let i=0;i<48;i++){const a=(i+.5)/48*T2;g.box(LV2,46.1*Math.cos(a),.125,46.1*Math.sin(a),2.9,.02,.12,[0,-a,0])}},lo:g=>{g.add(torP(.03,40,4),LV,[0,.03,0],[46.1,46.1,3],[H2,0,0])}});KIT.put('hq_ring',HX,Y,HZ,0,{keep:1});
+ // ---- the runway: kerb with a light line, markings, edge lights and the two taxi lines ----
+ KIT.def('hq_rwy',{h:.8,r:124,near:260,far:1500,shadow:false,hi:g=>{const L=108,R=11.8,arc=(r,y)=>{const P=[];for(const s of [1,-1])for(let i=0;i<=12;i++){const a=(-.5+i/12)*Math.PI;P.push([s*(L+r*Math.cos(a)),y,s*r*Math.sin(a)])}return P},gap=x=>Math.abs(Math.abs(x)-68)<7.6;
+   // kerb: two long sides (open where the taxiways join on the north side) and the two round ends
+   const run=(P,c,k)=>g.tube(c,P,P.map(()=>k),{seg:8,sub:1});for(const s of [-1,1]){const E=[];for(let i=0;i<=14;i++){const a=(-.5+i/14)*Math.PI;E.push([s*(L+R*Math.cos(a)),.08,R*Math.sin(a)])}run(E,LV,[.5,.34]);run(E.map(([x,y,z])=>[x*1.0008,.36,z*1.004]),CY,[.1,.07])}
+   run([[-L,.08,R],[0,.08,R],[L,.08,R]],LV,[.5,.34]);run([[-L,.36,R],[0,.36,R],[L,.36,R]],CY,[.1,.07]);for(const[a,b]of [[-L,-75.6],[-60.4,60.4],[75.6,L]]){run([[a,.08,-R],[(a+b)/2,.08,-R],[b,.08,-R]],LV,[.5,.34]);run([[a,.36,-R],[(a+b)/2,.36,-R],[b,.36,-R]],CY,[.1,.07])}
+   for(let x=-100;x<=100;x+=8)for(const s of [-1,1]){if(s<0&&gap(x))continue;g.rb(ND,x,.06,s*10.85,1.0,.14,.56,.06);g.rb(CY,x,.16,s*10.85,.72,.14,.34,.06)}for(const s of [-1,1])for(let i=-3;i<=3;i++){const a=i*.36,x=s*(L+10.1*Math.cos(a)),z=10.1*Math.sin(a);g.cyl(ND,x,.08,z,.42,.16,.4,12);g.cyl(AMB,x,.22,z,.28,.16,.22,12)}
+   for(const s of [-1,1])for(const q of [-1,1]){g.rb(LV,s*68+q*7.3,.06,-15.6,.6,.5,7.6,.2,0,GL);g.box(CY,s*68+q*7.3,.33,-15.6,.14,.04,6.8)}},
+  lo:g=>{for(const s of [-1,1]){g.box(LV,0,.1,s*11.8,216,.5,.9);g.box(CY,0,.38,s*11.8,216,.08,.16)}}});KIT.put('hq_rwy',HX,4.08,245,0,{keep:1});
+ // parking bays on the two dark aprons beside the hangars
+ KIT.def('hq_bays',{h:.2,r:14,near:120,far:420,shadow:false,small:true,hi:g=>{const M=C(0xf4f2ff,.6);for(let i=0;i<5;i++)g.box(M,-9.6+i*4.8,.02,-1.4,.2,.03,7.4);g.box(M,0,.02,2.3,19.4,.03,.2);for(let i=0;i<4;i++){const x=-7.2+i*4.8;g.rb(LV,x,.16,-4.5,2.6,.3,.5,.12,0,GL);g.box(AMB,x,.3,-4.22,1.6,.08,.06)}}});for(const s of [-1,1])KIT.put('hq_bays',HX+s*111.4,4.12,55.4,0,{keep:1});
+ // ---- the plaza side of the four shops ----
+ KIT.def('hq_bk',{h:11.4,r:16.5,near:130,far:700,hi:g=>{g.rb(W2,0,5.35,.2,29.2,10.9,.9,.3,0,GL);g.rb(LV,0,.75,.45,29.6,1.5,1.5,.4,0,GL);g.rb(C(0xffffff,.5),0,10.25,.5,29.4,.9,1.1,.36,0,ST(1,{m:[.3,.1]}));g.rb(CY,0,9.6,.72,28.2,.14,.1,.05);
+   const win=(x,y,w,h,n,m)=>{g.rb(NV,x,y,.62,w+.9,h+.9,.36,.5,0,GL);g.pane(C(0xffa42e,.92),[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],x,y,.84,0,WG(n,m));for(let i=1;i<n;i++)g.box(ND,x-w/2+i*w/n,y,.88,.16,h,.1);for(let i=1;i<m;i++)g.box(ND,x,y-h/2+i*h/m,.88,w,.16,.1);g.rb(LV,x,y-h/2-.62,.95,w+1.5,.36,1.0,.16,0,GL)};
+   win(-1.2,5.9,9.6,4.8,5,2);win(-10.2,5.9,5,4.2,2,2);
+   // service door with its little roof, a vent and pipes
+   g.rb(NV,8.0,3.3,.66,4.0,6.0,.4,.5,0,GL);g.rb(C(0x4a5ac8,.42),8.0,3.15,.86,3.2,5.4,.2,.3,0,GL);g.rb(C(0xffa42e,.92),8.0,4.7,.98,1.7,1.2,.1,.3);g.rb(W2,9.1,3.0,1.0,.18,.7,.16,.07);g.rb(C(0xffffff,.5),8.0,6.75,1.35,4.8,.42,1.7,.2,[.12,0,0],ST(1,{m:[.3,.1]}));g.rb(AMB,8.0,6.36,1.1,1.8,.2,.4,.09);
+   g.rb(NV,12.5,6.9,.62,2.9,2.5,.34,.34,0,GL);for(let i=0;i<4;i++)g.rb(C(0x3d50b0,.36),12.5,6.05+i*.56,.82,2.4,.32,.18,.09);g.rb(AMB,12.5,8.5,.7,2.4,.3,.2,.1);for(const k of [0,1])g.tube(SL,[[11.9+k*1.1,5.7,.8],[11.9+k*1.1,4.4,.95],[11.9+k*1.1,.4,.95]],.2,{seg:9,sub:2});g.rb(SL,12.45,.6,.95,2.4,1.0,.9,.22,0,GL);g.rb(CY,12.45,.7,1.42,1.2,.14,.06,.04);
+   // planters under the windows
+   for(const[x,w]of [[-1.2,9.4],[-10.2,5.2]]){const O=rrect2(w,1.7,.7,5);g.prism(O.map(([u,v])=>[u+x,v+1.95]),[[0,1,0,0],[.7,1,0,0]],LV,GL);const m=Math.round(w/1.35);for(let i=0;i<m;i++){const u=x-w/2+.8+i*(w-1.6)/(m-1);puff(g,u,.86,1.95,.58);fl(g,u+.25,1.42,2.1,.3,FC[i%5])}}},
+  lo:g=>{g.box(W2,0,5.35,.2,29.2,10.9,.9);g.box(C(0xffffff,.5),0,10.25,.5,29.4,.9,1.1,0,ST(1));for(const[x,w,h]of [[-1.2,9.6,4.8],[-10.2,5,4.2]]){g.box(NV,x,5.9,.66,w+.9,h+.9,.3);g.pane(C(0xffa42e,.92),[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],x,5.9,.84,0,WG(Math.round(w/2.2),2))}g.box(NV,8,3.3,.7,4,6,.3);g.box(GR,-1.2,.9,1.9,9,1,1.4)}});
+ // framed windows for the shop sides and the foot of the tower
+ KIT.def('hq_win',{h:6.6,r:3.8,near:105,far:560,small:true,hi:g=>{g.rb(NV,0,3.3,.12,6.1,5.5,.4,.5,0,GL);g.pane(C(0xffa42e,.92),[[-2.6,-2.3],[2.6,-2.3],[2.6,2.3],[-2.6,2.3]],0,3.3,.36,0,WG(2,2));g.box(ND,0,3.3,.4,.18,4.6,.1);g.box(ND,0,3.3,.4,5.2,.18,.1);g.rb(LV,0,.4,.45,6.7,.38,1.0,.17,0,GL);g.rb(LV,0,6.2,.28,6.5,.3,.7,.14,0,GL)},lo:g=>{g.box(NV,0,3.3,.12,6.1,5.5,.4);g.pane(C(0xffa42e,.92),[[-2.6,-2.3],[2.6,-2.3],[2.6,2.3],[-2.6,2.3]],0,3.3,.36,0,WG(2,2))}});
+ KIT.def('hq_bay',{h:11,r:5.6,near:130,far:800,hi:g=>{g.rb(NV,0,5.4,.1,6.3,9.6,.5,.6,0,GL);g.pane(C(0xffa42e,.92),[[-2.7,-4.2],[2.7,-4.2],[2.7,4.2],[-2.7,4.2]],0,5.4,.42,0,WG(2,3));g.box(ND,0,5.4,.46,.18,8.4,.1);for(const y of [-1.4,1.4])g.box(ND,0,5.4+y,.46,5.4,.18,.1);for(const s of [-1,1])g.rb(LV,s*3.5,5.4,.2,.7,10.4,.9,.3,0,GL);g.rb(LV,0,.4,.5,7.6,.7,1.3,.3,0,GL);g.rb(CY,0,.86,.95,5.6,.12,.1,.05);g.rb(LV,0,10.4,.4,7.6,.6,1.1,.26,0,GL)},lo:g=>{g.box(LV,0,5.4,.05,7.6,10.8,.5);g.pane(C(0xffa42e,.92),[[-2.7,-4.2],[2.7,-4.2],[2.7,4.2],[-2.7,4.2]],0,5.4,.42,0,WG(2,3))}});
+ HQ_SHOPS.forEach(([id,name,x,hex],i)=>{const R=18.62;KIT.put('rf_ac',x+13.6,R,i%2?175.4:187.6,-H2,{keep:1,s:.9});if(id!=='garage')KIT.put('rf_ac',x-13.6,R,i%2?187.6:175.4,H2,{keep:1,s:.9});KIT.put('rf_vent',x+13.4,R,i%2?185.5:177.5,i,{keep:1});KIT.put('rf_vent',x-13.4,R,i%2?177:186,i+2,{keep:1});KIT.put('hq_bk',x,Y+.1,168.7,Math.PI,{keep:1,tint:hex});addBox(x+1.2,166.8,9.6,1.8,Y+1.0,Y-1,true);addBox(x+10.2,166.8,5.4,1.8,Y+1.0,Y-1,true);for(const s of [-1,1])for(const j of [-1,0,1])if(!(id==='garage'&&s>0))KIT.put('hq_win',x+s*16.96,6.7,181+j*7,s*H2,{keep:1})});
+ for(let j=0;j<6;j++)KIT.put('hq_bay',HX-25.4,6.0,HZ-17.5+j*7,-H2,{keep:1});for(const s of [-1,1]){for(let j=0;j<7;j++)KIT.put('hq_bay',HX-21+j*7,6.0,HZ+s*22.4,s>0?0:Math.PI,{keep:1});KIT.put('hq_bay',HX+25.4,6.0,HZ+s*16,H2,{keep:1})}
+}
+/*</LANDS-B34>*/
 for(const [id,name,x,hex] of HQ_SHOPS){
  const c='#'+hex.toString(16);
  hqBadge(id,x,19.35,195.09,c,8.7);hqSign([name],c,x,13.7,196.94,0,14,3.65)
