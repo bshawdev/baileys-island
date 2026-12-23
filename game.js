@@ -1069,7 +1069,8 @@ const LEAFT=T.leaf*2,crownLeaf=sphP(7,4);
 function leafShade(base,k){return(x,y,z)=>{const t=clamp(.62+y*.32+.06*Math.sin(x*9+z*7),.3,1.12);return[base[0]*t*(1+k*.04),base[1]*t,base[2]*t*.95,LEAFT]}}
 // Five sections per frond, with a thick central fold and a drooping tip.
 const palmFrond=loftP([[0,0,0,.18,.13],[.76,0,.69,.69,.23],
- [1.55,.04,.98,.88,.26],[2.41,.12,.76,.68,.19],[3.04,.18,.02,.01,.01]],4,false);
+ [1.55,.04,.98,.88,.26],[2.41,.12,.76,.68,.19],[3.04,.18,.02,.01,.01]],4,false),
+ palmFar=loftP([[0,0,0,.2,.14],[1.35,.03,.95,.85,.25],[3.04,.18,.02,.03,.02]],4,false);
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
  if(kind===0){
   g.add(TAPER,bark,[x,y+1.5*s,z],[.34*s,3.1*s,.34*s],0,bk);
@@ -2508,7 +2509,7 @@ const KIT=(()=>{
    if(t.solid&&!o.nobox)(landOf(x,z)?landSolid:addSolid)({x,z,r:t.solid*s,top:y+(t.top||t.h)*sy,plane:!!t.box||t.h>9});
    if(own)ungrp()}
   t.dirty=true;return it}
- K.drop=it=>{const i=it.t.items.indexOf(it);if(i>=0)it.t.items.splice(i,1);it.t.dirty=true};
+ K.has=n=>types.has(n);K.drop=it=>{const i=it.t.items.indexOf(it);if(i>=0)it.t.items.splice(i,1);it.t.dirty=true};
  function pose(it,x,y,z,yaw,pitch,roll,s){it.x=x;it.y=y;it.z=z;it.yaw=yaw;const k=s||it.s;compose(it.M,x,y,z,pitch||0,yaw,roll||0,k,s||it.sy,k);it.t.dirty=true}
  function install(TH,scene,geo12,U,TOON,EXT){
   const cache={hi:'hi',lo:'lo'},V=TH.Vector3,fr=new TH.Frustum(),pm=new TH.Matrix4(),sp=new TH.Sphere();
@@ -5510,10 +5511,10 @@ const BFX=(()=>{
  function rdir(){const z=rn(-1,1),a=rn(0,Math.PI*2),r=Math.sqrt(1-z*z);return[r*Math.cos(a),z,r*Math.sin(a)]}
  F.ok=()=>F.inst&&!OL();
  F.C=C;F.rn=rn;F.rdir=rdir;
- // ---- sprite atlas: 4 x 2 cells of 256 px ----
+ // ---- sprite atlas: 4 x 3 cells of 256 px ----
  // 0 glow, 1 smoke puff, 2 flame (points +x), 3 water drop, 4 star sparkle,
- // 5 streak (along +x), 6 ring, 7 electric bolt
- function drawAtlas(){const S2=256,cv=document.createElement('canvas');cv.width=S2*4;cv.height=S2*2;const x=cv.getContext('2d');
+ // 5 streak (along +x), 6 ring, 7 electric bolt, 8 confetti flake, 9 rock shard, 10 leaf, 11 air bubble
+ function drawAtlas(){const S2=256,cv=document.createElement('canvas');cv.width=S2*4;cv.height=S2*3;const x=cv.getContext('2d');
   let sd=91;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const cell=(i,fn)=>{x.save();x.translate((i%4)*S2,(i>>2)*S2);x.beginPath();x.rect(0,0,S2,S2);x.clip();fn(S2);x.restore()};
   const rad=(cx,cy,r,stops)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);for(const[o,c]of stops)g.addColorStop(o,c);x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill()};
@@ -5539,14 +5540,18 @@ const BFX=(()=>{
    const bolt=(px,py,a,len,w,depth)=>{x.lineWidth=w;x.beginPath();x.moveTo(px,py);let cx=px,cy=py;const n=7;
     for(let i=1;i<=n;i++){const t=i/n;cx=px+Math.cos(a)*len*t+(R()-.5)*s*.09;cy=py+Math.sin(a)*len*t+(R()-.5)*s*.09;x.lineTo(cx,cy);if(depth&&R()<.3)bolt(cx,cy,a+(R()-.5)*1.6,len*.35,w*.6,0)}x.stroke()};
    x.strokeStyle='rgba(255,255,255,.5)';x.shadowBlur=s*.05;bolt(s*.08,s*.5,0,s*.84,s*.04,1);x.strokeStyle='rgba(255,255,255,1)';x.shadowBlur=0;sd=91;bolt(s*.08,s*.5,0,s*.84,s*.015,1)});
+  cell(8,s=>{const g=x.createLinearGradient(s*.18,0,s*.82,0);g.addColorStop(0,'#fff');g.addColorStop(.49,'#e4e4e4');g.addColorStop(.51,'#b4b4b4');g.addColorStop(1,'#d8d8d8');x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(s*.18,s*.3,s*.64,s*.4,s*.05):x.rect(s*.18,s*.3,s*.64,s*.4);x.fill()});
+  cell(9,s=>{const P=[[.5,.08],[.82,.26],[.9,.58],[.62,.9],[.26,.84],[.1,.5],[.24,.2]],c=[.46,.44],sh=[245,205,150,110,130,190,250];P.forEach((a,i)=>{const b=P[(i+1)%7],v=sh[i];x.fillStyle=`rgb(${v},${v},${v})`;x.beginPath();x.moveTo(c[0]*s,c[1]*s);x.lineTo(a[0]*s,a[1]*s);x.lineTo(b[0]*s,b[1]*s);x.closePath();x.fill();x.strokeStyle=x.fillStyle;x.lineWidth=2;x.stroke()})});
+  cell(10,s=>{x.fillStyle='#fff';x.beginPath();x.moveTo(s*.06,s*.5);x.bezierCurveTo(s*.3,s*.12,s*.7,s*.14,s*.94,s*.5);x.bezierCurveTo(s*.7,s*.86,s*.3,s*.88,s*.06,s*.5);x.fill();x.fillStyle='rgba(120,120,120,.45)';x.beginPath();x.moveTo(s*.06,s*.5);x.bezierCurveTo(s*.3,s*.88,s*.7,s*.86,s*.94,s*.5);x.closePath();x.fill();x.strokeStyle='rgba(255,255,255,1)';x.lineWidth=s*.03;x.beginPath();x.moveTo(s*.08,s*.5);x.lineTo(s*.92,s*.5);x.stroke()});
+  cell(11,s=>{x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.arc(s/2,s/2,s*.42,0,7);x.fill();x.lineWidth=s*.045;x.strokeStyle='rgba(255,255,255,.95)';x.beginPath();x.arc(s/2,s/2,s*.42,0,7);x.stroke();x.lineCap='round';x.lineWidth=s*.06;x.beginPath();x.arc(s/2,s/2,s*.29,3.5,4.5);x.stroke();rad(s*.66,s*.68,s*.09,[[0,'rgba(255,255,255,.9)'],[1,'rgba(255,255,255,0)']])});
   const t=new TH.CanvasTexture(cv);t.colorSpace=TH.NoColorSpace;t.generateMipmaps=true;t.minFilter=TH.LinearMipmapLinearFilter;t.anisotropy=4;return t}
  const VS=`attribute vec3 iP;attribute vec4 iC;attribute vec4 iD;attribute vec3 iV;varying vec2 vUv;varying vec4 vC;
 void main(){vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);vec3 U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
- vec2 q=position.xy;vec2 d=vec2(cos(iD.y),sin(iD.y));
+ vec2 q=position.xy;vec2 d=vec2(cos(iD.y),sin(iD.y));if(iD.z>7.5&&iD.z<8.5||iD.z>9.5&&iD.z<10.5)q.y*=.14+.86*abs(cos(iD.y*1.7)); // flakes and leaves tumble
  if(iD.w>0.){vec2 sv=vec2(dot(iV,R),dot(iV,U));float l=length(sv);if(l>1e-3)d=sv/l;q.x*=1.+iD.w*l;}
  vec2 r=vec2(q.x*d.x-q.y*d.y,q.x*d.y+q.y*d.x);vec3 wp=iP+(R*r.x+U*r.y)*iD.x;
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
- vec2 uu=uv*.96+.02;vUv=vec2((uu.x+mod(iD.z,4.))*.25,(uu.y+1.-floor(iD.z/4.))*.5);vC=iC;}`;
+ vec2 uu=uv*.96+.02;vUv=vec2((uu.x+mod(iD.z,4.))*.25,(uu.y+2.-floor(iD.z/4.))/3.);vC=iC;}`;
  const FS=`uniform sampler2D uT;varying vec2 vUv;varying vec4 vC;
 void main(){vec4 t=texture2D(uT,vUv);float a=t.a*vC.a;if(a<.004)discard;gl_FragColor=vec4(vC.rgb*t.rgb,a);
 #include <tonemapping_fragment>
@@ -5689,6 +5694,192 @@ float r=e*smoothstep(1.-uW*2.4,1.-uW*.35,d);float inner=e*.16*smoothstep(.25,1.,
    for(let i=0;i<14;i++){const a=i/14*6.283,r=rn(1,3);P({x:bx+Math.cos(a)*r,y:by+rn(-1,1),z:bz+Math.sin(a)*r,vx:-Math.sin(a)*9+Math.cos(a)*4,vy:rn(0,3),vz:Math.cos(a)*9+Math.sin(a)*4,L:rn(.5,.9),s0:rn(.8,1.6),s1:.2,c0:GCOL[i&3],f:4,r:rn(0,6.3),vr:rn(-4,4),d:1.5})}
    if(G.near)F.ring(bx,G.g+.2,bz,0,1,0,1,9,.6,C(0xb07bff,2.4),.9,.1)}};
  return F})();
+/*<LANDS-B30>*/
+// ===== Soft effects for everything that used to be little dots, and the volcano eruption (docs/art/ref/volcano-eruption.jpg) =====
+// smoke puffs, water drops, sparks, stars and confetti, picked from the colours the old call asked for
+function emitFX(x,y,z,n,cols,spd,size,life,grav,up){
+ const rn=BFX.rn,C=BFX.C,P=BFX.P,N=ENV.night,nt=1-.42*N,lin=(c,m,o=0)=>[Math.pow(c[0],2.2)*m+o,Math.pow(c[1],2.2)*m+o,Math.pow(c[2],2.2)*m+o],mul=(c,m)=>[c[0]*m,c[1]*m,c[2]*m],dn=(d,b,m=1)=>{const a=C(d),q=C(b);return[(a[0]+(q[0]-a[0])*N)*m,(a[1]+(q[1]-a[1])*N)*m,(a[2]+(q[2]-a[2])*N)*m]},cool=c=>[c[0]*(1-.3*N),c[1]*(1-.42*N),c[2]*(1+.12*N)];
+ let k=cols===SMOKE?'smoke':cols===DUST?'dust':cols===SPLASH?'splash':cols===CONF?'conf':cols===BOOM?'boom':cols===FLAME?'flame':cols===SPARK?'spark':cols===GOLD?'gold':cols===BUB?'bub':'',mx=0,mn=9,gr=0;
+ if(!k){let sat=0;for(const c of cols){const a=Math.max(c[0],c[1],c[2]),b=Math.min(c[0],c[1],c[2]);mx=Math.max(mx,a);mn=Math.min(mn,a);sat=Math.max(sat,a-b);if(c[1]>c[0]*1.25&&c[1]>c[2]*1.2)gr++}k=mx>1.04?'glow':grav>=3?(gr===cols.length?'leaf':sat>.35?'conf':'shard'):sat>.36||mn>.84&&grav>=0?'glow':'puff'}
+ if(S.gfx==='low')n=Math.ceil(n*.5);const soft=k==='smoke'||k==='dust'||k==='puff';if(soft&&n>2)n=Math.ceil(n*.55);
+ const S0=k==='smoke'?dn(0xb4b8ca,0x8474b8):k==='dust'?dn(0xd9c7a1,0xb98ca4,.9):null,S1=k==='smoke'?dn(0x4a4860,0x2a1f4c):k==='dust'?dn(0x86745a,0x573a66):null;
+ for(let i=0;i<n;i++){const a=Math.random()*6.2832,e=Math.random()*2-1,s=spd*(.4+Math.random()*.6),q=Math.sqrt(1-e*e),o={x,y,z,vx:Math.cos(a)*q*s,vy:e*s+(up||0),vz:Math.sin(a)*q*s,L:life*(.6+Math.random()*.4),g:grav,d:1.3},w=size*(.7+Math.random()*.6),c=cols[(Math.random()*cols.length)|0];
+  if(soft){const c0=S0||mul(cool(lin(c,.95)),.85+.15*nt),c1=S1||mul(cool(lin(c,.5)),nt);P(Object.assign(o,{add:false,L:o.L*1.2,s0:w*1.5,s1:w*3.3,c0,c1,a:.55,f:1,r:rn(0,6.3),vr:rn(-.7,.7),fi:.1,ap:1.2}))}
+  else if(k==='splash'){P(Object.assign(o,{add:false,s0:w*1.1,s1:w*.6,c0:i%3?[.16,.62,.98]:[.62,.96,1.12],a:.96,f:3,st:.03,d:.6,fi:.02,ap:.45}));if(i%5===0&&size>.3)P({add:false,x,y:y+.2,z,vx:o.vx*.5,vy:Math.abs(o.vy)*.4,vz:o.vz*.5,L:o.L*1.2,s0:w*2,s1:w*5,c0:dn(0xd8f2ff,0x9ab4f0),a:.3,f:1,r:rn(0,6.3),d:2,g:0,fi:.1})}
+  else if(k==='flame')P(Object.assign(o,{L:o.L*1.1,s0:w*1.7,s1:w*.7,c0:C(0xffd048,1.25),c1:C(0xff6a10,1.1),c2:C(0x9c1f08,.6),f:i%3?2:0,r:1.57+rn(-.5,.5),fi:.05}));
+  else if(k==='boom'){const m=i%4;if(m===3)P(Object.assign(o,{add:false,L:o.L*1.5,s0:w*1.8,s1:w*4.6,c0:dn(0x9aa0ad,0x7a68b0),c1:dn(0x3c3f4c,0x2a1f4c),a:.6,f:1,r:rn(0,6.3),g:-1,d:2,fi:.1}));else if(m===2)P(Object.assign(o,{vx:o.vx*1.6,vy:o.vy*1.6,vz:o.vz*1.6,s0:w*.5,s1:w*.16,c0:C(0xffd56a,3),c1:C(0xff5a14,1.6),f:5,st:.06,g:9,fi:.02}));else P(Object.assign(o,{s0:w*1.8,s1:w*3.8,c0:C(0xffd65a,1.5),c1:C(0xff7a18,1.15),c2:C(0xa3240c,.6),f:i%3?2:0,r:1.57+rn(-.7,.7),vr:rn(-1,1),d:3,fi:.04}))}
+  else if(k==='spark')P(Object.assign(o,{s0:w*1.2,s1:w*.35,c0:lin(c,2.8,.15),f:i%3?5:4,st:.045,fi:.02}));
+  else if(k==='gold')P(Object.assign(o,{s0:w*2,s1:w*.5,c0:C(0xffd45a,2.4),c1:C(0xffa21c,1.5),f:i%3?4:0,r:rn(0,1.6),vr:rn(-2,2),fi:.03}));
+  else if(k==='glow')P(Object.assign(o,{s0:w*1.9,s1:w*.45,c0:mx>1.04?mul(c,1.2):lin(c,2.2,.08),f:i%4?0:4,fi:.03}));
+  else if(k==='bub')P(Object.assign(o,{add:false,s0:w*.8,s1:w*1.5,c0:C(0xbfeeff),a:.8,f:11,r:rn(-.4,.4),fi:.1,ap:.5}));
+  else if(k==='leaf')P(Object.assign(o,{add:false,L:o.L*1.3,s0:w*1.2,s1:w,c0:lin(c,1.2*nt,.01),f:10,r:rn(0,6.3),vr:rn(-7,7),g:grav*.6,d:1.8,fi:.02,ap:.3}));
+  else if(k==='conf')P(Object.assign(o,{add:false,L:o.L*1.25,s0:w,s1:w,c0:lin(c,1.15,.02),f:8,r:rn(0,6.3),vr:rn(-14,14),g:grav*.75,fi:.02,ap:.3}));
+  else{P(Object.assign(o,{add:false,s0:w*1.15,s1:w*.9,c0:cool(lin(c,1.3,.01)),f:9,r:rn(0,6.3),vr:rn(-9,9),d:.4,fi:.02,ap:.35}));if(i%3===0)P({add:false,x,y,z,vx:o.vx*.5,vy:o.vy*.4,vz:o.vz*.5,L:o.L*1.2,s0:w*1.6,s1:w*3.6,c0:dn(0xb9a98f,0x9a80a8),c1:dn(0x6b604f,0x43305c),a:.45,f:1,r:rn(0,6.3),d:2,g:-1,fi:.1})}}
+}
+if(BIGW){
+ const {C}=OLD.P,T2=Math.PI*2,hs=(a,b)=>{const q=Math.sin(a*12.9898+b*78.233)*43758.5453;return q-Math.floor(q)},nrm=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)};
+ const tri=(g,c,a,b,d,o)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let m=nrm([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]);const e=[(a[0]+b[0]+d[0])/3-o[0],(a[1]+b[1]+d[1])/3-o[1],(a[2]+b[2]+d[2])/3-o[2]];const f=m[0]*e[0]+m[1]*e[1]+m[2]*e[2]<0;if(f)m=m.map(q=>-q);for(const q of f?[a,d,b]:[a,b,d])g.a.push(...q,...m,c[0],c[1],c[2],Math.min(c[3],1),0,0)};
+ const RK=[C(0x6b4682,.27),C(0x583a70,.25),C(0x7d5490,.29),C(0x4a3060,.23)],WL=C(0x2b1838,.16),HOT=C(0xffc21a,.62),HOT2=C(0xff9408,.6),HOT3=C(0xff5200,.6);
+ // dark plates with glowing seams between them, wrapped around a ball
+ const F5=(1+Math.sqrt(5))/2,DV=[];for(const x of [-1,1])for(const y of [-1,1]){for(const z of [-1,1])DV.push([x,y,z]);DV.push([0,x/F5,y*F5],[x/F5,y*F5,0],[x*F5,0,y/F5])}
+ const DF=[];for(const a of [-1,1])for(const b of [-1,1])DF.push([a,0,b*F5],[b*F5,a,0],[0,b*F5,a]);
+ const shell=(g,R,sd)=>{g.ball(HOT,0,0,0,R*.8);const J=DV.map((v,i)=>nrm(nrm(v).map((q,k)=>q+(hs(i+sd,k+3)-.5)*.34)));DF.forEach((f0,fi)=>{const f=nrm(f0),near=DV.map((v,i)=>[i,nrm(v).reduce((s,q,k)=>s+q*f[k],0)]).sort((a,b)=>b[1]-a[1]).slice(0,5).map(q=>q[0]);const ux=nrm(Math.abs(f[1])<.9?[f[2],0,-f[0]]:[1,0,0]),uy=[f[1]*ux[2]-f[2]*ux[1],f[2]*ux[0]-f[0]*ux[2],f[0]*ux[1]-f[1]*ux[0]];
+   near.sort((a,b)=>{const A=nrm(DV[a]),B=nrm(DV[b]),d=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];return Math.atan2(d(A,uy),d(A,ux))-Math.atan2(d(B,uy),d(B,ux))});const P=near.map(i=>J[i]),c=nrm(P.reduce((s,q)=>[s[0]+q[0],s[1]+q[1],s[2]+q[2]],[0,0,0])),k=.125+.05*hs(fi,sd),rr=1+.09*(hs(fi+7,sd)-.4),at=(q,r,e)=>nrm(q.map((v,i)=>v+(c[i]-v)*e)).map(v=>v*r*R),col=RK[(fi+sd)%4],mid=c.map((v,i)=>(v+.16*(hs(fi,i+sd)-.5))*R*rr*1.03);
+   P.forEach((q,i)=>{const n=P[(i+1)%5],a=at(q,rr*.985,k),b=at(n,rr*.985,k),h=a.map((v,j)=>(v+b[j])/2*1.02);tri(g,RK[(fi+i+sd)%4],a,h,mid,[0,0,0]);tri(g,col,h,b,mid,[0,0,0]);const a1=at(q,.94,k*.82),b1=at(n,.94,k*.82),a2=at(q,.76,k*.4),b2=at(n,.76,k*.4);tri(g,WL,a,b,b1,mid);tri(g,WL,a,b1,a1,mid);tri(g,HOT3,a1,b1,b2,mid);tri(g,HOT2,a1,b2,a2,mid)})})};
+ KIT.def('vol_bomb',{h:2,r:1.2,near:900,far:3000,dyn:1,shadow:false,hi:g=>shell(g,1,3)});
+ KIT.def('vol_stone',{h:2,r:1.2,near:500,far:1200,dyn:1,shadow:false,hi:g=>{OLD.rock(g,RK[1],0,0,0,1,.94,1.02,5);OLD.rock(g,RK[0],.3,.24,-.2,.7,.66,.72,9)}});
+ // the newborn island: a low dome of dark plates with lava shining between them
+ KIT.def('vol_mound',{h:18,r:36,near:900,far:3000,dyn:1,shadow:false,hi:g=>{const R=32,HH=13.5,Y=(x,z)=>{const r=Math.hypot(x,z)/R;return r>=1?-(r-1)*34:HH*Math.pow(1-r*r,.62)},M=9,N=44,ring=(k,i)=>{const r=R*.94*Math.pow(k/M,.82),a=i/N*T2;return[r*Math.cos(a),Y(r*Math.cos(a),r*Math.sin(a))-.5-1.6*(k/M)**6,r*Math.sin(a)]},O=[0,-20,0];
+   for(let k=0;k<M;k++)for(let i=0;i<N;i++){const c=k<3?HOT:k<5?C(0xffa810,.6):k<7?HOT2:C(0xf04800,.56),a=ring(k,i),b=ring(k,i+1),d=ring(k+1,i+1),e=ring(k+1,i);if(k)tri(g,c,a,b,d,O);tri(g,c,a,d,e,O)}
+   const S=5.83,Q=(x,z)=>{const a=Math.round(x*3.1),b=Math.round(z*3.1);return[x+(hs(a,b)-.5)*S*.62,z+(hs(b+9,a)-.5)*S*.62]};let n=0;
+   for(let i=-5;i<=5;i++)for(let j=-6;j<=6;j++){const cx=S*1.5*i+.31,cz=S*1.7320508*(j+(i&1)*.5)+.17,rc=Math.hypot(cx,cz);if(rc>R*1.1)continue;const P=[];for(let k=0;k<6;k++)P.push(Q(cx+S*Math.cos(k*T2/6),cz+S*Math.sin(k*T2/6)));let mx=0,mz=0;for(const[a,b]of P){mx+=a/6;mz+=b/6}n++;const lift=.25+1.25*hs(n,2)*(1-.4*rc/R),k0=.13+.05*hs(n,5),pt=(q,e,h)=>{const x=q[0]+(mx-q[0])*e,z=q[1]+(mz-q[1])*e;return[x,Y(x,z)+h,z]},mid=[mx+(hs(n,7)-.5)*2,Y(mx,mz)+lift+.55,mz+(hs(n,8)-.5)*2],low=[mx,Y(mx,mz)-6,mz];
+    P.forEach((q,m)=>{const w=P[(m+1)%6],a=pt(q,k0,lift),b=pt(w,k0,lift),a1=pt(q,k0*.86,lift*.35),b1=pt(w,k0*.86,lift*.35),a2=pt(q,k0*.55,-.9),b2=pt(w,k0*.55,-.9);tri(g,RK[(n+(m>>1))%4],a,b,mid,low);tri(g,WL,a,b,b1,low);tri(g,WL,a,b1,a1,low);tri(g,HOT3,a1,b1,b2,low);tri(g,HOT2,a1,b2,a2,low)})}
+   [[29,8,3.6,2.9],[25,-19,2.8,2.2],[-30,6,3.2,2.5],[-14,29,2.6,2.1],[33,-4,1.9,1.5]].forEach(([x,z,s,h],i)=>OLD.rock(g,C(0x6b5490,.3),x,.2,z,s,h,s*.94,i*5+2))}});
+}
+const VFX=(()=>{
+ const G={ok:false,heat:.18,flow:.5,wide:.4,lava:{value:0}};let TH=null,A=null,Pf=null,Cr=null,uni=null,glow=null,ribbon=null,mound=null,bang=0,foamT=0,smkT=0,ripT=0,starT=0,stoneT=0,rib=1;const walls=[],hitU={value:null};let wallU=null;const arcs=[],puffs=[],crowns=[],stones=[],growing=[],pool={},MA=190,MP=330,MC=16,rn=(a,b)=>a+Math.random()*(b-a),X=VOLC[0],Z=VOLC[1];
+ // the show, in seconds since the first rumble: blast, new rock comes up, green island pushes it aside, island ready, all quiet
+ const TL=G.TL={blast:2,rock0:5.6,rock1:8.3,isl0:8.9,isl1:10.9,sink0:10.1,sink1:12,done:12.05,end:15.8};
+ const FOG='uniform vec3 uFog;uniform vec2 uFr;vec3 fogit(vec3 c,float d,float k){float f=clamp((d-uFr.x)/(uFr.y-uFr.x),0.,1.);return mix(c,uFog,f*f*(3.-2.*f)*k);}\n',OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+ G.install=(th,scene)=>{if(!BIGW)return;TH=th;hitU.value=new TH.Vector4(0,-999,0,-99);const Y=OLD.hillY||H,RY=H(X+17,Z),FY=H(X,Z);uni={uT:{value:0},uHeat:{value:.18},uFlow:{value:.5},uWide:{value:.4},uFog:{value:new TH.Vector3()},uFr:{value:new TH.Vector2(320,1500)},uDay:{value:0}};
+  const inst=(g,max,defs)=>{const o={g};for(const[k,s]of defs){const b=new TH.InstancedBufferAttribute(new Float32Array(max*s),s);b.setUsage(TH.DynamicDrawUsage);g.setAttribute(k,b);o[k]=b}g.instanceCount=0;return o},add=(g,m,ro)=>{const o=new TH.Mesh(g,m);o.frustumCulled=false;if(ro!=null)o.renderOrder=ro;scene.add(o);return o};
+  // ---- curved tongues of lava or water: a rounded head, a thin tail, bent along the path it was thrown on ----
+  {const N=18,M=9,pos=[],idx=[];for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const a=j/M*Math.PI*2;pos.push(i/N,Math.cos(a),Math.sin(a))}for(let i=0;i<N;i++)for(let j=0;j<M;j++){const p=i*(M+1)+j,q=p+M+1;idx.push(p,q,p+1,p+1,q,q+1)}
+   const g=new TH.InstancedBufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute(pos,3));g.setIndex(idx);A=inst(g,MA,[['iO',3],['iV',3],['iT',4],['iG',2]]);
+   A.o=add(g,new TH.ShaderMaterial({uniforms:uni,side:TH.DoubleSide,vertexShader:`attribute vec3 iO,iV;attribute vec4 iT;attribute vec2 iG;uniform float uT;varying vec3 vN,vV;varying vec2 vA;varying float vU,vK,vD,vS;
+void main(){float u=position.x,s=iT.x-u*iT.y,sc=max(s,0.);vec3 p=iO+iV*sc;p.y-=.5*iG.x*sc*sc;vec3 tg=iV;tg.y-=iG.x*sc;tg=normalize(tg+vec3(1e-4,1e-5,0.));vec3 a=normalize(cross(tg,vec3(.03,.02,1.))),b=cross(tg,a);
+ float h=.10,cap=sqrt(max(0.,1.-(1.-min(1.,u/h))*(1.-min(1.,u/h)))),r=u<h?cap:pow(max(0.,1.-(u-h)/(1.-h)),.62);
+ if(iT.w>2.5){float w=u<h?cap*.82:mix(.82,.5,smoothstep(.1,.42,u));w=mix(w,1.35,smoothstep(.4,1.,u));r=mix(w,r*.9,smoothstep(iT.y*.92,iT.y*1.3,iT.x));}
+ r*=1.+.16*sin(u*17.-uT*9.+iG.y*6.);r*=iT.z*smoothstep(0.,.04,s+iT.y*.02);
+ vec3 n=a*position.y+b*position.z;p+=n*r;vN=n;vA=position.yz;vU=u;vK=iT.w;vS=iG.y;vec4 q=viewMatrix*vec4(p,1.);vV=cameraPosition-p;vD=-q.z;gl_Position=projectionMatrix*q;}`,
+    fragmentShader:FOG+`varying vec3 vN,vV;varying vec2 vA;varying float vU,vK,vD,vS;uniform float uDay,uT;void main(){float f=abs(dot(normalize(vN),normalize(vV)));vec3 c;
+ if(vK<.5||vK>2.5){float k=vK>2.5?.12:.5;c=mix(vec3(.92,.055,.003),vec3(1.1,.30,.008),smoothstep(.10,.5,f));c=mix(c,vec3(1.18,.80,.07),smoothstep(.42,.9,f)*(1.-k*vU));c*=1.-.3*k*vU;}
+ else if(vK>1.5){float an=atan(vA.y,vA.x),n1=.5+.5*sin(an*3.+uT*9.-vU*11.+vS*6.),n2=.5+.5*sin(an*5.-uT*13.-vU*17.),g=vU+.30*n1*vU+.24*n2*vU;float k=.5+.5*sin(an*7.+vU*15.-uT*19.+vS*9.);if(g+.12*k>.94)discard;float e=g+.30*(1.-f)+.20*k*(.3+vU);c=mix(vec3(1.18,.86,.12),vec3(1.12,.36,.01),smoothstep(.12,.48,e));c=mix(c,vec3(.86,.05,.004),smoothstep(.5,.95,e));}
+ else{c=mix(vec3(.04,.42,.78),vec3(.22,.86,1.15),smoothstep(.1,.6,f));c=mix(c,vec3(1.05,1.25,1.35),smoothstep(.62,.95,f)*.9);c*=.8+.35*uDay;}
+ gl_FragColor=vec4(fogit(c,vD,vK<.5||vK>1.5?.35:.8),1.);`+OUT+'}'}))}
+  // ---- round cartoon smoke: violet on top, lit orange from below while it is hot; white when it is steam or foam ----
+  {const g=new TH.InstancedBufferGeometry().copy(new TH.IcosahedronGeometry(1,3));Pf=inst(g,MP,[['iP',4],['iH',4]]);
+   Pf.o=add(g,new TH.ShaderMaterial({uniforms:uni,transparent:true,depthWrite:false,vertexShader:`attribute vec4 iP,iH;uniform float uT;varying vec3 vN,vV;varying vec3 vH;varying float vD;
+void main(){vec3 n=normalize(position);float b=sin(n.x*3.1+iH.z*9.+uT*.7)*sin(n.y*2.7+iH.z*5.)*sin(n.z*3.3-uT*.5+iH.z*3.);vec3 p=iP.xyz+n*iP.w*(1.+.11*b)*vec3(1.,.93,1.);vN=n;vH=vec3(iH.x,iH.y,iH.w);vec4 q=viewMatrix*vec4(p,1.);vV=cameraPosition-p;vD=-q.z;gl_Position=projectionMatrix*q;}`,
+    fragmentShader:FOG+`varying vec3 vN,vV,vH;varying float vD;uniform float uDay;void main(){vec3 n=normalize(vN);float up=n.y*.5+.5,f=max(0.,dot(n,normalize(vV))),rim=pow(1.-f,2.6);
+ vec3 cool=mix(vec3(.040,.014,.105),vec3(.215,.105,.43),smoothstep(.05,.95,up))*(1.-.35*rim);cool=mix(cool,mix(vec3(.16,.15,.20),vec3(.44,.42,.50),up),uDay*.75);
+ float h=clamp(vH.x*(1.35-1.35*up),0.,1.);vec3 hot=mix(vec3(.50,.055,.045),vec3(1.05,.27,.012),smoothstep(.2,1.,h));vec3 c=mix(cool,hot,smoothstep(0.,.6,h));
+ vec3 st=mix(vec3(.115,.07,.27),vec3(.50,.40,.74),smoothstep(.02,.95,up))*(1.-.2*rim);st=mix(st,vec3(.95,.34,.10),clamp(vH.x*(1.-up)*1.5,0.,.8));st=mix(st,mix(vec3(.42,.44,.55),vec3(.92,.94,1.),up),uDay*.7);
+ vec3 fo=mix(vec3(.24,.34,.66),vec3(.80,.90,1.05),smoothstep(.15,.85,up));c=mix(c,st,clamp(vH.y*2.,0.,1.));c=mix(c,fo,clamp(vH.y*2.-1.,0.,1.));if(vH.y>1.5){c=mix(vec3(.03,.42,.80),vec3(.38,.88,1.08),smoothstep(.1,.8,up));c+=vec3(.9)*pow(max(0.,dot(n,normalize(vec3(.35,.75,.45)))),26.);}
+ float a=smoothstep(.02,.27,f)*vH.z;if(a<.01)discard;
+ gl_FragColor=vec4(fogit(c,vD,.75),a);`+OUT+'}'}),5)}
+  // ---- the crown of water where a bomb hits the sea ----
+  {const N=208,M=8,pos=[],idx=[];for(let j=0;j<=M;j++)for(let i=0;i<=N;i++)pos.push(i/N,j/M,0);for(let j=0;j<M;j++)for(let i=0;i<N;i++){const p=j*(N+1)+i,q=p+N+1;idx.push(p,p+1,q,p+1,q+1,q)}const g=new TH.InstancedBufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute(pos,3));g.setIndex(idx);Cr=inst(g,MC,[['iC',4],['iS',1]]);
+   Cr.o=add(g,new TH.ShaderMaterial({uniforms:uni,transparent:true,side:TH.DoubleSide,vertexShader:`attribute vec4 iC;attribute float iS;varying vec3 vN,vV;varying float vH,vU,vD,vP;void main(){float a=position.x,v=position.y,u=iC.w,w=a*13.+iS*7.,cell=fract(w),id=mod(floor(w),13.),hh=fract(sin(id*12.99+iS*78.2)*43758.5),th=a*6.28318;
+ float sp=pow(.5-.5*cos(cell*6.28318),.62),env=pow(max(0.,sin(min(1.,.06+.94*u)*3.1)),.75),R=iC.z*(3.1+4.4*sqrt(u)),hg=v*(.34+.66*sp),r=R*(1.+.62*hg*hg*(1.+.6*u));vec3 o=vec3(cos(th),0.,sin(th)),tn=vec3(-o.z,0.,o.x),p=vec3(iC.x,0.,iC.y)+o*r+vec3(0.,iC.z*6.*env*(.66+.5*hh)*hg,0.);
+ vN=normalize(o+vec3(0.,.35,0.)-tn*sin(cell*6.28318)*.8);vH=hg;vU=u;vP=v;vec4 q=viewMatrix*vec4(p,1.);vV=cameraPosition-p;vD=-q.z;gl_Position=projectionMatrix*q;}`,
+    fragmentShader:FOG+`uniform float uDay;varying vec3 vN,vV;varying float vH,vU,vD,vP;void main(){float f=abs(dot(normalize(vN),normalize(vV)));vec3 c=mix(vec3(.02,.26,.60),vec3(.07,.62,.98),smoothstep(0.,.45,vH));c=mix(c,vec3(.62,.97,1.08),smoothstep(.45,.95,vH+.25*(1.-f)));c=mix(c,vec3(.80,1.02,1.10),smoothstep(.74,1.,vP)*.85);c+=pow(1.-f,3.)*vec3(.16,.34,.40);c*=.85+.25*uDay;float a=(.90+.1*vH)*(1.-smoothstep(.78,1.,vU));if(a<.01)discard;gl_FragColor=vec4(fogit(c,vD,.8),a);`+OUT+'}'}),4)}
+  // ---- lava rivers down the slopes, a glowing rim and the lake in the crater ----
+  {const pos=[],dat=[],idx=[],strip=(P,W,k)=>{const M=6,s0=pos.length/3;P.forEach(([x,z,nx,nz,s],i)=>{for(let j=0;j<=M;j++){const v=j/M*2-1,w=W(s),x1=x+nx*w*v,z1=z+nz*w*v;pos.push(x1,Y(x1,z1)+.55,z1);dat.push(s,v,k)}if(i)for(let j=0;j<M;j++){const a=s0+(i-1)*(M+1)+j,b=a+M+1;idx.push(a,a+1,b,a+1,b+1,b)}})};
+   for(let r=0;r<7;r++){const a0=-.785+(r-.02)*.8976+[0,.16,-.12,.1,-.1,.14,-.16][r],P=[],N=64;for(let i=0;i<=N;i++){const s=i/N,R=14+101*s,a=a0+(.10*Math.sin(R*.052+r*2.1)+.045*Math.sin(R*.13+r*4.3))*Math.min(1,s*4),x=X+R*Math.cos(a),z=Z+R*Math.sin(a);P.push([x,z,-Math.sin(a),Math.cos(a),s])}strip(P,s=>4.6+4.2*s+1.1*Math.sin(s*15+r*3),r+1)}
+   {const P=[],N=72;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,R=16.6;P.push([X+R*Math.cos(a),Z+R*Math.sin(a),Math.cos(a),Math.sin(a),i/N])}strip(P,()=>4.6,0)}
+   {const s0=pos.length/3,N=40;pos.push(X,FY+2.1,Z);dat.push(0,0,-1);for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;pos.push(X+13.5*Math.cos(a),FY+2.1,Z+13.5*Math.sin(a));dat.push(Math.cos(a),Math.sin(a),-1);if(i)idx.push(s0,s0+i+1,s0+i)}}
+   const g=new TH.BufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute(pos,3));g.setAttribute('aD',new TH.Float32BufferAttribute(dat,3));g.setIndex(idx);
+   G.river=add(g,new TH.ShaderMaterial({uniforms:uni,transparent:true,depthWrite:false,side:TH.DoubleSide,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-6,vertexShader:'attribute vec3 aD;varying vec3 vA;varying float vD,vY;void main(){vA=aD;vY=position.y;vec4 q=viewMatrix*vec4(position,1.);vD=-q.z;gl_Position=projectionMatrix*q;}',
+    fragmentShader:FOG+`varying vec3 vA;varying float vD,vY;uniform float uT,uHeat,uFlow,uWide;float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+void main(){float x=abs(vA.y),a,e;vec3 c;
+ if(vA.z<-.5){vec2 q=vA.xy*4.2;float n=ns(q+vec2(uT*.22,-uT*.13)),m=ns(q*2.3-vec2(uT*.2,uT*.31)+n*2.);float k=abs(n+.45*m-.72);a=1.;c=mix(vec3(1.2,.72,.05),vec3(.62,.035,.003),smoothstep(.02,.30,k))*(.8+.3*uHeat);}
+ else if(vA.z<.5){float v=vA.y*.5+.5;e=1.-v;float n=ns(vec2(vA.x*40.,uT*.6));a=smoothstep(1.,.35,v+.18*(n-.5))*(.55+.45*uHeat);c=mix(vec3(.85,.05,.003),vec3(1.2,.66,.05),smoothstep(.45,.98,e+.12*(n-.5)))*(.72+.4*uHeat);}
+ else{float s=vA.x,sd=vA.z*17.3,n=ns(vec2(vA.y*2.2+sd,s*26.-uT*(.5+1.1*uHeat))),n2=ns(vec2(vA.y*5.+sd,s*60.-uT*(.9+1.6*uHeat)));float w=mix(.24,.98,uWide)*(1.-.35*s*(1.-uWide))*(.86+.28*ns(vec2(s*9.,sd)));float d=(w-x)/max(w,.05)+.22*(n-.5);
+  float front=smoothstep(uFlow+.015,uFlow-.05,s+.05*(n2-.5)+.03*x);float body=smoothstep(0.,.16,d)*front;float halo=exp(-max(0.,x-w*.8)*7.)*front*.55;a=max(body,halo)*smoothstep(.1,.9,vY);
+  float cr=smoothstep(.08,.75,d+.30*(n-.5)+.16*(n2-.5));c=mix(vec3(.86,.045,.002),vec3(1.1,.29,.008),smoothstep(0.,.45,cr));c=mix(c,vec3(1.2,.76,.06),smoothstep(.48,1.,cr)*(.55+.45*uHeat)*(1.-.35*s));c*=.86+.2*uHeat+.08*(1.-s);c=mix(vec3(.9,.07,.004)*(.5+.5*uHeat),c,body/max(a,.001));}
+ if(a<.01)discard;gl_FragColor=vec4(fogit(c,vD,.85),a);`+OUT+'}'}),2)}
+  // ---- a soft glow above the crater that always faces the camera ----
+  glow=add(new TH.PlaneGeometry(2,2),new TH.ShaderMaterial({uniforms:Object.assign({uS:{value:60},uA:{value:.2},uP:{value:new TH.Vector3(X,RY+4,Z)}},uni),transparent:true,depthWrite:false,blending:TH.AdditiveBlending,vertexShader:'uniform float uS;uniform vec3 uP;varying vec2 vU;void main(){vU=uv*2.-1.;vec4 q=viewMatrix*vec4(uP,1.);q.xy+=position.xy*uS;gl_Position=projectionMatrix*q;}',
+    fragmentShader:'uniform float uA;varying vec2 vU;void main(){float d=length(vU);float g=pow(max(0.,1.-d),2.4);gl_FragColor=vec4(mix(vec3(.95,.10,.02),vec3(1.2,.52,.05),g)*g*uA,1.);'+OUT+'}'}),6);
+  // ---- the quiet volcano: one smooth ribbon of violet smoke ----
+  {const N=44,M=14,pos=[],idx=[];for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const a=j/M*Math.PI*2;pos.push(i/N,Math.cos(a),Math.sin(a))}for(let i=0;i<N;i++)for(let j=0;j<M;j++){const p=i*(M+1)+j,q=p+M+1;idx.push(p,q,p+1,p+1,q,q+1)}const g=new TH.BufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute(pos,3));g.setIndex(idx);
+   ribbon=add(g,new TH.ShaderMaterial({uniforms:Object.assign({uK:{value:1},uB:{value:new TH.Vector3(X,RY-6,Z)}},uni),transparent:true,depthWrite:false,vertexShader:`uniform float uT;uniform vec3 uB;varying vec3 vN,vV;varying float vU,vD;void main(){float u=position.x,m=u*(7.+13.*u);vec2 c=vec2(sin(u*7.4-uT*.55),.6*cos(u*5.7-uT*.47)-.6*cos(uT*.47))*m;float r=(3.4+7.4*u)*(1.+.12*sin(u*21.-uT*1.6));vec3 n=vec3(position.y,0.,position.z),p=uB+vec3(c.x,u*92.,c.y)+n*r;vN=n;vU=u;vec4 q=viewMatrix*vec4(p,1.);vV=cameraPosition-p;vD=-q.z;gl_Position=projectionMatrix*q;}`,
+    fragmentShader:FOG+`uniform float uK,uDay;varying vec3 vN,vV;varying float vU,vD;void main(){float f=abs(dot(normalize(vN),normalize(vec3(vV.x,0.,vV.z))));float a=smoothstep(.05,.8,f)*smoothstep(0.,.08,vU)*(1.-smoothstep(.45,1.,vU))*.86*uK;if(a<.01)discard;vec3 c=mix(mix(vec3(.17,.085,.36),vec3(.36,.24,.62),f),mix(vec3(.30,.28,.36),vec3(.62,.60,.68),f),uDay*.8);c=mix(vec3(1.05,.28,.02),c,smoothstep(0.,.24,vU));gl_FragColor=vec4(fogit(c,vD,.8),a);`+OUT+'}'}),3)}
+  // ---- the energy wall around an island that is still locked: a honeycomb of light, brightest near Bolt ----
+  {const m=new TH.ShaderMaterial({uniforms:Object.assign({uP:{value:new TH.Vector3()},uHit:hitU,uK:{value:1}},uni),transparent:true,depthWrite:false,side:TH.DoubleSide,vertexShader:'attribute vec2 aA;varying vec3 vW;varying vec2 vA;varying float vD;void main(){vA=aA;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 q=viewMatrix*w;vD=-q.z;gl_Position=projectionMatrix*q;}',
+    fragmentShader:FOG+`uniform vec3 uP;uniform vec4 uHit;uniform float uT,uDay,uK;varying vec3 vW;varying vec2 vA;varying float vD;float hexEdge(vec2 p){vec2 r=vec2(1.,1.7320508),h=r*.5;vec2 a=mod(p,r)-h,b=mod(p-h,r)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;vec2 q=abs(g);return .5-max(dot(q,vec2(.5,.8660254)),q.x);}
+void main(){float y=max(vW.y,0.),h=clamp(y/74.,0.,1.),e=hexEdge(vec2(vA.x,y*vA.y)),line=1.-smoothstep(.0,.055,e),near=1.-smoothstep(16.,95.,distance(vW,uP)),age=uT-uHit.w,q=distance(vW,uHit.xyz)-age*46.,wave=exp(-q*q*.012)*exp(-age*2.4)*step(0.,age);
+ float scan=exp(-pow((fract(y*.0135-uT*.09)-.5)*14.,2.)),a=line*(.10+.20*scan+.62*near+1.2*wave)+.045+.05*near+.35*wave;a*=(1.-h)*(1.-h*.35);a+=exp(-y*.6)*.6;a*=uK;if(a<.006)discard;
+ vec3 c=mix(vec3(.10,.80,1.05),vec3(.50,.26,1.0),smoothstep(.0,.75,h));c=mix(c,vec3(.75,1.05,1.1),clamp(line*near*.6+wave+exp(-y*1.2)*.6,0.,1.));gl_FragColor=vec4(fogit(c,vD,.5),min(a,.95));`+OUT+'}'});
+   for(const b of barriers){const n=Math.round(2*Math.PI*b.r/7.2),N=96,pos=[],aa=[],idx=[];for(let i=0;i<=N;i++)for(const y of [-3,74]){const a=i/N*Math.PI*2;pos.push(b.r*Math.cos(a),y,b.r*Math.sin(a));aa.push(i/N*n,1/7.2)}for(let i=0;i<N;i++){const p=i*2;idx.push(p,p+1,p+2,p+1,p+3,p+2)}
+    const g=new TH.BufferGeometry();g.setAttribute('position',new TH.Float32BufferAttribute(pos,3));g.setAttribute('aA',new TH.Float32BufferAttribute(aa,2));g.setIndex(idx);const o=add(g,m,5);o.frustumCulled=true;o.position.set(b.x,0,b.z);o.visible=false;o.onBeforeRender=()=>{m.uniforms.uK.value=b.k==null?0:b.k;m.uniformsNeedUpdate=true};walls.push([b,o])}wallU=m.uniforms}
+  G.ok=true};
+ let bumpT=-9;G.bump=(x,y,z)=>{if(time-bumpT<.5)return;bumpT=time;hitU.value.set(x,y,z,time);const C=BFX.C;for(let i=0;i<10;i++){const q=BFX.rdir();BFX.P({x:x+q[0],y:y+q[1]*2,z:z+q[2],vx:q[0]*5,vy:q[1]*5+2,vz:q[2]*5,L:rn(.4,.8),s0:rn(.5,1),s1:.1,c0:C(0x7feaff,2.4),f:4,r:0,fi:.03})}};
+ const arc=G.arc=(x,y,z,vx,vy,vz,g,len,r,L,kind=0)=>{if(!G.ok)return null;if(arcs.length>=MA)arcs.shift();const o={x,y,z,vx,vy,vz,g,len,r,L,kind,t:0,sd:Math.random()};arcs.push(o);return o};
+ // o: s0,s1 size; L life; heat, hd heat fade per second; st 0 smoke .. 1 steam; wx,wz drift, dr slow-down
+ const puff=G.puff=(x,y,z,o)=>{if(!G.ok)return;if(puffs.length>=MP)return;puffs.push(Object.assign({x,y,z,vx:0,vy:4,vz:0,s0:3,s1:8,L:4,heat:0,hd:1,st:0,dr:.5,wx:0,wz:0,t:0,sd:Math.random()},o))};
+ // kit pieces that are used again and again
+ const take=n=>{const l=pool[n]||(pool[n]=[]);let it=l.find(q=>q.hide&&!q.busy);if(!it){it=KIT.put(n,X,-60,Z,0,{dyn:1,nobox:1});l.push(it)}it.busy=true;it.hide=false;return it},give=it=>{it.busy=false;it.hide=true;KIT.pose(it,X,-60,Z,0,0,0,1)};
+ G.stone=(a,R)=>{if(!G.ok||stones.length>13)return;stones.push({it:take('vol_stone'),a,r:R,v:rn(6,10),s:rn(2.2,4),q:rn(0,6),t:0,w:rn(-.05,.05),d:0})};
+ const stepStones=dt=>{const C=BFX.C;for(let i=stones.length-1;i>=0;i--){const s=stones[i];s.t+=dt;s.v=Math.min(24,s.v+11*dt)*(s.r>104?Math.max(0,1-2.6*dt):1);s.r+=s.v*dt;s.a+=s.w*dt;s.q+=s.v*dt/s.s;const x=X+s.r*Math.cos(s.a),z=Z+s.r*Math.sin(s.a),y=(OLD.hillY||H)(x,z),hop=Math.abs(Math.sin(s.t*7))*1.3*Math.min(1,s.v/14),k=s.s*Math.min(1,s.t*5)*(s.r>112||s.v<2&&s.t>1?Math.max(0,1-(s.d+=dt)*2):1);
+   KIT.pose(s.it,x,y+k*.8+hop,z,Math.atan2(Math.cos(s.a),Math.sin(s.a)),s.q,0,Math.max(.01,k));if(s.r<108&&Math.random()<dt*20)BFX.P({add:false,x:x-Math.cos(s.a)*s.s,y:y+.6,z:z-Math.sin(s.a)*s.s,vx:rn(-2,2),vy:rn(1,3.5),vz:rn(-2,2),L:rn(.7,1.2),s0:s.s*1.3,s1:s.s*rn(2.8,4),c0:C(0xe0b9c4,.5),c1:C(0x6b4a78,.5),a:.5,f:1,r:rn(0,6.3),d:1.6,fi:.1});if(k<=.01||s.t>9){give(s.it);stones.splice(i,1)}}};
+ // ---- lava bombs: a cracked rock with a long tail of fire ----
+ G.bomb=(b,o)=>{const s=o&&o.s||rn(2.3,4.4);Object.assign(b,{it:take('vol_bomb'),s,t:0,x0:b.x,y0:b.y,z0:b.z,vy0:b.vy,spin:rn(-4,4),yw:rn(0,6),big:!!o});b.arc=arc(b.x,b.y,b.z,b.vx,b.vy,b.vz,30,.5+.11*s,s*1.12,99,2);if(b.arc)b.arc.lock=true};
+ G.flyBomb=(b,dt)=>{b.t+=dt;const t=b.t,C=BFX.C;b.x=b.x0+b.vx*t;b.y=b.y0+b.vy0*t-15*t*t;b.z=b.z0+b.vz*t;b.vy=b.vy0-30*t;KIT.pose(b.it,b.x,b.y,b.z,b.yw+b.spin*.3*t,b.spin*t,0,b.s);if(b.arc)b.arc.t=t;
+  if(Math.random()<dt*(b.big?60:22)){const u=rn(0,.35);BFX.P({x:b.x-b.vx*u,y:b.y-(b.vy+15*u)*u,z:b.z-b.vz*u,vx:b.vx*.2+rn(-4,4),vy:b.vy*.2+rn(-2,4),vz:b.vz*.2+rn(-4,4),L:rn(.4,.9),s0:rn(.5,1.1)*b.s*.6,s1:.1,c0:C(0xffe08a,3.2),c1:C(0xff5a14,1.8),f:u<.12?0:5,st:.03,g:5,fi:.03})}};
+ G.endBomb=b=>{give(b.it);if(b.arc){b.arc.lock=false;b.arc.L=b.arc.t+.14}};
+ G.thud=(x,y,z,s)=>{const C=BFX.C;for(let i=0;i<7;i++){const a=rn(0,6.283),v=rn(5,13);arc(x,y,z,Math.cos(a)*v,rn(10,18),Math.sin(a)*v,30,.24,rn(.25,.5)*s*.5,1.1)}for(let i=0;i<10;i++){const a=rn(0,6.283),v=rn(6,16);BFX.P({add:false,x,y:y+.5,z,vx:Math.cos(a)*v,vy:rn(6,15),vz:Math.sin(a)*v,L:rn(.7,1.2),s0:rn(.7,1.4)*s*.5,c0:C(0x6b4a7e),a:1,f:9,r:rn(0,6),vr:rn(-9,9),g:26,fi:.02,ap:.3})}
+  for(let i=0;i<4;i++)puff(x+rn(-1,1)*s,y+1,z+rn(-1,1)*s,{vx:rn(-3,3),vz:rn(-3,3),vy:rn(3,6),s0:s*.6,s1:s*rn(1.4,2.2),L:rn(1.3,2),heat:1.1,hd:1.8,dr:1.2});BFX.ring(x,y+.6,z,0,1,0,s*.5,s*4.5,.5,C(0xff9a3a,2.4),.9,.12)};
+ G.splash=(x,z,m=1)=>{const C=BFX.C;if(!G.ok)return;if(crowns.length>=MC)crowns.shift();crowns.push({x,z,m,t:0,L:.95+.32*m,sd:Math.random()});
+  const nf=m>1.3?26:9,ns=m>1.3?8:2,nd=m>1.3?16:6;for(let i=0;i<nf;i++){const a=i/nf*6.283+rn(-.1,.1),r=rn(3.6,5)*m;puff(x+Math.cos(a)*r,.15,z+Math.sin(a)*r,{vx:Math.cos(a)*rn(3.5,5.5)*m,vz:Math.sin(a)*rn(3.5,5.5)*m,vy:.2,s0:.5*m,s1:rn(.8,1.6)*m,L:rn(1.2,2),st:1,dr:1.3})}
+  for(let i=0;i<ns;i++)puff(x+rn(-2.5,2.5)*m,2*m,z+rn(-2.5,2.5)*m,{vx:rn(-1.5,1.5),vz:rn(-1.5,1.5),vy:rn(5,10),s0:1.6*m,s1:rn(3,5)*m,L:rn(2.2,3.6),st:.5,heat:1.1,hd:1.7,dr:.5});
+  for(let i=0;i<nd;i++){const a=rn(0,6.283),s=rn(4,11)*m,v=rn(11,20)*Math.sqrt(m);const w=rn(.28,.8)*m;puff(x+Math.cos(a)*4*m,1,z+Math.sin(a)*4*m,{vx:Math.cos(a)*s,vy:v,vz:Math.sin(a)*s,s0:w,s1:w*.8,L:2*v/24*.97,st:2,g:24,dr:0})}
+  for(let k=0;k<2;k++)BFX.ring(x,.32+k*.03,z,0,1,0,3*m,(12+k*8)*m,1.3+k*.5,C(0x8fe9ff,1),.26-.08*k,.06);
+  BFX.P({x,y:2*m,z,vx:0,vy:0,vz:0,L:.35,s0:9*m,s1:17*m,c0:C(0xff7a20,1.7),f:0,fi:.02});BFX.flash(x,4,z,0xff8a30,.8*m)};
+ G.grow=l=>{l.forEach((it,i)=>{it.gs=it.s;KIT.pose(it,it.x,it.y,it.z,it.yaw,0,0,.01);growing.push({it,t:-.09*i})})};
+ G.stepFX=dt=>{if(!G.ok)return;stepStones(dt);for(let i=growing.length-1;i>=0;i--){const g=growing[i],it=g.it;g.t+=dt;if(g.t<0)continue;const k=Math.min(1,g.t/.7),e=1+2.2*(k-1)**3+1.2*(k-1)**2;KIT.pose(it,it.x,it.y,it.z,it.yaw,0,0,Math.max(.01,it.gs*e));if(k>=1)growing.splice(i,1)}for(let i=arcs.length-1;i>=0;i--){const a=arcs[i];if(!a.lock)a.t+=dt;if(a.t>=a.L)arcs.splice(i,1)}
+  for(let i=crowns.length-1;i>=0;i--){const c=crowns[i];c.t+=dt;if(c.t>=c.L)crowns.splice(i,1)}
+  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;if(p.t>=p.L){puffs.splice(i,1);continue}const k=Math.max(0,1-p.dr*dt);p.vx=p.vx*k+p.wx*dt;p.vy=p.vy*k-(p.g||0)*dt;p.vz=p.vz*k+p.wz*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.heat*=Math.exp(-p.hd*dt)}};
+ G.sync=()=>{if(!G.ok)return;const on=!SPACE.on&&!TEMPLE_IN()&&!OM.on;for(const o of [A.o,Pf.o,Cr.o,G.river,glow,ribbon])o.visible=on;for(const[b,o]of walls)o.visible=on&&!!b.n.vis&&b.k>.01;wallU.uP.value.set(P.x,P.y+2,P.z);G.lava.value=on?.22+.95*G.heat+1.2*bang:0;if(!on)return;
+  uni.uT.value=time;uni.uHeat.value=G.heat;uni.uFlow.value=G.flow;uni.uWide.value=G.wide;uni.uDay.value=ENV.day;uni.uFog.value.set(...FOGC.map(v=>Math.pow(Math.max(0,v),2.2)));uni.uFr.value.set(FOGR[0],FOGR[1]);
+  arcs.forEach((a,i)=>{const e=a.kind===1||a.lock===false?Math.min(1,(a.L-a.t)/.18):1;A.iO.setXYZ(i,a.x,a.y,a.z);A.iV.setXYZ(i,a.vx,a.vy,a.vz);A.iT.setXYZW(i,a.t,a.len,a.r*e,a.kind);A.iG.setXY(i,a.g,a.sd)});A.g.instanceCount=arcs.length;A.o.visible=arcs.length>0;if(arcs.length)for(const k of ['iO','iV','iT','iG'])A[k].needsUpdate=true;
+  const ex=eye[0],ey=eye[1],ez=eye[2];for(const p of puffs)p.q=(p.x-ex)**2+(p.y-ey)**2+(p.z-ez)**2;puffs.sort((a,b)=>b.q-a.q);puffs.forEach((p,i)=>{const u=p.t/p.L,s=(p.s0+(p.s1-p.s0)*(1-(1-u)*(1-u)))*Math.min(1,p.t/.22)*(u>.6?1-(p.st?.8:.4)*((u-.6)/.4)**1.5:1);Pf.iP.setXYZW(i,p.x,p.y,p.z,s);Pf.iH.setXYZW(i,p.heat,p.st,p.sd,Math.min(1,p.t/.15)*(u>.74?1-(u-.74)/.26:1))});Pf.g.instanceCount=puffs.length;Pf.o.visible=puffs.length>0;if(puffs.length){Pf.iP.needsUpdate=true;Pf.iH.needsUpdate=true}
+  crowns.forEach((c,i)=>{Cr.iC.setXYZW(i,c.x,c.z,c.m,c.t/c.L);Cr.iS.setX(i,c.sd)});Cr.g.instanceCount=crowns.length;Cr.o.visible=crowns.length>0;if(crowns.length){Cr.iC.needsUpdate=true;Cr.iS.needsUpdate=true}
+  ribbon.material.uniforms.uK.value=rib;ribbon.visible=rib>.02;const g=glow.material.uniforms;g.uA.value=.12+.7*G.heat*(.9+.1*Math.sin(time*11))+bang*.7;g.uS.value=38+42*G.heat+bang*62};
+ // ---- pieces of the show ----
+ const fall=(q,len)=>(q+Math.sqrt(q*q+60*(VOL.rimY-3)))/30+len;
+ const smoke=(m,heat)=>{const a=rn(0,6.283),r=rn(0,8),o=rn(1.5,6.5)*m;puff(X+Math.cos(a)*r,VOL.rimY+rn(3,8),Z+Math.sin(a)*r,{vx:Math.cos(a)*o,vz:Math.sin(a)*o,vy:rn(15,23)*(.6+.4*m),s0:rn(4,6.5)*m,s1:rn(11,18.5)*m,L:rn(5.6,8),heat,hd:rn(.8,1.15),dr:.2,wx:Math.cos(a)*1.5*m+.5,wz:Math.sin(a)*1.5*m-.4})};
+ // called while the volcano erupts; t in seconds since the first rumble
+ G.erupt=(dt,t,v)=>{if(!G.ok)return;const C=BFX.C,Y=VOL.rimY,B=TL.blast,up=sstep(0,B,t)*(1-sstep(10.4,13.4,t));G.heat=Math.max(.18,up);G.flow=t<B?.5+.12*sstep(0,B,t):Math.max(G.flow,.62+.4*sstep(B,7,t));G.wide=Math.max(.4,.4+.6*sstep(B+.1,6.5,t));bang=Math.max(0,bang-dt*1.5);rib=Math.max(0,1-sstep(0,1.4,t)+sstep(13,TL.end,t));
+  if(t<B){stoneT-=dt;if(stoneT<=0){stoneT=.2;G.stone(rn(0,6.283),rn(22,58))}}
+  smkT-=dt;if(smkT<=0&&t<11.4){smkT=(t<B?.13:.085)*(S.gfx==='low'?1.8:1);smoke(t<B?.78:1.1,t<B?1:1.15)}
+  if(t>B&&!VOL.er.hit){VOL.er.hit=true;bang=1;for(let i=0;i<30;i++){const a=i/30*6.283+rn(-.1,.1),s=rn(20,58),q=rn(38,74);arc(X+Math.cos(a)*6,Y-3,Z+Math.sin(a)*6,Math.cos(a)*s,q,Math.sin(a)*s,30,.6,rn(2.2,3.8),fall(q,.6))}
+   BFX.ring(X,Y+10,Z,0,1,0,16,170,1.9,C(0xff8f5a,2.8),1,.05);BFX.ring(X,Y+8,Z,0,1,0,10,120,1.5,C(0xffd07a,2.4),.8,.07);BFX.flash(X,Y+18,Z,0xff8a30,3);for(let i=0;i<12;i++)smoke(1.25,1.3);for(let i=0;i<46;i++){const q=BFX.rdir(),s=rn(40,95);BFX.P({x:X,y:Y+6,z:Z,vx:q[0]*s,vy:Math.abs(q[1])*s+20,vz:q[2]*s,L:rn(.9,1.7),s0:rn(1.6,2.6),s1:.5,c0:C(0xffe08a,3.4),c1:C(0xff5a14,1.8),f:5,st:.022,g:26,d:.8,fi:.02})}}
+  if(t>B&&t<11){const k=t<9.2?1:1-(t-9.2)/1.8,some=q=>Math.floor(q)+(Math.random()<q%1?1:0);for(let i=some(dt*21*k);i>0;i--){const a=rn(0,6.283),s=rn(2,15.5),q=rn(33,50)*(.65+.35*k);arc(X+Math.cos(a)*rn(0,7),Y-6,Z+Math.sin(a)*rn(0,7),Math.cos(a)*s,q,Math.sin(a)*s,30,1.25,rn(2.1,3.7),fall(q,1.25),3)}
+   for(let i=some(dt*11*k);i>0;i--){const a=rn(0,6.283),s=rn(10,30),q=rn(44,68)*(.65+.35*k);arc(X+Math.cos(a)*6,Y-3,Z+Math.sin(a)*6,Math.cos(a)*s,q,Math.sin(a)*s,30,.42,rn(1.2,2.4),fall(q,.42))}
+   if(G.flow>.98&&(G.mt=(G.mt||0)-dt)<0){G.mt=.055;const a=-.785+Math.floor(rn(0,7))*.8976+rn(-.06,.06);puff(X+112*Math.cos(a),1.2,Z+112*Math.sin(a),{vx:Math.cos(a)*2,vz:Math.sin(a)*2,vy:rn(4,8),s0:1.2,s1:rn(2.4,4.6),L:rn(1.1,1.9),st:.5,heat:1.2,hd:1.2,dr:.4})}}
+  if(v)G.island(dt,t,v)};
+ // the new island: a dark rock with glowing cracks comes up first, then the green island pushes it aside
+ G.island=(dt,t,v)=>{const C=BFX.C,up=sstep(TL.rock0,TL.rock1,t),dn=sstep(TL.sink0,TL.sink1,t),y=-16+16.6*up-19*dn;if(!mound){mound=take('vol_mound')}mound.hide=t<TL.rock0-.1||t>TL.sink1;if(!mound.hide)KIT.pose(mound,v.x+.15*Math.sin(t*41),y,v.z+.15*Math.sin(t*37),v.i*1.3,0,0,1);
+  if(t>TL.rock0&&t<TL.sink1+.4){foamT-=dt;if(foamT<=0){foamT=.045;for(let k=0;k<2;k++){const a=rn(0,6.283),r=(35+3.5*sstep(TL.isl0,TL.isl1,t))*(.72+.28*up)+rn(-1.5,3);puff(v.x+Math.cos(a)*r,.15,v.z+Math.sin(a)*r,{vx:Math.cos(a)*2.6,vz:Math.sin(a)*2.6,vy:.15,s0:.9,s1:rn(1.5,2.9),L:rn(1.3,2.2),st:1,dr:1.2})}}
+   ripT-=dt;if(ripT<=0){ripT=.15;if(Math.random()<.15)BFX.ring(v.x,.34,v.z,0,1,0,36,72,2.8,C(0x8fe9ff,1),.17,.045);const a=Math.atan2(Z-v.z,X-v.x)-.75,r=23;puff(v.x+Math.cos(a)*r+rn(-3,3),1+7*up*(1-dn),v.z+Math.sin(a)*r+rn(-3,3),{vx:rn(-1.5,1.5),vz:rn(-1.5,1.5),vy:rn(8,12),s0:2.4,s1:rn(5.5,9.5),L:rn(3.4,5),st:.5,heat:1.3*(1-dn),hd:.9,dr:.22,wx:.8,wz:-.6})}}
+  if(t>TL.done-.2&&t<TL.end-.6){starT-=dt;if(starT<=0){starT=.06;const a=rn(0,6.283),r=rn(4,42);BFX.P({x:v.x+Math.cos(a)*r,y:rn(4,10),z:v.z+Math.sin(a)*r,vx:0,vy:rn(2,5),vz:0,L:rn(1,1.8),s0:rn(4.5,11),s1:1.5,c0:C(0xffdf80,2.6),c1:C(0xffab24,1.7),f:4,r:0,d:.4,fi:.15,ap:.8})}}};
+ // between eruptions the lava cools down slowly and the ribbon of smoke comes back
+ G.calm=dt=>{if(!G.ok)return;if(mound){give(mound);mound=null}bang=Math.max(0,bang-dt);const k=Math.min(1,dt*.09);G.heat+=(.18-G.heat)*k*3;G.flow+=(.5-G.flow)*k;G.wide+=(.4-G.wide)*k;rib+=(1-rib)*k*8};
+ return G})();
+// ---------- the eruption as a short movie (docs/art/ref/volcano-eruption.jpg): the volcano, a lava bomb hitting the sea, the new island ----------
+let vcSkip=null;
+function volcCutOk(){return BIGW&&VFX.ok&&state==='play'&&!CUT&&!act&&!SPL.on&&!COOP.room&&!SPACE.on&&!SPACE.look&&!TEMPLE_IN()&&!BOSS.on&&!GAL.on&&!KO.on&&!camOv&&!P.tr&&!P.carry}
+function volcCut(){const E=VOL.er,v=E.slot;state='cutscene';CUT='volcano';cine(true);E.cut={a:v.i*Math.PI/4,big:false,land:null,end:0};fade(1,'#05031a','');SFX.rumble();
+ if(!vcSkip){vcSkip=document.createElement('div');vcSkip.id='vcSkip';vcSkip.textContent=touchUI()?'Tap to skip':'Press any key to skip';vcSkip.style.cssText='position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;padding:8px 16px;border-radius:999px;background:rgba(14,12,52,.72);border:1.5px solid rgba(110,231,255,.6);color:#e9f7ff;font:700 15px Nunito,sans-serif;pointer-events:none;opacity:0;transition:opacity .4s';document.body.appendChild(vcSkip)}
+ vcSkip.textContent=touchUI()?'Tap to skip':'Press any key to skip'}
+function volcSkip(){const E=VOL.er;if(CUT==='volcano'&&E&&E.cut&&E.t>1&&!E.cut.end)E.cut.end=.001}
+addEventListener('keydown',e=>{if(CUT==='volcano'&&!e.repeat)volcSkip()});addEventListener('pointerdown',()=>{if(CUT==='volcano')volcSkip()});
+function stepVolcCut(dt){const E=VOL.er;if(!E||!E.cut){state='play';CUT='';camOv=null;cine(false);return}
+ const Q=E.cut,v=E.slot,TL=VFX.TL;stepErupt(dt);const t=E.t,at=(a,r)=>[VOLC[0]+r*Math.cos(a),VOLC[1]+r*Math.sin(a)],mix=(a,b,k)=>a+(b-a)*k;{const p=PADS_NOW().length>0;if(p&&Q.pad===false)volcSkip();Q.pad=p}
+ vcSkip.style.opacity=t>1&&t<14&&!Q.end?1:0;
+ // the hero lava bomb: thrown at the blast so that it lands in front of the second camera
+ if(t>=TL.blast&&!Q.big){Q.big=true;const L=Q.land=at(Q.a+.393,166),d=Math.hypot(L[0]-VOLC[0],L[1]-VOLC[1]),T=3.95,b={x:VOLC[0],y:VOL.rimY+2,z:VOLC[1],vx:(L[0]-VOLC[0])/T,vz:(L[1]-VOLC[1])/T,vy:(15*T*T-VOL.rimY-2)/T};BOMBS.push(b);VFX.bomb(b,{s:5.6})}
+ if(t<4.75){const k=sstep(0,2,t),b=sstep(2,2.5,t),q=at(Q.a+.62-.2*t/4.75,292-52*k+34*b),y=24+4*k+7*b;camOv=[q[0],y,q[1],VOLC[0],52+14*b,VOLC[1]]}
+ else if(t<7.05){const a=Q.a+.393,L=Q.land||at(a,166),k=(t-4.75)/2.3,q=at(a+.05-.03*k,166+40-4*k);camOv=[q[0],7.4+1.4*k,q[1],L[0]+(VOLC[0]-L[0])*.16,mix(21,10,sstep(.05,.5,k)),L[1]+(VOLC[1]-L[1])*.16]}
+ else{const k=sstep(7.05,11.2,t),e=sstep(11.6,15.2,t),q=at(Q.a+.40-.10*k-.12*e,300-10*k-30*e),c=at(Q.a+.02,150+22*e);camOv=[q[0],29-3*k+3*e,q[1],mix(c[0],v.x,.35*e),mix(24,16,e),mix(c[1],v.z,.35*e)]}
+ let f=1-sstep(0,.45,t);for(const c of [4.75,7.05])f=Math.max(f,1-Math.min(1,Math.abs(t-c)/.09));
+ if(t>15&&!Q.end)Q.end=.001;if(Q.end){Q.end+=dt;f=Math.max(f,Math.min(1,Q.end/.3))}fade(f,'#05031a','');
+ if(Q.end>.34){vcSkip.style.opacity=0;if(!E.done){for(const b of BOMBS.splice(0))VFX.endBomb(b);E.t=TL.done+.01;if(v.k<1){v.k=1;rePatch(v)}finishErupt()}E.cut=null;state='play';CUT='';camOv=null;cine(false);releaseAll();modeUI();let k=1;const iv=setInterval(()=>{k-=.1;fade(Math.max(0,k),'#05031a');if(k<=0)clearInterval(iv)},40)}}
+// any gamepad button also skips
+function PADS_NOW(){const o=[];try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.buttons.some(b=>b.pressed))o.push(1)}catch(e){}return o}
+/*</LANDS-B30>*/
 // ===== Omega ending: zoom all the way out to space, the Earth cracks and =====
 // explodes, then the screen fades to black and the game starts over.
 // Its own small scene and camera, drawn through the same bloom and grading.
@@ -6524,7 +6715,7 @@ function stepPeds(dt){pedVoice-=dt;for(const p of peds){const by=p.by==null?WALK
    ===================================================================== */
 const MAXP=900,parts=[],pbuf=gl.createBuffer(),pdata=new Float32Array(MAXP*8);
 gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,pdata.byteLength,gl.DYNAMIC_DRAW);
-function emit(x,y,z,n,cols,spd,size,life,grav,up){if(S.gfx==='low')n=Math.ceil(n*.5);for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*Math.PI*2,e=Math.random()*2-1,s=spd*(.4+Math.random()*.6),c=cols[(Math.random()*cols.length)|0];
+function emit(x,y,z,n,cols,spd,size,life,grav,up){if(BIGW&&BFX.ok()){emitFX(x,y,z,n,cols,spd,size,life,grav,up);return}if(S.gfx==='low')n=Math.ceil(n*.5);for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*Math.PI*2,e=Math.random()*2-1,s=spd*(.4+Math.random()*.6),c=cols[(Math.random()*cols.length)|0];
  parts.push({x,y,z,vx:Math.cos(a)*Math.sqrt(1-e*e)*s,vy:e*s+(up||0),vz:Math.sin(a)*Math.sqrt(1-e*e)*s,life:life*(.6+Math.random()*.4),max:life,c,s:size*(.7+Math.random()*.6),g:grav})}}
 function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=1-dt*1.5;p.vz*=1-dt*1.5}}
 const GOLD=[[1,.82,.24],[1,.95,.6],[1,1,1]],SPARK=[[.4,.94,1],[.84,.16,.16],[1,1,1],[.11,.3,.85]],DUST=[[.85,.8,.68],[.75,.7,.6]],SPLASH=[[.8,.93,1],[1,1,1],[.55,.8,.97]],
@@ -6750,7 +6941,7 @@ function collide(r,h,isPlane){if(TEMPLE_IN())return TEMPLE.collide(r);if(SPACE.o
  if(BIGW&&!SPACE.on)for(const q of OLD.rings){if(P.y>q.top||P.y+h<q.top-5)continue;const dx=P.x-q.x,dz=P.z-q.z,d=Math.hypot(dx,dz)||1,k=d-q.R;if(Math.abs(k)<q.w+r){const to=q.R+(k<0?-1:1)*(q.w+r);P.x=q.x+dx/d*to;P.z=q.z+dz/d*to;hit=true}}
  for(const b of barriers){if(level()>=b.need)continue;const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz);
   if(d<b.r&&d>b.r-40){const s=b.land&&spanAt(P.x,P.z,P.y+.6); // on a bridge, back up along the deck so nobody is pushed over the rail
-   if(s&&s.o!==HUB){let tx=-s.nz,tz=s.nx;if(tx*dx+tz*dz<0){tx=-tx;tz=-tz}const B=tx*dx+tz*dz,t=-B+Math.sqrt(Math.max(0,B*B-d*d+b.r*b.r));P.x+=tx*t;P.z+=tz*t}else{P.x=b.x+dx/d*b.r;P.z=b.z+dz/d*b.r}hit=true;if(hintT<=0){toast(`${b.name} unlocks at Level ${b.need}. Do missions to earn XP!`,4);hintT=6}}}
+   if(s&&s.o!==HUB){let tx=-s.nz,tz=s.nx;if(tx*dx+tz*dz<0){tx=-tx;tz=-tz}const B=tx*dx+tz*dz,t=-B+Math.sqrt(Math.max(0,B*B-d*d+b.r*b.r));P.x+=tx*t;P.z+=tz*t}else{P.x=b.x+dx/d*b.r;P.z=b.z+dz/d*b.r}hit=true;if(VFX.ok)VFX.bump(P.x,P.y+2,P.z);if(hintT<=0){toast(`${b.name} unlocks at Level ${b.need}. Do missions to earn XP!`,4);hintT=6}}}
  return hit}
 let hintT=0;const once={};
 function move(d){P.x+=Math.sin(P.yaw)*d;P.z+=Math.cos(P.yaw)*d;
@@ -7554,7 +7745,7 @@ function animate(dt){time+=dt;
  // Fade the visible shell by distance from its edge, retaining the level gate.
  for(const b of barriers)if(b.n.vis){
   const edge=dist2(P.x,P.z,b.x,b.z)-b.r;
-  b.n.alpha=(.12+.06*Math.sin(time*2+b.x))*(1-sstep(45,135,edge))
+  b.k=1-sstep(45,135,edge);b.n.alpha=VFX.ok?0:(.12+.06*Math.sin(time*2+b.x))*b.k
  }
  for(const b of built)if(b.it.t==='fountain')b.n.r[1]+=dt*.5;
  stepBuilt();
@@ -7937,13 +8128,16 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     const r=2-.49*i;
     g.add(CONE7,col([0x275626,0x386b29,0x50862c][i]),[0,2.72+i*1.48,0],[r,2.8,r])}
   }else if(id===1){
-   g.add(CYL7,wood,[0,1.7,0],[.28,3.4,.28]);
-   g.add(shrubLeaf,green,[0,4.45,0],[2.36,1.87,2.36])
+   // the same round crown, light ring and colours as the near tree, with far fewer faces
+   g.add(CYL7,wood,[0,1.7,0],[.28,3.4,.28]);g.add(CYL7,col(0x42faff,1),[0,1.43,0],[.31,.12,.31]);
+   for(const [u,v,w,r,k] of [[1.12,.68,0,1.4,0],[-.56,.72,.97,1.38,1],[-.56,.64,-.97,1.38,2],[.1,2.0,.05,1.42,1]])
+    g.add(shrubLeaf,col(0),[u,3+v,w],[r,r*.88,r],[0,k*1.4,.2],{f:leafShade([.22+v*.1,.66+v*.09,.24],k)})
   }else if(id===4){
-   g.add(CYL7,wood,[0,3,0],[.24,6,.24]);
-   for(let i=0;i<3;i++)g.add(OCT,green,[0,6,0],[2.92,.53,.68],[0,i*1.047,0])
+   g.add(CYL7,wood,[0,3,0],[.26,6.1,.26]);
+   for(let i=0;i<6;i++){const hi=i%2;g.add(palmFar,col(0),[0,6.15,0],[1,1,hi?.88:1],[hi?-.32:.055,i*Math.PI/3,0],{f:leafShade(hi?[.35,.80,.21]:[.26,.78,.24],i%3)})}
   }else{
-   g.add(shrubLeaf,green,[0,.47,0],[1.16,.65,1.16])
+   for(const [u,v,w,r,k] of [[.38,.42,.1,.82,0],[-.36,.4,.26,.8,1],[0,.74,-.1,.78,2]])
+    g.add(shrubLeaf,col(0),[u,v,w],[r,r*.66,r],[0,k*1.7,.2],{f:leafShade([.24+v*.12,.64+v*.12,.22],k)})
   }
   const geo=geo12(new Float32Array(g.a));
   distantPlants.set(id,geo);return geo
@@ -8030,7 +8224,9 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    bool mountain=vWp.y>27. && distance(vWp.xz,vec2(-200.))<116.;
    vec2 crater=vWp.xz-vec2(-620.,620.);
    bool volcano=dot(crater,crater)<14884. && vWp.y>-.5;
-   float t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);
+   float tileW=fwidth(vTile),t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);
+   // Between a grass corner and a rock corner the number passes 5 and 6 (street, paving). Pick grass or rock there.
+   if(t>4.5&&t<6.5&&tileW>.0004)t=vTile>5.6?7.:4.;
    // The new lands pick their surface per pixel from the painted colour, so paving, trails and cliffs meet cleanly.
    int LD=0;float upf=1.;
    if(abs(vWp.x)>690.&&abs(vWp.z)>660.){
@@ -8077,6 +8273,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      float r=length(crater);
      float seam=abs(sin(atan(crater.y,crater.x+.001)*5.+.044*r+mn*4.+.48*tx.r));
      float heat=(1.-smoothstep(0.,.19,seam))*smoothstep(9.,51.,vWp.y)*smoothstep(.27,.56,mn);
+     ${BIGW?'heat=0.;':''}
      heat=max(heat,1.-smoothstep(14.,19.,r+mn*2.));
      totalEmissiveRadiance+=vec3(1.,.105,.014)*heat;
      moss=0.; // Exposed basalt down to the sand.
@@ -8108,9 +8305,9 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  function syncTerrain(){terrains.forEach((t,i)=>{if(t.v3===t.d)return;t.v3=t.d;const o=TERR[i];o.geometry.dispose();o.geometry=geo12(t.d,t.idx)})}
  const floorO=new TH.Mesh(geoOf(floorMesh),MAT);floorO.matrixAutoUpdate=false;worldG.add(floorO);
  // ---- water (the game's own water shader, ported) ----
- const WU={uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uCam:{value:new TH.Vector3()},uSun:{value:new TH.Vector3()},uFog:{value:new TH.Vector3()},uFogR:{value:new TH.Vector2()},uT:{value:0},uDay:{value:1},uLow:{value:0},uDeep:{value:new TH.Vector3()},uSkyC:{value:new TH.Vector3()},uSpecC:{value:new TH.Vector3()},uHm:{value:tHm},uNm:{value:(()=>{const t=new TH.DataTexture(waterNormalData(),256,256,TH.RGBAFormat);t.wrapS=t.wrapT=TH.RepeatWrapping;t.magFilter=TH.LinearFilter;t.minFilter=TH.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t})()}};
+ const WU={uLava:VFX.lava,uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uCam:{value:new TH.Vector3()},uSun:{value:new TH.Vector3()},uFog:{value:new TH.Vector3()},uFogR:{value:new TH.Vector2()},uT:{value:0},uDay:{value:1},uLow:{value:0},uDeep:{value:new TH.Vector3()},uSkyC:{value:new TH.Vector3()},uSpecC:{value:new TH.Vector3()},uHm:{value:tHm},uNm:{value:(()=>{const t=new TH.DataTexture(waterNormalData(),256,256,TH.RGBAFormat);t.wrapS=t.wrapT=TH.RepeatWrapping;t.magFilter=TH.LinearFilter;t.minFilter=TH.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t})()}};
  const waterMat=new TH.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,vertexShader:`varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-  fragmentShader:`varying vec3 vW;uniform vec3 uCam,uSun,uFog,uDeep,uSkyC,uSpecC,uTop,uHor;uniform vec2 uFogR;uniform float uT,uDay,uLow;uniform sampler2D uHm,uNm;
+  fragmentShader:`varying vec3 vW;uniform vec3 uCam,uSun,uFog,uDeep,uSkyC,uSpecC,uTop,uHor;uniform vec2 uFogR;uniform float uT,uDay,uLow,uLava;uniform sampler2D uHm,uNm;
   float fogf(float d){float f=clamp((d-uFogR.x)/(uFogR.y-uFogR.x),0.,1.);return f*f*(3.-2.*f);}
   void main(){
    vec2 p=vW.xz;
@@ -8147,6 +8344,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
    c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.57,.82,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*mix(.69-.49*shore,.62,pond);
+   if(uLava>.01){ // lava light, mirrored in broken streaks on the waves
+    vec2 lq=vec2(-620.,620.)-p;float ll=length(lq);
+    if(ll<640.){
+     vec3 lr=reflect(-v,normalize(vec3(-slope.x*.34,1.,-slope.y*.34)));float rl=max(length(lr.xz),.03);vec2 rh=lr.xz/rl;
+     float along=dot(lq,rh),off=abs(dot(lq,vec2(-rh.y,rh.x))),lh=lr.y/rl*along;
+     float hit=step(0.,along)*exp(-off*off/(210.+260.*uLava))*smoothstep(26.,66.,lh)*(1.-smoothstep(78.+46.*uLava,120.+90.*uLava,lh));
+     c=mix(c,vec3(1.06,.62,.10),hit*min(1.,.25+uLava*.62)*(.08+.92*night)*(1.-smoothstep(380.,640.,ll))*(1.-.5*shore));
+    }
+   }
    float crest=smoothstep(.13,.39,slope.y);
    c+=glint*uSpecC*(1.-.45*pond)+vec3(.14,.24,.39)*crest*(1.-.83*pond);
    c+=uDay*(1.-pond)*vec3(.08,.27,.25)*smoothstep(.035,.28,slope.y);
@@ -8426,7 +8632,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   vertexShader:`attribute vec4 aC;attribute float aS;uniform float uScale;varying vec4 vC;void main(){vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p;gl_PointSize=clamp(aS*uScale/p.w,1.,90.);vC=aC;}`,
   fragmentShader:`varying vec4 vC;void main(){vec2 c=gl_PointCoord-.5;float r=dot(c,c);if(r>.25)discard;gl_FragColor=vec4(pow(vC.rgb,vec3(2.2))*1.4,vC.a*smoothstep(.25,.12,r));}`});
  const pts=new TH.Points(pGeo,pMat);pts.frustumCulled=false;pts.renderOrder=5;pts.layers.set(1);scene.add(pts);
- BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);GLBA.install(TH,scene);CougarGLB.install(TH,scene);REVX.install(TH,scene,renderer);
+ BFX.install(TH,scene);ENDX.install(TH,renderer);SHX.install(TH,scene);GLBR.install(TH,scene);GLBV.install(TH,scene);MISSG.install(TH,scene);GLBA.install(TH,scene);CougarGLB.install(TH,scene);REVX.install(TH,scene,renderer);VFX.install(TH,scene);
  // ---- post processing ----
  let comp=null,bloom=null,fxaa=null,grade=null;const PHONEFX=MOB||/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
  // ---- smart Fancy ----
@@ -8563,7 +8769,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   for(let i=shots.length;i<SHOTO.length;i++)SHOTO[i].visible=false;
   // particles
   let k=0;for(const p of parts){const a=clamp(p.life/p.max*1.4,0,1);pdata[k]=p.x;pdata[k+1]=p.y;pdata[k+2]=p.z;pdata[k+3]=p.c[0];pdata[k+4]=p.c[1];pdata[k+5]=p.c[2];pdata[k+6]=a;pdata[k+7]=p.s;k+=8}
-  pAttr.needsUpdate=true;pGeo.setDrawRange(0,parts.length);pMat.uniforms.uScale.value=H_*.9;BFX.sync();
+  pAttr.needsUpdate=true;pGeo.setDrawRange(0,parts.length);pMat.uniforms.uScale.value=H_*.9;BFX.sync();VFX.sync();
   // draw
   renderer.shadowMap.needsUpdate=false;QF.begin();
   if(RFL)RFL.update(!!SF.rfl&&!!comp&&S.gfx==='fancy'&&!PHONEFX&&!SPACE.on&&!TIN&&!UW&&!OM.on&&!(window.SPL&&SPL.on));
@@ -8590,7 +8796,7 @@ function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);
   else if(state==='title'){if(window.QF)QF.step(raw);stepTraffic(dt);stepPeds(dt);stepCows(dt)}
   else if(state==='cutscene'){stepCut(dt);stepBeams(dt);stepParts(dt)}
   music();
-  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs||state==='title')stepLands(dt);if(live||cs){stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt);stepLab(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
+  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs||state==='title')stepLands(dt);if(live||cs){stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt);stepLab(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);VFX.stepFX(live||state==='title'||cs?dt:0);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
  catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n');console.error(e)}
  requestAnimationFrame(frame)}
 /* =====================================================================
@@ -10573,7 +10779,7 @@ function updRgo(){
  if(a!==RG||a?.startsWith('pod')){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':SPACE.on?interior.prompt(a):a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:a.startsWith('lab:')?'Upgrade '+UPG[a.slice(4)].n:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
 function rgoAct(){if(SPACE.on&&RG)return interior.interact(RG);if(RG==='launch')launchStart();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('lab:'))openLab(RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
 $('rgo').addEventListener('click',rgoAct);
-function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='dock')stepDock(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
+function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='dock')stepDock(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt);else if(CUT==='volcano')stepVolcCut(dt)}
 function stepV5(dt){stepFriends(dt);stepHelpers(dt);stepGPS(dt);stepBaseFriends(dt);stepCrew(dt);stepAnimals(dt);stepMissionaries(dt);stepSea(dt);stepSharks(dt);stepBeams(dt);updRgo();if(SPACE.look){lookT-=dt;if(lookT<0&&(Math.abs(inp.x)>.2||Math.abs(inp.y)>.2||inp.up))stopLook()}}
 function postEnv(){if(SPACE.on){ENV.L=SPACE.L;ENV.SH=SPACE.L;ENV.sunD=SPACE.L;ENV.sunC=[1.05,1,.94];ENV.ambS=[.34,.37,.46];ENV.ambG=[.24,.24,.28];ENV.top=[0,0,0];ENV.hor=[0,0,.008];ENV.fog=[0,0,0];ENV.night=0;ENV.set=0;ENV.day=1;return}
  const k=Math.max(LAUNCH.fx,OM.fx);if(k>0){const sp=LAUNCH.fx>=OM.fx;ENV.top=mixv(ENV.top,sp?[0,0,0]:[.10,.02,.16],k);ENV.hor=mixv(ENV.hor,sp?[0,0,.02]:[.38,.14,.32],k);ENV.fog=ENV.hor;if(sp)ENV.night=Math.max(ENV.night,k*.9)}}
@@ -14725,7 +14931,7 @@ function stepCougarCut(dt){
 
 // ---------- the volcano and the islands it makes ----------
 const VOL={er:null,smT:0,rimY:H(VOLC[0]+17,VOLC[1]),floorY:H(VOLC[0],VOLC[1])};
-VOL.lava=addRoot(node(build(g=>{g.add(CYL20,col(0xff5a14,1),Z3,[1,1,1]);g.add(CYL20,col(0xffb23a,1),[0,.12,0],[.5,1,.5])})));VOL.lava.p=[VOLC[0],VOL.floorY+1.4,VOLC[1]];VOL.lava.s=[10.5,.6,10.5];VOL.lava.noShadow=true;
+VOL.lava=addRoot(node(build(g=>{g.add(CYL20,col(0xff5a14,1),Z3,[1,1,1]);g.add(CYL20,col(0xffb23a,1),[0,.12,0],[.5,1,.5])})));VOL.lava.p=[VOLC[0],VOL.floorY+1.4,VOLC[1]];VOL.lava.s=[10.5,.6,10.5];VOL.lava.noShadow=true;if(VFX.ok)VOL.lava.vis=false;
 const VBT=[{id:'pizza',name:'Pizza Shop',price:600,desc:'Hot pizza for the whole island.',km:'c-b',w:22,h:12,sign:'PIZZA',bg:'#d62828',tint:0xffb08a},
  {id:'icecream',name:'Ice Cream Shop',price:500,desc:'Cold treats on a hot beach.',km:'c-d',w:22,h:12,sign:'ICE CREAM',bg:'#ff5d8f',tint:0xffc4dc},
  {id:'toys',name:'Toy Store',price:700,desc:'Shelves full of robots and race cars.',km:'c-f',w:22,h:14,sign:'TOYS',bg:'#8b5cf6',tint:0xcdb8ff},
@@ -14741,8 +14947,9 @@ function rePatch(v,noFlush){const x0=v.x-66,x1=v.x+66,z0=v.z-66,z1=v.z+66;for(co
 function mapIsl(v){try{const c=mapBase.getContext('2d'),N=mapBase.width,tm=q=>(q+MAPW)/(2*MAPW)*N,r=56/(2*MAPW)*N;c.fillStyle='rgb(236,220,165)';c.beginPath();c.arc(tm(v.x),tm(v.z),r,0,7);c.fill();c.fillStyle='rgb(110,185,80)';c.beginPath();c.arc(tm(v.x),tm(v.z),r*.62,0,7);c.fill()}catch(e){}}
 function makeVIsland(v){const isl=S.vol.isl[v.i];if(isl&&isl.b){spawnVB(v);return}const y=H(v.x,v.z);
  v.sign=BIGW?OLD.board(['NEW ISLAND','Pick a building!'],'new',v.x,v.z-16,0,1.15):sign(['NEW ISLAND','Buy a building!'],'#e85d04',v.x,y+8,v.z-16,0,13,6.5);if(!BIGW)kid(v.sign,build(g=>{for(const s of [-1,1])g.add(BOX,col(0x6b4a2a),[s*4.6,-4.6,0],[.4,6,.4],0,{t:T.wood,r:1})}));
- v.pad=pad(v.x,v.z,y,6,'vbuy',{slot:v.i})}
-function spawnVB(v){const b=VBT.find(q=>q.id===S.vol.isl[v.i].b);if(!b)return;if(v.pad){const i=pads.indexOf(v.pad);if(i>=0)pads.splice(i,1);removeRoot(v.pad.n);v.pad=null}if(v.sign){removeRoot(v.sign);if(v.sign.frame)KIT.drop(v.sign.frame);v.sign=null}
+ v.pad=pad(v.x,v.z,y,6,'vbuy',{slot:v.i});
+ if(BIGW)v.dec=[['p_bush',-27,9,1.9],['p_bush2',-23,15,1.5],['p_bush2',25,-13,1.7],['p_flp',-20,8,1.5],['p_flw',20,-16,1.5],['p_flw',12,24,1.4],['sf_rock',29,7,1.5],['sf_rock',25,12,.9],['sf_rock',-9,-30,1.2],['p_palm',17,-24,1],['p_bush',-14,25,1.4]].filter(q=>KIT.has(q[0])).map(([n,u,k,e])=>KIT.put(n,v.x+u,H(v.x+u,v.z+k),v.z+k,u*.7,{dyn:1,s:e,nobox:1}))}
+function spawnVB(v){const b=VBT.find(q=>q.id===S.vol.isl[v.i].b);if(!b)return;if(v.dec){v.dec.forEach(KIT.drop);v.dec=null}if(v.pad){const i=pads.indexOf(v.pad);if(i>=0)pads.splice(i,1);removeRoot(v.pad.n);v.pad=null}if(v.sign){removeRoot(v.sign);if(v.sign.frame)KIT.drop(v.sign.frame);v.sign=null}
  const y=H(v.x,v.z),yq=Math.round(Math.atan2(VOLC[0]-v.x,VOLC[1]-v.z)/(Math.PI/2))*(Math.PI/2);let top=y+b.h,w=b.w*.8,d=b.w*.8;
  if(BIGW){const q=OLD.vb[b.id],s=Math.abs(Math.sin(yq))>.5,put=(n,u,k,o)=>{const S=Math.sin(yq),C2=Math.cos(yq),x=v.x+u*C2+k*S,z=v.z-u*S+k*C2;return KIT.put(n,x,n[0]==='v'?y+.1:H(x,z),z,yq+(o&&o.yaw||0),Object.assign({dyn:1},o))};put('vb_'+b.id,0,0);if(b.id==='hotel')for(const k of [-1,1])put('p_palm',k*9.4,7.4,{s:1.05,yaw:k});
   for(const[u,k,n,e]of [[-17,8,'p_palm',1],[18,-6,'p_palm',1.1],[-15,-12,'p_palm',.9],[15,13,'p_flp',1.4],[-13,15,'p_flw',1.4],[17,5,'p_bush2',1.3]])put(n,u,k,{s:e});for(const k of [-1,1])put('pk_lamp',k*13.5,12.5,{s:.9});
@@ -14756,24 +14963,27 @@ function openVBuy(slot){const isl=S.vol.isl[slot];if(!isl||isl.b)return;vbSlot=s
 function vbuyHTML(){return`<div class="tiny" style="margin:0 0 10px">The volcano made this island. Pick one building for it!</div><div class="grid">${VBT.map(b=>`<div class="item">${picOf('v_'+b.id)||'<span class="tag">Building</span>'}<b>${b.name}</b><p>${b.desc}</p>${S.coins<0||S.coins<b.price?`<button disabled>${needTxt(b.price)}</button>`:`<button data-vbuy="${b.id}" aria-label="Buy for ${b.price}"><svg><use href="#i-coin"/></svg>${b.price}</button>`}</div>`).join('')}</div>`}
 function vBuy(id){const b=VBT.find(q=>q.id===id),isl=vbSlot!=null&&S.vol.isl[vbSlot];if(!b||!isl||isl.b){closePanel();return}if(S.coins<0||S.coins<b.price){declined(b.price);return}
  S.coins-=b.price;isl.b=id;hud();spawnVB(VSLOT[vbSlot]);save();SFX.buy();closePanel();emit(P.x,P.y+5,P.z,50,CONF,12,.7,1.4,6,6);banner(`${b.name} built!`,'Your volcano island has its very own building now.','',5)}
-function erupt(){if(VOL.er)return;const slot=VSLOT.find(v=>!S.vol.isl[v.i])||null;VOL.er={t:0,slot,fl:0,bombT:0,done:false,boom:false};SFX.rumble();
+function erupt(){if(VOL.er)return;const slot=VSLOT.find(v=>!S.vol.isl[v.i])||null;VOL.er={t:0,slot,fl:0,bombT:0,done:false,boom:false};if(slot&&volcCutOk()){volcCut();return}SFX.rumble();
  toast(dist2(P.x,P.z,VOLC[0],VOLC[1])<700?'The ground is shaking... the volcano is erupting!':'BOOM! The volcano is erupting! A new island is coming...',5)}
 const LAVAM=build(g=>{g.add(SPHM,col(0xff6a1a,1),Z3,[1,1,1]);g.add(SPHL,col(0xffd27a,1),Z3,[.55,.55,.55])}),BOMBS=[],STEAM=[[.96,.96,.98],[.86,.88,.92]];
-function lavaBomb(){if(BOMBS.length>40)return;const a=Math.random()*Math.PI*2,sp=18+Math.random()*30,n=addRoot(node(LAVAM));const s=1.2+Math.random()*1.8;n.s=[s,s,s];n.noShadow=true;
+function lavaBomb(){if(BOMBS.length>40)return;if(VFX.ok){const a=Math.random()*Math.PI*2,sp=20+Math.random()*32,b={x:VOLC[0],y:VOL.rimY+2,z:VOLC[1],vx:Math.cos(a)*sp,vy:42+Math.random()*36,vz:Math.sin(a)*sp};BOMBS.push(b);VFX.bomb(b);return}
+ const a=Math.random()*Math.PI*2,sp=18+Math.random()*30,n=addRoot(node(LAVAM));const s=1.2+Math.random()*1.8;n.s=[s,s,s];n.noShadow=true;
  BOMBS.push({x:VOLC[0],y:VOL.rimY+2,z:VOLC[1],vx:Math.cos(a)*sp,vy:45+Math.random()*35,vz:Math.sin(a)*sp,n})}
-function stepBombs(dt){for(let i=BOMBS.length-1;i>=0;i--){const b=BOMBS[i];b.vy-=30*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.n.p=[b.x,b.y,b.z];if(Math.random()<.6)emit(b.x,b.y,b.z,1,SMOKE,1,1.2,.8,-1);
-  const gy=H(b.x,b.z);if(b.y<Math.max(gy,0)){if(gy<0)emit(b.x,.3,b.z,10,STEAM,5,1.6,1.4,-2,5);else emit(b.x,gy+.5,b.z,10,FLAME,5,1,.7,6,3);
-   if(Math.hypot(P.x-b.x,P.z-b.z)<5&&Math.abs(P.y-b.y)<5&&P.mode!==4)V12.kb=[(P.x-b.x)*3,(P.z-b.z)*3];removeRoot(b.n);BOMBS.splice(i,1)}}}
-function stepErupt(dt){const E=VOL.er;stepBombs(dt);if(!E)return;E.t+=dt;const t=E.t,cy=VOL.rimY,dd=dist2(P.x,P.z,VOLC[0],VOLC[1]);
+function stepBombs(dt){for(let i=BOMBS.length-1;i>=0;i--){const b=BOMBS[i];if(b.it)VFX.flyBomb(b,dt);else{b.vy-=30*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.n.p=[b.x,b.y,b.z];if(Math.random()<.6)emit(b.x,b.y,b.z,1,SMOKE,1,1.2,.8,-1)}
+  const gy=H(b.x,b.z);if(b.y<Math.max(gy,0)){if(b.it){if(gy<0){VFX.splash(b.x,b.z,b.big?1.7:.55+.22*b.s);if(b.big)SFX.boom()}else VFX.thud(b.x,gy,b.z,b.s)}else if(gy<0)emit(b.x,.3,b.z,10,STEAM,5,1.6,1.4,-2,5);else emit(b.x,gy+.5,b.z,10,FLAME,5,1,.7,6,3);
+   if(Math.hypot(P.x-b.x,P.z-b.z)<5&&Math.abs(P.y-b.y)<5&&P.mode!==4)V12.kb=[(P.x-b.x)*3,(P.z-b.z)*3];if(b.it)VFX.endBomb(b);else removeRoot(b.n);BOMBS.splice(i,1)}}}
+function stepErupt(dt){const E=VOL.er;stepBombs(dt);if(!E)return;E.t+=dt;const t=E.t,cy=VOL.rimY,dd=E.cut?330:dist2(P.x,P.z,VOLC[0],VOLC[1]),fx=VFX.ok,TL=VFX.TL;
  if(dd<900)CAMKICK=Math.max(CAMKICK,(t<2?.25:t<10?.55:.15)*Math.max(0,1-dd/900));if(t>2&&!E.boom){E.boom=true;SFX.erupt()}
- if(t>1.5&&t<11){E.bombT-=dt;if(E.bombT<=0){E.bombT=.12;lavaBomb()}emit(VOLC[0]+(Math.random()-.5)*12,cy+3,VOLC[1]+(Math.random()-.5)*12,3,SMOKE,8,5.5,5,-3,16);if(Math.random()<.8)emit(VOLC[0],cy+2,VOLC[1],5,FLAME,11,1.5,1,8,18)}
+ if(fx){if(t>TL.blast&&t<9.8){E.bombT-=dt;if(E.bombT<=0){E.bombT=t<TL.blast+.3?.05:.2+Math.random()*.16;lavaBomb()}}VFX.erupt(dt,t,E.slot)}
+ else if(t>1.5&&t<11){E.bombT-=dt;if(E.bombT<=0){E.bombT=.12;lavaBomb()}emit(VOLC[0]+(Math.random()-.5)*12,cy+3,VOLC[1]+(Math.random()-.5)*12,3,SMOKE,8,5.5,5,-3,16);if(Math.random()<.8)emit(VOLC[0],cy+2,VOLC[1],5,FLAME,11,1.5,1,8,18)}
  VOL.lava.s=[10.5,.6+(t<11?3*Math.min(1,t/2):0),10.5];
- const v=E.slot;if(v){const k=t>10.5?1:sstep(3.5,10.5,t);if(k>v.k+.015||k===1&&v.k<1){v.k=k;E.fl-=dt;if(E.fl<=0||k===1){E.fl=.25;rePatch(v)}}
-  if(t>3.5&&t<11&&Math.random()<.9){const a=Math.random()*Math.PI*2,r=40+Math.random()*18;emit(v.x+Math.cos(a)*r,.5,v.z+Math.sin(a)*r,2,STEAM,4,3,2.2,-2,6)}}
- if(t>11.5&&!E.done){E.done=true;S.vNext=(S.dayN||0)+(window.BI_UNLOCK?1:7);
-  if(v){S.vol.isl[v.i]={b:null};S.vol.n=(S.vol.n||0)+1;makeVIsland(v);mapIsl(v);banner('The volcano made a new island!','Go there by boat, helicopter or plane and buy a building for it.','',7)}
+ const v=E.slot;if(v){const k=fx?sstep(TL.isl0,TL.isl1,t):t>10.5?1:sstep(3.5,10.5,t);if(k>v.k+.015||k===1&&v.k<1){v.k=k;E.fl-=dt;if(E.fl<=0||k===1){E.fl=.25;rePatch(v)}}
+  if(!fx&&t>3.5&&t<11&&Math.random()<.9){const a=Math.random()*Math.PI*2,r=40+Math.random()*18;emit(v.x+Math.cos(a)*r,.5,v.z+Math.sin(a)*r,2,STEAM,4,3,2.2,-2,6)}}
+ if(t>(fx?TL.done:11.5)&&!E.done)finishErupt();
+ if(t>(fx?TL.end:15)&&!E.cut)VOL.er=null}
+function finishErupt(){const E=VOL.er,v=E.slot;E.done=true;S.vNext=(S.dayN||0)+(window.BI_UNLOCK?1:7);
+  if(v){S.vol.isl[v.i]={b:null};S.vol.n=(S.vol.n||0)+1;makeVIsland(v);if(v.dec&&VFX.ok)VFX.grow(v.dec);mapIsl(v);banner('The volcano made a new island!','Go there by boat, helicopter or plane and buy a building for it.','',7)}
   else banner('The volcano erupted!','There’s no more room for new islands around it, but what a show!','',5);save()}
- if(t>15)VOL.er=null}
 
 // ---------- days, the weekly volcano, the Y nights ----------
 function newDay(){S.dayN=(S.dayN||0)+1;const n=S.dayN,left=(S.vNext||7)-n;let msg=`Good morning! Day ${n+1}.`;
@@ -14794,7 +15004,7 @@ function stepV12(dt){V12.t+=dt;if(V12.lp){const k=Math.min(1,dt*4);for(let i=0;i
  const lit=yLitNow();YG.vis=lit;const n=S.dayN||0;
  if(lit&&!V12.told[n]&&!BOSS.on){V12.told[n]=1;toast('The Y on the mountain is glowing tonight! Go up to it and press Y...',6)}
  const showY=lit&&nearY()&&!BOSS.on&&!act;YBTN.classList.toggle('hide',!showY);if(showY&&V12.hintY<=0&&!touchUI()){V12.hintY=20;toast('Press Y to wake the cougars!',3)}V12.hintY-=dt;
- VOL.smT-=dt;if(VOL.smT<=0&&!VOL.er){VOL.smT=.3;if(dist2(P.x,P.z,VOLC[0],VOLC[1])<1100)emit(VOLC[0]+(Math.random()-.5)*8,VOL.rimY+2,VOLC[1]+(Math.random()-.5)*8,1,SMOKE,1.5,4,5,-1.5,3)}
+ if(VFX.ok){if(!VOL.er)VFX.calm(dt)}else{VOL.smT-=dt;if(VOL.smT<=0&&!VOL.er){VOL.smT=.3;if(dist2(P.x,P.z,VOLC[0],VOLC[1])<1100)emit(VOLC[0]+(Math.random()-.5)*8,VOL.rimY+2,VOLC[1]+(Math.random()-.5)*8,1,SMOKE,1.5,4,5,-1.5,3)}}
  VOL.lava.p[1]=VOL.floorY+1.4+.15*Math.sin(time*2)}
 
 // ---------- start-up: saved volcano islands, unlocked build gets everything ----------
