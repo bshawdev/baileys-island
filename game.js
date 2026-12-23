@@ -639,6 +639,8 @@ function hqSurface(x,z,y){
 // ===== The big world (v67): four new lands in a ring around the old islands. Design sheets: docs/art/ref/land-*.jpg =====
 // Nothing that was already on the map moves. Everything here hangs off LAND, so ?#smallworld still gives the old map.
 const BIGW=R3&&!/smallworld/.test(location.hash||''),WMAX=BIGW?1700:980;
+// every graphics setting shows the approved models; #oldlow brings back the plain ones on Low, for testing only
+const OLDLOW=/oldlow/.test(location.hash),OL=()=>OLDLOW&&S.gfx==='low';
 const LAND=BIGW?{
  nova:{id:'nova',name:'Nova City',x:1050,z:-1050,R:304,g:5,bw:24,n:[.022,1,.016,2]},
  coral:{id:'coral',name:'Coral Harbor',x:-1050,z:-1030,R:292,g:3.4,bw:18,n:[.026,2.4,.02,.6]},
@@ -4238,6 +4240,34 @@ if(BIGW){
   else{B(0,-8.6,12.4,4.8,3.6);B(-8,-14.2,5.4,4,9);B(8.2,-13.6,5.6,4.4,3.6);addSolid({x:TX-7.4,z:zc+7.6,r:1.3,top:TY+3,plane:false});addSolid({x:TX-6.9,z:zc-8,r:1.3,top:TY+3,plane:false});for(const s of [-1,1])addSolid({x:TX-1.6,z:zc-s*3.4,r:1.5,top:TY+2.4,plane:false});OLD.globe=KIT.put('hr_globe',TX-13.2,TY+6.15,zc-8.2,0,{dyn:1})}}
 }
 /*</LANDS-B27>*/
+/*<LANDS-B28>*/
+// ===== Small things you see up close: guide arrow, rescue hook, cannon and gun shots, heart, missionary bike =====
+if(BIGW){
+ const {C,H2,WH,NV,ND,AM,CY,PN,GD,GL}=OLD.P,KM=OLD.mesh,T2=Math.PI*2;
+ const LV=C(0xcfc5ee,.42),RED=C(0xf0304c,.62),CRM=C(0xfaeee6,.54),SIL=C(0xbab7d2,.4),TIRE=C(0x25243f,.28);
+ const cz=(g,c,x,y,z,r,h,n=20)=>g.add(cylP(1,1,n),c,[x,y,z],[r,h,r],[H2,0,0],GL);
+ // a soft, puffy badge from an outline in the x,y plane (hearts, stars, arrows)
+ const puffy=OLD.puffy=(g,c,P,th,x=0,y=0,z=0,s=1)=>{const n=P.length,K=7;let A=0;for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n];A+=p[0]*q[1]-q[0]*p[1]}const d=A>0?1:-1,N=P.map((_,i)=>{const p=P[(i+n-1)%n],q=P[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return[dy/l*d,-dx/l*d]});const R=[];for(let k=0;k<=K;k++){const a=-H2+Math.PI*k/K;R.push([Math.sin(a),Math.cos(a)])}
+  const V=(i,k)=>{const[t,m]=R[k],p=P[i%n],q=N[i%n],e=Math.pow(m,.55);return[x+p[0]*e*s,y+p[1]*e*s,z+t*th*s,q[0]*m,q[1]*m,t]},W=v=>g.a.push(...v,c[0],c[1],c[2],Math.min(c[3],1),0,0);for(let k=0;k<K;k++)for(let i=0;i<n;i++){const a=V(i,k),b=V(i+1,k),e=V(i+1,k+1),f=V(i,k+1);W(a);W(b);W(e);W(a);W(e);W(f)}};
+ const heartP=Array.from({length:30},(_,i)=>{const t=i/30*T2,s=Math.sin(t);return[16*s*s*s/16,(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.5)/16]});
+ OLD.heartM=()=>KM(g=>{puffy(g,C(0xff2f58,.95),heartP,.44);for(const f of [-1,1]){g.tube(C(0xffe27a,1),[[-.78,.24,f*.3],[-.74,.48,f*.32],[-.56,.66,f*.32]],[.03,.07,.03],{seg:6,sub:3});g.tube(C(0xffe27a,1),[[.8,.3,f*.3],[.76,.52,f*.3],[.66,.64,f*.3]],[.02,.045,.02],{seg:6,sub:2});for(const s of [-1,1])g.tube(C(0xffe27a,1),[[s*.5,-.34,f*.3],[s*.34,-.52,f*.29],[s*.2,-.66,f*.27]],[.02,.04,.02],{seg:6,sub:2});g.ball(C(0xffc2ce,.95),-.26,.5,f*.36,.14,.09,.07)}});
+ // the boulder the Mega Cougar throws: dark violet stone with glowing cracks (docs/art/ref/mega-cougar-idea.jpg)
+ OLD.boulderM=()=>KM(g=>{const P1=C(0x6f58a8,.34),P2=C(0x574487,.3);OLD.rock(g,P1,0,0,0,1.02,.98,1,5);OLD.rock(g,P2,.42,-.3,.3,.66,.56,.62,11);OLD.rock(g,P2,-.44,-.22,.26,.6,.6,.6,17);OLD.rock(g,P1,.1,.34,-.34,.62,.5,.6,23);const cr=(c,A)=>g.tube(c,A.map(([a,b,r=1.05])=>[r*Math.cos(b)*Math.cos(a),r*Math.sin(b),r*Math.cos(b)*Math.sin(a)]),A.map((_,i)=>i===0||i===A.length-1?.015:.05),{seg:6,sub:1});
+  for(let k=0;k<4;k++){const a=k*1.6+.3,c=k%2?C(0xffb52e,1):C(0x4fe6ff,1);cr(c,[[a,-.3],[a+.14,0],[a+.1,.24],[a+.3,.5]]);cr(c,[[a+.1,.24],[a-.12,.44],[a-.16,.66]]);cr(c,[[a+.14,0],[a+.42,-.1],[a+.56,.06]])}});
+ OLD.arrowM=()=>KM(g=>{const P=[[-.38,-1.3],[.38,-1.3],[.38,.05],[1.12,.05],[0,1.5],[-1.12,.05],[-.38,.05]],q=(k,y0,y1,c)=>{const o=P.map(([a,b])=>[a*k,b*k]);for(const[A,B]of [[[0,1,2,6],y0],[[3,4,5],y0]]){const pt=A.map(i=>o[i]);let cx=0,cz=0;for(const[a,b]of pt){cx+=a/pt.length;cz+=b/pt.length}g.prism(pt.map(([a,b])=>[a-cx,b-cz]),[[y0,.94,cx,cz],[y0+.08,1,cx,cz],[y1-.08,1,cx,cz],[y1,.92,cx,cz]],c,{bot:1})}};q(1.16,-.24,.18,NV);q(1,-.3,.3,C(0xffc02c,.95));q(.6,-.34,.36,C(0xfff3c4,1))});
+ OLD.hookM=()=>KM(g=>{g.rb(NV,0,.05,0,.8,.55,.6,.18,0,GL);g.rb(CY,0,.05,.31,.44,.14,.06,.02);g.add(torP(.3,16,7),AM,[0,.42,0],[.2,.2,.2]);g.cyl(SIL,0,-.32,0,.13,.3);g.tube(SIL,[[0,-.4,0],[-.08,-.8,0],[.12,-1.22,0],[.52,-1.2,0],[.66,-.86,0],[.56,-.66,0]],[.13,.15,.16,.15,.12,.05],{seg:9,sub:3})});
+ OLD.ropeM=()=>KM(g=>g.box(C(0xcfc5ee,.5),0,-.5,0,.13,1,.13));
+ OLD.shotM=()=>({
+  ball:KM(g=>{g.ball(C(0x2b2f6a,.34),0,0,0,.6,.6,.6,ST(0,{m:[.12,.25]}));g.add(torP(.14,26,7),CY,[0,0,0],[.54,.54,.54]);g.ball(C(0xffffff,1),-.2,.34,.3,.1,.08,.1);g.ball(C(0xff9a2e,1),0,0,-.44,.34,.34,.34);g.ball(C(0xffd76a,1),0,0,-.62,.2,.2,.3)}),
+  water:KM(g=>{g.ball(C(0x2fb4ff,.85),0,0,.08,.42,.42,.5);g.tube(C(0x2fb4ff,.85),[[0,0,0],[0,0,-.5],[0,0,-1]],[.36,.22,.03],{seg:10,sub:2});g.ball(C(0xe8fbff,1),-.12,.2,.28,.12,.09,.13);for(const s of [-1,1])g.ball(C(0x7fdcff,.95),s*.34,-.1,-.5,.11,.11,.13)}),
+  net:KM(g=>{g.add(torP(.09,30,7),WH,Z3,[.95,.95,.95]);for(let i=-1;i<=1;i++){const l=Math.sqrt(.9-i*i*.25);g.rb(WH,i*.5,0,0,.07,l*2,.07,.03);g.rb(WH,0,i*.5,0,l*2,.07,.07,.03)}for(let i=0;i<6;i++){const a=i/6*T2;g.ball(AM,.95*Math.cos(a),.95*Math.sin(a),0,.17)}}),
+  pie:KM(g=>{const O=ngon(1,24);g.add(cylP(.5,.66,24),LV,[0,0,-.12],[1,.24,1],[H2,0,0],GL);for(let i=0;i<14;i++){const a=i/14*T2;g.ball(C(0xe2a14a,.56),.62*Math.cos(a),.62*Math.sin(a),.04,.15,.15,.12)}g.ball(CRM,0,0,.06,.56,.56,.2);for(let i=0;i<6;i++){const a=i/6*T2;g.ball(CRM,.34*Math.cos(a),.34*Math.sin(a),.2,.19,.19,.17)}g.ball(CRM,0,0,.3,.24,.24,.2);g.ball(RED,0,0,.5,.13)}),
+  confetti:KM(g=>{const K=[0xff4f9c,0xffc62e,0x35e0ff,0x4fe08a,0xa060ff];g.ball(C(0xff4f9c,.8),0,0,0,.3);for(let i=0;i<14;i++){const a=i*2.4,b=Math.asin(1-2*(i+.5)/14),r=.46;g.rb(C(K[i%5],.95),r*Math.cos(b)*Math.cos(a),r*Math.sin(b),r*Math.cos(b)*Math.sin(a),.2,.06,.13,.02,[i,i*1.7,i*.6])}}),
+  missile:KM(g=>{cz(g,WH,0,0,0,.27,1.5);g.tube(RED,[[0,0,.72],[0,0,.98],[0,0,1.28]],[.27,.2,.02],{seg:14,sub:2});cz(g,NV,0,0,.62,.285,.16);cz(g,NV,0,0,-.62,.285,.22);cz(g,CY,0,0,-.4,.28,.08);for(let i=0;i<4;i++){const a=i*H2+H2/2;g.rb(RED,.42*Math.cos(a),.42*Math.sin(a),-.62,.44,.08,.42,.03,[0,0,a],GL)}cz(g,ND,0,0,-.8,.2,.14);g.ball(C(0x7fefff,1),0,0,-.92,.16,.16,.26)})});
+ OLD.bikeM=()=>KM(g=>{const B=C(0x2f62e8,.54);for(const z of [-.55,.55]){g.add(torP(.15,30,9),TIRE,[0,.36,z],[.33,.33,.33],[0,H2,0]);g.add(torP(.06,28,6),LV,[0,.36,z],[.27,.27,.27],[0,H2,0]);g.add(cylP(1,1,12),LV,[0,.36,z],[.07,.14,.07],[0,0,H2],GL);for(let i=0;i<4;i++){const a=i*Math.PI/4;g.rb(SIL,0,.36,z,.02,.52,.03,.01,[a,0,0])}for(const s of [-1,1])g.tube(NV,[-1,0,1].map(k=>[s*.02,.36+.42*Math.cos(k*.6),z+.42*Math.sin(k*.6)]),[[.05,.02],[.05,.02],[.05,.02]],{seg:6,sub:3})}
+  const T=(a,b,r=.045)=>g.tube(B,[a,b],r,{seg:9,sub:1});T([0,.36,-.55],[0,.4,-.05]);T([0,.4,-.05],[0,.86,-.28]);T([0,.36,-.55],[0,.78,-.24],.035);T([0,.4,-.05],[0,.82,.4],.05);T([0,.78,-.24],[0,.84,.38],.05);T([0,.36,.55],[0,.98,.38],.045);g.tube(SIL,[[-.3,1.0,.3],[-.2,1.02,.42],[0,1.0,.42],[.2,1.02,.42],[.3,1.0,.3]],.026,{seg:7,sub:2});for(const s of [-1,1])g.ball(ND,s*.31,1.0,.28,.045,.045,.07);g.rb(ND,0,.92,-.32,.2,.08,.32,.04);g.rb(C(0xc98a4a,.5),0,.9,.66,.36,.24,.28,.05,0,GL);g.ball(CY,0,.8,.8,.06);g.ball(RED,0,.66,-.86,.05);g.add(cylP(1,1,16),ND,[.05,.4,-.05],[.1,.04,.1],[0,0,H2]);for(const s of [-1,1])g.rb(ND,s*.12,.4-s*.14,-.05,.14,.03,.1,.01)});
+}
+/*</LANDS-B28>*/
 /*<LANDS-B6>*/
 // ===== life on the new lands: everything that moves, stepped only when someone can see it =====
 const LSTEP=[]; // extra per-land steps: [land, fn(dt)]
@@ -4404,7 +4434,7 @@ pad(...HQ_PAINT,4,7,'paint');
 // Robot Academy • the track and its checkpoints use the same centre line.
 const academy=(()=>{
  const x=-642,z=176,r=13.5,half=Math.PI/2,tau=Math.PI*2;
- const navy=col(0x132957,.49),white=col(0xe4f4ff,.5),cyan=col(0x37faff,1),
+ const navy=col(0x132957,.49),white=col(0xe4f4ff,.53),cyan=col(0x37faff,1),
  teal=col(0x007ca4,.55),amber=col(0xffb839,.89),yellow=col(0xffca27,.61),red=col(0xff304c,.61);
  function place(mesh,x,y,z,yaw=0){
   const n=addRoot(node(mesh));n.p=[x,y,z];n.r[1]=yaw;return n
@@ -4711,7 +4741,7 @@ const GLBR=(()=>{
  G.flash=BoltGLB.flash;G.root=()=>root;G.src=()=>G.ready?{model,clips}:null;G.mkCannon=()=>mkCannon();
  // called every frame right after the forms morph; t = transform progress (1 = done)
  G.step=(dt,t)=>{if(!G.ready)return;
-  const show=!!(F&&F.robot&&player.vis&&(t>=1?F.robot.vis:!player.noWalk)&&P.mode===0&&S.gfx!=='low');
+  const show=!!(F&&F.robot&&player.vis&&(t>=1?F.robot.vis:!player.noWalk)&&P.mode===0&&!OL());
   BoltGLB.swap(G,show);
   root.visible=show;if(!show)return;F.robot.vis=false;
   root.position.set(P.x,P.y,P.z);root.rotation.set(0,P.yaw,0);
@@ -4752,7 +4782,7 @@ const MISSG=(()=>{
  function play(p,k,f){const a=p.acts[k];if(!a||p.cur===a)return;a.reset();a.play();if(p.cur)a.crossFadeFrom(p.cur,f,false);p.cur=a}
  G.hide=()=>{for(const p of M)if(p)p.root.visible=false};
  // put person j (0 or 1) of the pair that is out; returns false if that model isn't loaded
- G.put=(j,x,y,z,yaw,wave,spd,dt)=>{const p=M[j];if(!p||S.gfx==='low')return false;p.root.visible=true;p.root.position.set(x,y,z);p.root.rotation.set(0,yaw,0);
+ G.put=(j,x,y,z,yaw,wave,spd,dt)=>{const p=M[j];if(!p||OL())return false;p.root.visible=true;p.root.position.set(x,y,z);p.root.rotation.set(0,yaw,0);
   if(wave)play(p,'wave',.2);else if(spd>.1){play(p,'walk',.3);if(p.acts.walk)p.acts.walk.timeScale=Math.min(1.5,Math.max(.7,spd/1.3))}else play(p,'idle',.3);
   p.mixer.update(dt);return true};
  return G})();
@@ -4953,7 +4983,7 @@ const GLBV=(()=>{
  V.step=(dt,t)=>{
   const i=P.mode,form=F.list[i],v=models[i];
   const upk=BIGW&&KIT.solo?VUP.kind(i,{twin:!!S.own.twinHeli,jet:!!S.own.jet,sub:P.sub,boat:S.boatK}):'';
-  const show=v&&(t>=1?form.vis:true)&&player.vis&&!player.noWalk&&S.gfx!=='low'&&!(i===4&&P.sub&&!(upk&&models[3]))?i:0;
+  const show=v&&(t>=1?form.vis:true)&&player.vis&&!player.noWalk&&!OL()&&!(i===4&&P.sub&&!(upk&&models[3]))?i:0;
   if(V.shown&&V.shown!==show)models[V.shown].root.visible=false;
   BoltGLB.swap(V,show);
   if(!show)return;
@@ -4986,10 +5016,10 @@ const GLBV=(()=>{
 
 // Cosmetic layer only. The original boss rig still locates gameplay targets.
 const CougarGLB=(()=>{
- let T,scene,boss,pack,lamps;
+ let T,scene,boss,pack,lamps,early=0,late=0;
  const pool=[],clock={value:9},requested=new Set();
  function request(name){
-  if(!scene||!window.T3X?.SkeletonUtils||S.gfx==='low'||requested.has(name))return;
+  if(!scene||!window.T3X?.SkeletonUtils||OL()||requested.has(name))return;
   requested.add(name);
   BoltGLB.load(name,g=>{
    if(name==='cougar')pack=g;
@@ -5119,12 +5149,14 @@ const CougarGLB=(()=>{
  function step(dt){
   if(!scene)return;
   const cut=CUT==='cougar',B=BOSS,t=clock.value=cut?CGT.t:9;
-  const mountain=state==='play'&&!B.on&&!CUBS.length&&nearY(),enabled=S.gfx!=='low'&&!SPACE.on;
+  const mountain=state==='play'&&!B.on&&!CUBS.length&&nearY(),enabled=!OL()&&!SPACE.on;
   for(const v of pool)v.root.visible=false;
   if(boss)boss.root.visible=false;
   stadium(enabled?t:9);
-  if(enabled&&(mountain||CUBS.length||cut))request('cougar');
-  if(enabled&&(B.on||cut))request('megacougar');
+  if(state==='play')early+=dt;
+  if(enabled&&(mountain||CUBS.length||cut||early>28))request('cougar');
+  if(enabled&&(B.on||cut||mountain||early>34))request('megacougar');
+  late=(CUBS.length&&!pack)||((B.on||cut)&&!boss)?late+dt:0;const rough=!enabled||late>8;
   if(mountain&&enabled&&pack){
    for(let i=0;i<5;i++){
     const [x,z]=YF.pt((i-2)*5,Math.sin(time*.43+i)*4);
@@ -5132,12 +5164,12 @@ const CougarGLB=(()=>{
    }
   }
   CUBS.forEach((c,i)=>{
-   c.n.vis=!(enabled&&pack);
-   if(!c.n.vis)cub(i,c.x,c.y,c.z,c.yaw,c.st==='stack'?'idle':'run',dt,4.3*(c.size??1))
+   c.n.vis=!(enabled&&pack)&&rough;
+   if(enabled&&pack)cub(i,c.x,c.y,c.z,c.yaw,c.st==='stack'?'idle':'run',dt,4.3*(c.size??1))
   });
   if(B.on||cut&&CGT.merged){
-   B.m.root.vis=!(enabled&&boss);
-   if(!B.m.root.vis)giant(B,t,dt)
+   B.m.root.vis=!(enabled&&boss)&&rough;
+   if(enabled&&boss)giant(B,t,dt)
   }
  }
  return {install:(three,world)=>{T=three;scene=world},step}
@@ -5299,13 +5331,13 @@ const GLBA=(()=>{
  // first transform into any animal shows the Meshy model straight away.
  let PQ=null,pqT=-99;
  G.step=t=>{
-  if(scene&&window.T3X?.GLTFLoader&&S.gfx!=='low'&&state==='play'){
+  if(scene&&window.T3X?.GLTFLoader&&!OL()&&state==='play'){
    if(!PQ)PQ=Object.keys(ANIM).filter(k=>k!==S.animal);
    const busy=[...cache.values()].some(x=>x===null)&&time-pqT<12;
    if(PQ.length&&!busy&&time-pqT>.5){const n=PQ.shift();if(!cache.has(n)){request(n);pqT=time}}
   }
   const g=P.mode===5&&ANI?.rg,id=g?.id;
-  const enabled=id&&scene&&window.T3X?.GLTFLoader&&S.gfx!=='low'&&player.vis&&!player.noWalk;
+  const enabled=id&&scene&&window.T3X?.GLTFLoader&&!OL()&&player.vis&&!player.noWalk;
   if(enabled&&!cache.has(id))request(id);
   const v=enabled&&(t>=1?F.animal.vis:true)&&cache.get(id);
   if(G.shown&&(!v||G.shown!==id))cache.get(G.shown).root.visible=false;
@@ -5349,7 +5381,7 @@ const REVX=(()=>{
    if(isFinite(sz.y)&&sz.y>.4&&sz.y<40){lo=b.min.y-P.y;hi=b.max.y-P.y;w=Math.max(sz.x,sz.z)*.5}}catch(e){}
   top=hi+.12;bot=lo-.06;rad=clamp(w*1.08,.8,9)}
  const spark=(x,y,z,vx,vy,vz,L,s)=>{if(typeof BFX!=='undefined'&&BFX.ok())BFX.P({x,y,z,vx,vy,vz,L,s0:s,s1:.04,c0:BFX.C(0x8ff6ff,2.4),a:1,f:3,fi:.03})};
- X.step=(dt,t)=>{if(!X.inst)return;const plane=BoltGLB.plane(TH),low=S.gfx==='low';
+ X.step=(dt,t)=>{if(!X.inst)return;const plane=BoltGLB.plane(TH),low=OL();
   const c=low?null:cur(),k=c?c[0]:'';warmStep(c&&c[1]);
   if(k!==key){key=k;if(c&&state==='play'&&player.vis){root=c[1];measure(root);r=0}else r=1}
   if(!low&&state==='play'&&F.list){
@@ -5379,7 +5411,7 @@ const BFX=(()=>{
  const rn=(a,b)=>a+Math.random()*(b-a);
  const C=(h,k=1)=>[Math.pow(((h>>16)&255)/255,2.2)*k,Math.pow(((h>>8)&255)/255,2.2)*k,Math.pow((h&255)/255,2.2)*k];
  function rdir(){const z=rn(-1,1),a=rn(0,Math.PI*2),r=Math.sqrt(1-z*z);return[r*Math.cos(a),z,r*Math.sin(a)]}
- F.ok=()=>F.inst&&S.gfx!=='low';
+ F.ok=()=>F.inst&&!OL();
  F.C=C;F.rn=rn;F.rdir=rdir;
  // ---- sprite atlas: 4 x 2 cells of 256 px ----
  // 0 glow, 1 smoke puff, 2 flame (points +x), 3 water drop, 4 star sparkle,
@@ -5917,8 +5949,8 @@ function makeFormSet0(c,o){const R0=o.root||node(),Fs={root:R0},M=c.main,S2=c.se
   g.add(BOX,col(S2),[0,.2,-3.7],[.08,1.6,.8]);g.add(BOX,col(S2),[0,.2,-3.7],[1.8,.08,.8]);g.add(SPHL,col(E,.95),[0,.5,3.9],[.5,.4,.3])},PANEL));Fs.sub.vis=false;
  Fs.list=[Fs.robot,Fs.car,Fs.heli,Fs.plane,Fs.boat];for(const f of Fs.list)panelize(f,Fs);return Fs}
 const player=addRoot(node());
-const hookRope=addRoot(node(build(g=>g.add(BOX,col(0x39424e),[0,-.5,0],[.09,1,.09]))));
-const hookEnd=addRoot(node(build(g=>{g.add(BOX,col(0xc0c7cf),[0,0,0],[.5,.4,.5],0,{t:T.metal,r:.5});g.add(TOR,col(0x8a96a3),[0,-.55,0],[.42,.42,.42])})));
+const hookRope=addRoot(node(BIGW?OLD.ropeM():build(g=>g.add(BOX,col(0x39424e),[0,-.5,0],[.09,1,.09]))));
+const hookEnd=addRoot(node(BIGW?OLD.hookM():build(g=>{g.add(BOX,col(0xc0c7cf),[0,0,0],[.5,.4,.5],0,{t:T.metal,r:.5});g.add(TOR,col(0x8a96a3),[0,-.55,0],[.42,.42,.42])})));
 let F={};
 function buildForms(){for(const k of player.kids)freeTree(k);player.kids.length=0;F=makeFormSet(S.colors,{root:player,style:'m',car:'sport',own:Object.assign({},S.own,{boatK:S.boatK})});F.animal=kid(player);F.list.push(F.animal);try{buildAnimal()}catch(e){}rebuildStatues();GLBR.recolor()}
 
@@ -7054,7 +7086,7 @@ function kitBuilt(rec){const{it,x,z,y}=rec,w=it.yaw||0,K=[],p=(n,o,dy=0,yaw=w)=>
 function goldBolt(st){const q=GLBR.src&&GLBR.src(),TH=window.THREE,SU=window.T3X&&T3X.SkeletonUtils;if(!q||!SU||!window.__r3)return null;const m=SU.clone(q.model),g=new TH.Group();m.traverse(o=>{if(o.isMesh){const e=o.material;o.material=new TH.MeshStandardMaterial({color:0xffbb33,metalness:.12,roughness:.24,emissiveMap:e.emissiveMap||null,emissive:new TH.Color(e.emissiveMap?0xffffff:0x000000),emissiveIntensity:1.5});o.material.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(.62,.30,.02)*(.34+.5*pow(clamp(normal.y*.5+.5,0.,1.),2.))+vec3(1.,.8,.4)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*.35;\n#include <opaque_fragment>')};o.frustumCulled=false;o.castShadow=true}});
  const c=q.clips.find(a=>/idle/i.test(a.name));if(c){const x=new TH.AnimationMixer(m);x.clipAction(c).play();x.update(.4)}g.add(m);g.position.set(st.x,st.base,st.z);g.rotation.y=st.yaw;g.scale.setScalar(st.sc*.98);window.__r3.scene.add(g);return g}
 function stepBuilt(){if(!BIGW)return;for(const b of built){if(b.spin){const w=b.it.yaw||0;KIT.pose(b.spin,b.x+2.8*Math.sin(w),b.y+10.1,b.z+2.8*Math.cos(w),w,0,-time*.7)}if(b.coin)KIT.pose(b.coin,b.x,b.y+4.3+.12*Math.sin(time*2),b.z,time*1.4);if(b.cl)b.cl.forEach((k,i)=>KIT.pose(k,b.x,b.y+(i?5.8:7.3),b.z,(b.it.yaw||0)+.1*Math.sin(time*1.7),0,.03*Math.sin(time*2.3)));
-  const st=b.it.statue;if(st){if(!st.gold&&S.gfx!=='low'&&GLBR.ready)st.gold=goldBolt(st);const on=!!st.gold&&S.gfx!=='low';if(st.gold)st.gold.visible=on&&!SPACE.on;if(st.n)st.n.vis=!on}}}
+  const st=b.it.statue;if(st){if(!st.gold&&!OL()&&GLBR.ready)st.gold=goldBolt(st);const on=!!st.gold&&!OL();if(st.gold)st.gold.visible=on&&!SPACE.on;if(st.n)st.n.vis=!on}}}
 function spawnBuilt(it){const def=BDEF[it.t];if(!def)return;const y=H(it.x,it.z);let n;
  if(it.t==='statue'){const st={x:it.x,z:it.z,yaw:it.yaw,sc:2.6,base:y+1.24};statues.push(st);st.n=makeStatue(st.x,st.z,st.yaw,st.sc,st.base);
   n=addRoot(node(build(g=>g.add(BOX,col(0x9aa5b1),[0,.6,0],[5,1.2,5],0,{t:T.concrete,r:2}))));n.p=[it.x,y,it.z];it.statue=st}
@@ -7401,7 +7433,7 @@ function endMission(win,quiet){const a=act;if(!a)return;act=null;$('obj').classL
   if(m.fact)banner('Did you know?',m.fact,'',8);if(m.grp==='t'&&!again&&tutDone())banner('Tutorial complete!',mainOpen()?'You know every shape now!':'Next: the Car on Fire and Mountain Car Rescue missions open Level 2.','',6);
   save();if(!again)unlockFriendFor(m.id)}
  else{SFX.fail();banner('So close!',(m.time&&a.t>m.time?'Time ran out.':'That didn’t work out.')+' Try again at the beacon.','',4)}}
-const arrow=addRoot(node(build(g=>{g.add(BOX,col(0xffd166,.7),[0,0,-.4],[.5,.3,1.6]);g.add(CONE7,col(0xffd166,.7),[0,0,.9],[.9,1.2,.3],[Math.PI/2,0,0])})));arrow.noShadow=true;
+const arrow=addRoot(node(BIGW?OLD.arrowM():build(g=>{g.add(BOX,col(0xffd166,.7),[0,0,-.4],[.5,.3,1.6]);g.add(CONE7,col(0xffd166,.7),[0,0,.9],[.9,1.2,.3],[Math.PI/2,0,0])})));arrow.noShadow=true;
 function openMissions(){if(state!=='play')return;state='panel';panelKind='missions';releaseAll();showGo();
  $('panelC').innerHTML=`<div class="ph"><h2>Missions and map</h2><div class="pill"><svg><use href="#i-xp"/></svg>Level ${level()}</div><button class="x" id="pX" aria-label="Close">✕</button></div>
  <canvas id="bigmap" width="${BIGW?1240:720}" height="${BIGW?1240:720}"></canvas>
@@ -8591,6 +8623,7 @@ function stepSea(dt){for(const f of FISH){f.a+=f.sp*dt*.6;const x=f.cx+Math.cos(
   banner('Sunken treasure!','You found the treasure chest in the old shipwreck!',rewHTML(60,300),5);addCoins(300);addXP(60);save()}}
 
 // ---------- cannon tiers, Hyper Laser and the Omega blast ----------
+if(BIGW)Object.assign(SHOTM,OLD.shotM());
 SHOTM.plasma=build(g=>{g.add(SPH,col(0x7dff9a,1),Z3,[.7,.7,.7]);g.add(SPHL,col(0xffffff,1),Z3,[.35,.35,.35])});
 const BEAMM=build(g=>{g.add(BOX,col(0xffffff,1),Z3,[.45,.45,1])}),BEAMO=build(g=>{g.add(BOX,col(0x5cc8ff,1),Z3,[1,1,1])});
 const BEAMS=[];
@@ -8650,7 +8683,7 @@ const PAD=[-850,4,140];
 (()=>{const y=H(PAD[0],PAD[2]);PAD[1]=y;})();
 // Static geometry stays batched by site. Only the arm, ship, exhaust and boats move.
 const port=(()=>{
- const white=col(0xe3efff,.49),silver=col(0x95abca,.47),blue=col(0x192e57,.5),
+ const white=col(0xe3efff,.49),silver=col(0x95abca,.47),blue=col(0x192e57,.52),
  red=col(0xf32441,.52),ice=col(0x49faff,1),gold=col(0xffbf38,.83),glass=col(0x097fb2,.58),
  half=Math.PI/2,drum=cylP(1,1,48);
  function model(x,y,z,make){
@@ -13248,7 +13281,7 @@ const MISS=[];
  const legM=build(g=>{g.add(BOX,col(0x23262b),[0,-.42,0],[.22,.86,.25]);g.add(BOX,col(0x111111),[0,-.9,.05],[.24,.14,.34])});
  const armM=build(g=>{g.add(BOX,col(0xffffff),[0,-.28,0],[.16,.58,.18]);g.add(BOX,col(0xf1c7a3),[0,-.64,0],[.14,.15,.15])});
  const bookM=build(g=>{g.add(BOX,col(0x1e40af),[0,0,0],[.16,.22,.06]);g.add(BOX,col(0xd4a017),[0,.02,.031],[.08,.03,.005])});
- const bikeM=build(g=>{for(const z of [-.55,.55])g.add(TOR,col(0x1b1b1b),[0,.36,z],[.36,.36,.36],[0,Math.PI/2,0]);g.add(BOX,col(0x1d4ed8),[0,.62,0],[.06,.06,1.05],[.15,0,0]);g.add(BOX,col(0x1d4ed8),[0,.55,-.2],[.06,.5,.06],[.4,0,0]);
+ const bikeM=BIGW?OLD.bikeM():build(g=>{for(const z of [-.55,.55])g.add(TOR,col(0x1b1b1b),[0,.36,z],[.36,.36,.36],[0,Math.PI/2,0]);g.add(BOX,col(0x1d4ed8),[0,.62,0],[.06,.06,1.05],[.15,0,0]);g.add(BOX,col(0x1d4ed8),[0,.55,-.2],[.06,.5,.06],[.4,0,0]);
   g.add(BOX,col(0x1d4ed8),[0,.6,.45],[.06,.55,.06],[-.3,0,0]);g.add(BOX,col(0x1b1b1b),[0,.92,-.32],[.16,.06,.28]);g.add(BOX,col(0x8a8f96),[0,.98,.55],[.6,.05,.05]);g.add(BOX,col(0x8a8f96),[0,.9,.7],[.3,.2,.2])});
  const kinds=['bike','ride','walk'];
  kinds.forEach((k,i)=>{const[cx,cz]=BLOCKS[(i*5+3)%16];const pair={k,cx,cz,s:i*24,dir:i%2?1:-1,spd:k==='ride'?4.2:1.3,people:[],bikes:[],wave:0,cool:0,walk:0};
@@ -14493,7 +14526,7 @@ function bossWin(){const B=BOSS;S.coins+=5000;S.yWon=S.dayN||0;S.cougarWins=(S.c
  bossEnd('win');for(let i=0;i<6;i++)setTimeout(()=>emit(P.x,P.y+8,P.z,60,CONF,16,.7,2.2,6,8),i*300);
  banner('You beat the Mega Cougar!','The cougars ran back home to their mountain.','<span><svg><use href="#i-coin"/></svg>+5,000 coins</span>',7)}
 // boulders it throws (shoot them to smash them!)
-const BOULDM=build(g=>g.add(CROWN[1],col(0x7d7a74),Z3,[1,1,1],0,{t:T.concrete,r:2})),ROCKS=[];
+const BOULDM=BIGW?OLD.boulderM():build(g=>g.add(CROWN[1],col(0x7d7a74),Z3,[1,1,1],0,{t:T.concrete,r:2})),ROCKS=[];
 function newRock(){const p=bossLocal(1.65,6,1.6),n=addRoot(node(BOULDM));n.s=[4.2,3.6,4.2];n.p=p;const r={x:p[0],y:p[1],z:p[2],r:5,alive:true,hp:3,rock:true,n,flying:false,vx:0,vy:0,vz:0,t:0,
  die(){emit(r.x,r.y,r.z,26,[[.5,.48,.45],[.38,.36,.33]],12,1.4,1,20,6);SFX.boom();removeRoot(r.n);const i=ROCKS.indexOf(r);if(i>=0)ROCKS.splice(i,1);const j=targets.indexOf(r);if(j>=0)targets.splice(j,1)}};ROCKS.push(r);targets.push(r);BOSS.rock=r}
 function throwRock(){const r=BOSS.rock;if(!r||!r.alive)return;SFX.toss();r.flying=true;const T2=clamp(Math.hypot(P.x-r.x,P.z-r.z)/85,1,2.2),g=30,tx=P.x+V12.pv[0]*T2*.8,tz=P.z+V12.pv[2]*T2*.8,ty=groundAt(tx,tz,P.y+2);
@@ -14512,7 +14545,7 @@ function stepRings(dt){for(let i=RINGS.length-1;i>=0;i--){const q=RINGS[i];q.r+=
   const d=Math.hypot(P.x-q.x,P.z-q.z);if(!q.hit&&Math.abs(d-q.r)<6&&P.y-groundAt(P.x,P.z,P.y+1)<2.5){q.hit=true;hurt(8,[q.x,q.z])}
   if(q.r>150){removeRoot(q.n);RINGS.splice(i,1)}}}
 // hearts it drops as it gets weaker
-const HEARTM=build(g=>{for(const s of [-1,1])g.add(SPHM,col(0xff3b5c,1),[s*.42,.3,0],[.55,.55,.38]);g.add(CONE7,col(0xff3b5c,1),[0,-.42,0],[.98,.95,.38],[Math.PI,0,0])}),HEARTS=[];
+const HEARTM=BIGW?OLD.heartM():build(g=>{for(const s of [-1,1])g.add(SPHM,col(0xff3b5c,1),[s*.42,.3,0],[.55,.55,.38]);g.add(CONE7,col(0xff3b5c,1),[0,-.42,0],[.98,.95,.38],[Math.PI,0,0])}),HEARTS=[];
 function dropHeart(){const B=BOSS,x=lerp(B.x,P.x,.5),z=lerp(B.z,P.z,.5),y=groundAt(x,z,P.y+3)+3;const n=addRoot(node(HEARTM));n.s=[2.4,2.4,2.4];n.noShadow=true;HEARTS.push({x,y,z,n,t:0});toast('A heart dropped! Grab it to heal.',3)}
 function stepHearts(dt){for(let i=HEARTS.length-1;i>=0;i--){const h=HEARTS[i];h.t+=dt;h.n.p=[h.x,h.y+Math.sin(h.t*3)*.6,h.z];h.n.r=[0,h.t*2,0];
   if(Math.random()<.3)emit(h.x,h.y,h.z,1,[[1,.4,.5],[1,.8,.85]],2,.4,.6,-1);
@@ -15081,7 +15114,7 @@ const COOP={room:null,conn:false,meP:null,rps:new Map(),shotQ:[],shotT:0,join:nu
 // ===== Player 2 and friends who join online: the same models as Bolt, in their own colours =====
 const TWIN=(()=>{
  const G={};let T=null,scene=null,v1,v2,v3,q1,q2,YV,IDQ,ring=null;
- const on=()=>!!(R3&&window.__r3&&GLBR.ready&&S.gfx!=='low');
+ const on=()=>!!(R3&&window.__r3&&GLBR.ready&&!OL());
  function init(){if(T)return;T=window.THREE;scene=window.__r3.scene;v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion()}
  function clone(src){const SU=window.T3X&&window.T3X.SkeletonUtils;return SU&&SU.clone?SU.clone(src):src.clone(true)}
  // own colours and own clip plane, same shader as Bolt
@@ -15338,7 +15371,7 @@ if(/[?&]studio/.test(location.search)){(()=>{
 // ===== the Galaxy Beam (docs/art/ref/lab-galaxy-planets.jpg): a white core wrapped in violet, magenta and cyan ribbons, tiny galaxies and a starburst =====
 const GALFX=(()=>{
  let ok=false,grp,uni,TH,burst,gals;const A={on:false,ready:()=>ok};
- const init=()=>{if(ok||!R3||!window.__r3||S.gfx==='low')return ok;TH=window.THREE;const add={transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false};
+ const init=()=>{if(ok||!R3||!window.__r3||OL())return ok;TH=window.THREE;const add={transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false};
   grp=new TH.Group();grp.frustumCulled=false;uni={uT:{value:0},uK:{value:0},uO:{value:new TH.Vector3()},uF:{value:new TH.Vector3()},uX:{value:new TH.Vector3()},uL:{value:340},uAs:{value:1.6}};
   // core: a soft tube, white in the middle and violet at the rim
   const cg=new TH.CylinderGeometry(1,1,1,24,60,true);cg.rotateX(Math.PI/2);cg.translate(0,0,.5);
