@@ -614,7 +614,7 @@ function hqSurface(x,z,y){
  }
  if(x< -835&&z>125&&z<215){
   const r=Math.hypot(x+850,z-140);
-  if(x>=-844.6&&x<=-837.15&&Math.abs(z-140)<1.69)return stairFloor(x+850);
+  if(x>=-844.6&&x<=-837&&Math.abs(z-140)<1.69)return stairFloor(x+850);
   if(r<=15)return r<=13?5.1:r<=14.4?4.93:4.46;
   if(x>=-924&&x<=-888&&Math.abs(z-208)<=6.5)return lerp(-2,4.13,(x+924)/36);
   if(x>=-911&&x<=-891&&Math.abs(z-198)<=2.5)return lerp(1.5,4.13,(x+911)/20);
@@ -4424,7 +4424,7 @@ function collide(r,h,isPlane){if(SPACE.on&&interior)return interior.collideBolt(
  // The two rails separate side approaches from the walkable treads.
  if(P.x> -844.6&&P.x< -837.25&&Math.abs(P.z-140)<1.76+r&&P.y<stairFloor(P.x+850)+1.85){
   const side=Math.sign(P.z-140)||1;
-  const limit=1.6-r;
+  const limit=Math.max(0,1.6-r);
   if(Math.abs(P.z-140)>limit){
    P.z=140+side*(Math.abs(P.z-140)<1.68?limit:1.76+r);hit=true
   }
@@ -5516,8 +5516,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float key66=pow(max(0.,dot(normal,normalize(vec3(-.32,.49,.8)))),2.);
    float strip66=exp(-100.*pow(abs(R66.x+.77),2.))*(1.-abs(R66.y));
    float rim66=exp(-68.*pow(abs(R66.x-.89),2.));
-   outgoingLight+=diffuseColor.rgb*(.36+.58*key66+.26*normal.y)
-    +vec3(.86,.93,1.)*(.28*edge66+.14*strip66+.11*rim66);
+   outgoingLight+=diffuseColor.rgb*(.15+.48*key66+.18*normal.y)
+    +vec3(.86,.93,1.)*(.16*edge66+.17*strip66+.075*rim66);
    #include <opaque_fragment>`);
  };
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
@@ -6347,7 +6347,7 @@ const port=(()=>{
  for(const s of [-1,1]){
   solids.push({x:-847.32,z:140+s*7.32,r:2.07,top:7,plane:true},
    {x:-850,z:140+s*8.95,r:3.2,bot:12.2,top:31.1,plane:true},
-   {x:-850+s*1.45,z:140,r:5.25,bot:14,top:33,plane:true})
+   {x:-850+s*1.45,z:140,r:5.25,bot:17.25,top:33,plane:true})
  }
  addBox(-858.3,147,5,1.6,9.6);
  const arm=model(-862.45,24,140,(g,b,d)=>{
@@ -6361,7 +6361,7 @@ const port=(()=>{
  // Two cached meshes per batch. Switching graphics swaps buffers, never vertices.
  const ship=addRoot(node());ship.p=[PAD[0],PAD[1]+1.1,PAD[2]];ship.r[1]=half;
  const ink=col(0x091329),navy=col(0x17294b),trim=col(0x465773),steel=col(0xaab5c7),
-  pearl=col(0xf4f6ff),shade=col(0xc2cde1),ruby=col(0xec102c),wine=col(0x990f24),
+  pearl=col(0xf4f6ff),shade=col(0xc2cde1),ruby=col(0xd60624),wine=col(0x990f24),
   led=col(0x25ecff,1),yellow=col(0xffb510,.18),pi=Math.PI;
  const pairs=new Map();
  function batch(parent,fn,p,r){
@@ -6414,6 +6414,8 @@ const port=(()=>{
     }
     prev=row
    }
+   // Recessed sidewalls receive less sky light than the rolled perimeter.
+   const sides={p:[],n:[]};
    if(bevel)for(let k=0;k<4;k++){
     const m=k%2?V:U;
     const edge=(t,s)=>[ [t,-s],[1+s,t],[1-t,1+s],[-s,1-t] ][k];
@@ -6422,10 +6424,14 @@ const port=(()=>{
      const w=Math.hypot(...diff(pt(...a),pt(...edge(j/m,.01))))*100;
      const e=Math.min(.24,bevel*.52/Math.max(w,.01)),l=edge(j/m,e),r=edge((j+1)/m,e);
      quad(pt(...b),pt(...a),pt(...l,-bevel),pt(...r,-bevel));
-     if(!fast)quad(pt(...r,-bevel),pt(...l,-bevel),pt(...l,-bevel-.32),pt(...r,-bevel-.32))
+     if(!fast){
+      const A=pt(...r,-bevel),B=pt(...l,-bevel),C=pt(...l,-bevel-.32),D=pt(...r,-bevel-.32);
+      const N=norm(diff(B,A),diff(D,A));
+      pushT(sides.p,sides.n,[A,B,C],[N,N,N]);pushT(sides.p,sides.n,[A,C,D],[N,N,N])
+     }
     }
    }
-   g.add({p,n},c)
+   g.add({p,n},c);if(sides.p.length)g.add(sides,ink)
   }
  }
  const engines=[[-2.35,3.43,1.62,1.53],[2.35,3.43,1.62,1.53],[0,2.5,-1.83,1.72],[-8.95,7.3,0,1.95],[8.95,7.3,0,1.95]];
@@ -6455,34 +6461,51 @@ const port=(()=>{
     else panel(paint,neg(R),neg(L),rev(lo),rev(hi),h,N,M,E)
    };
    for(const y of [18,19.04])mirror(ruby,0,.182,u=>y+.72*u,u=>y+.46+.72*u,.215,4,1,.022);
-   mirror(ruby,.529,1.85,u=>21.05+1.04*Math.sin(u*2.8),22.98,.19,12,2);
+   mirror(ruby,v=>.438+.093*v,1.85,u=>21.05+1.04*Math.sin(u*2.8),22.98,.19,12,2);
    mirror(pearl,v=>.377+.135*v,1.49,u=>16.5+3.11*Math.sin(1.8*u),u=>20.82+Math.sin(2.33*u),.025,10,4);
    mirror(wine,.49,1.39,12.6,u=>16.97+2.68*u,.06,8,4);
-   mirror(ruby,.51,1.28,13.41,u=>16.65+2.24*u,.21,7,3);
-   mirror(ink,.56,1.147,13.78,u=>16.29+1.7*u,.32,6,3,.08);
-   for(let j=0;j<5;j++)mirror(steel,.601,1.095,14+j*.46,u=>14.16+j*.46+.13*u,.405,4,1,.025);
+   mirror(ruby,v=>.472+.054*v,1.28,u=>13.15+.42*Math.pow(u,4),u=>16.65+2.24*u,.21,8,4);
+   mirror(ink,v=>.56+.026*v,1.147,u=>13.73+Math.pow(u,6)*.54,u=>16.29+1.7*u-.5*Math.pow(u,6),.32,8,4,.08);
+   for(let j=0;j<5;j++)mirror(trim,.601,1.095,u=>14+j*.46+.13*u,u=>14.19+j*.46+.13*u,.405,4,1,.035);
+   mirror(ink,.528,1.65,u=>20.68+1.11*Math.sin(u*2.28),u=>21.01+1.04*Math.sin(u*2.28),.093,10,1,.025);
+   mirror(ruby,.47,.54,12.63,14.22,.29,2,1,.034);
+   if(!fast)for(const [a,y,l] of [[.52,6,.3],[.52,9.27,.3],[.51,13,.38],[.488,20.39,.18],[.42,21.83,.21],[2.05,9.75,.15],[2.41,16,.24],[2.52,18,.16],[2.98,16.16,.43],[2.95,20.2,.46]]){
+    const pos=[s*(radius(hull,y,1)+l)*Math.sin(a),y,(radius(hull,y,2)+l)*Math.cos(a)];
+    g.add(cylP(.076,.11,6),trim,pos,[1,.09,1],[half,s*a,0])
+   }
    mirror(pearl,v=>.445-.015*v,v=>1.28-.54*v,5.44,14.08,.19,8,5);
    mirror(ink,.61,v=>1.055-.16*v,6.34,9.1,.28,5,2);
    for(let j=0;j<4;j++)mirror(steel,.647,.97-.03*j,6.66+j*.57,6.86+j*.57,.38,3,1,.022);
    mirror(ruby,1.04,1.89,6.51,10.77,.03);
    mirror(navy,1.32,2.38,5.12,6.36,.11);
    // Rear fairings and spine flanking the service ladder.
-   mirror(pearl,1.88,v=>2.65+.15*v,8.3,16.86,.015,8,4);
+   mirror(pearl,1.88,v=>2.65+.15*v,u=>8.31+1.77*u,u=>15.42+1.44*u,.015,8,4);
+   mirror(shade,1.89,2.64,7.77,u=>8.15+1.66*u,.04,7,2);
+   mirror(trim,1.85,2.64,u=>15.55+1.38*u,16.94,.12,7,2);
    mirror(pearl,1.73,2.78,17.03,22.95,.035,10,4);
    mirror(navy,1.35,2.69,23.16,26.65,.04,10,3);
    mirror(ruby,1.79,2.82,21.59,23,.19);
-   mirror(ink,2.23,2.58,10,15.37,.155);
-   for(let j=0;j<7;j++)mirror(trim,2.27,2.54,10.3+j*.67,10.55+j*.67,.26,3,1,.04);
+   mirror(ink,v=>2.16-.09*v,v=>2.51+.05*v,10.16,u=>14.42+.87*u,.155);
+   for(let j=0;j<7;j++)mirror(trim,2.2,2.49,10.4+j*.61,10.62+j*.61,.26,3,1,.04);
    mirror(pearl,2.49,2.83,22.82,27.02,.15);
+   mirror(trim,1.98,2.4,23.36,26.32,.11,5,2);
+   mirror(ink,2.02,2.36,23.59,26.12,.165,5,2,.04);
+   mirror(led,2.08,2.28,23.8,24.01,.21,3,1,.015);
+   mirror(shade,v=>2.4+.19*v,v=>2.61+.19*v,8.86,10.42,.34,3,2);
+   mirror(trim,v=>2.63+.27*v,v=>2.77+.23*v,15.6,17.54,.28,3,2);
   }
   for(const [y,h,w,c] of [[5,2.93,.65,navy],[8.1,1.76,.39,trim],[10,6.6,.51,pearl],[16.8,3.79,.34,shade],[20.77,4.4,.39,pearl],[25.33,3,.23,ruby]]){
-   panel(c,pi-w,pi+w,y,y+h,.32,10,3);
+   const span=v=>w*(.72+.28*Math.sin(v*pi));
+   panel(c,v=>pi-span(v),v=>pi+span(v),y,y+h,.32,10,4);
    for(let i=0;i<2;i++){
     panel(ink,pi-.21,pi+.21,y+.53+i*.69,y+1.02+i*.69,.43,5,1,.04);
     panel(y>11?steel:led,pi-.17,pi+.17,y+.65+i*.69,y+.89+i*.69,.51,5,1,.025)
    }
   }
   panel(led,pi-.24,pi+.24,15.23,15.49,.45,5,1,.04);
+  panel(ink,v=>pi-.325+.12*v,v=>pi+.325-.12*v,7.42,9.71,.56,6,2);
+  for(let j=0;j<3;j++)panel(trim,pi-.205,pi+.205,7.8+j*.57,8.05+j*.57,.67,5,1,.05);
+  panel(ruby,pi-.18,pi+.18,27.1,30.79,.25,6,5);
   // Canopy brow, porcelain crown, recessed slit windows and red keel.
   panel(ruby,-pi,pi,u=>26.16+.62*Math.cos(2*pi*u)**2,u=>27.15+.51*Math.cos(2*pi*u)**2,.23,44,2,.14);
   for(const s of [-1,1]){
@@ -6493,10 +6516,13 @@ const port=(()=>{
    panel(led,f+.08,f+.83,28.15,28.41,.23,8,1,.024);
    panel(ruby,s*1.405-.067,s*1.405+.067,22.8,26.66,.12,3,3)
   }
-  panel(ruby,v=>-.259-.31*v,v=>.259+.31*v,27.35,30.99,.28,9,7);
+  panel(ruby,v=>-.259-.37*v,v=>.259+.37*v,27.35,30.99,.28,9,7);
+  panel(wine,-.242,.242,26.87,27.55,.33,7,1,.06);
   panel(ink,-.147,.147,27.66,28.12,.4,5,1);
   d(ruby,0,30.93,0,.81,.24,.5);
   // Cockpit tub, flight seat, consoles and illuminated windscreen posts.
+  panel(navy,-1.43,1.43,22.73,23.16,-.05,18,1,.04);
+  panel(ruby,-1.44,1.44,22.88,23.15,.12,19,1,.04);
   d(navy,0,22.91,0,5.49,.42);
   b(ink,0,25,-.4,10,4.23,.5);
   b(trim,0,24.2,2.36,3.2,2.18,.72,[-.16,0,0]);
@@ -6522,6 +6548,14 @@ const port=(()=>{
    for(let j=0;j<3;j++)b(trim,s*1.8,9.69,2.3+j*1.1,.15,4.72,.26)
   }
   b(ruby,0,13.72,5.99,2.72,.66,.84);
+  b(navy,0,5.82,5.13,4.21,2.38,1.29);
+  b(trim,0,6.44,5.95,3.76,1.21,.57);
+  b(ruby,0,6.72,6.16,3.49,.57,.24);
+  for(const s of [-1,1]){
+   b(yellow,s*1.58,6.68,6.32,.32,1.03,.21);
+   b(led,s*1.49,11.64,4.47,.11,.12,2.63);
+   b(led,s*1.76,8.94,4.36,.11,2.5,.13)
+  }
   b(ink,0,12.59,4.39,3.65,.52,3.62);
   b(ink,0,9.81,2,3.96,5.08,.21);
   b(steel,0,7.14,4.15,3.79,.32,4.32);
@@ -6542,24 +6576,31 @@ const port=(()=>{
      const y=u=>h+.58*(sign>0?u:1-u);
      wrap(pearl,a+Math.min(0,.32*sign),a+Math.max(0,.32*sign),y,u=>y(u)+.35,.19,3,1,.02)
     }
+    if(!fast)for(const h of [10,14.39,20.41]){
+     const left=a-.55;
+     wrap(trim,left,left+.086,h,h+.22,.084,2,1,.023)
+    }
     wrap(navy,a+.68,a+.707,14.24,15.25,.06,1,1,.012)
    }
    for(const y of [12,20]){
     // The sockets sit proud of the curved side walls.
     for(const sign of [-1,1]){
-     const joint=(u,r,h,c)=>d(c,s*u,y,sign*2.25,r,h,r,[0,0,half],16);
-     joint(5.48,1.14,3.6,ink);
-     for(const u of [4.46,6.62]){
-      joint(u,1.48,.69,steel);joint(u,1.51,.19,trim);
+     const joint=(u,r,h,c)=>d(c,s*u,y,sign*1.69,r,h,r,[0,0,half],16);
+     joint(5.48,1.14,3.31,ink);
+     for(const u of [4.46,6.39]){
+      joint(u,1.41,.58,steel);joint(u,1.44,.12,trim);
       joint(lerp(u,5.54,.29),1.26,.16,navy)
      }
      joint(5.54,1.07,1.34,trim);joint(5.54,1.09,.83,steel);
-     b(led,s*5.54,y,sign*3.35,1.19,.35,.11)
+     b(led,s*5.54,y,sign*2.79,1.19,.35,.11)
     }
    }
   }
   for(const [x,y,z,r] of engines){
    d(ink,x,y+1.16,z,r*.93,2.21,r*.86);
+   d(trim,x,y+2.04,z,r*.89,.46,r*1.05);
+   d(steel,x,y+.02,z,r*.99,.13,r*.99);
+   if(!fast)for(let j=1;j<4;j++)d(trim,x,y+.47*j,z,r*(1.04-j*.044),.085,r*(1-j*.044));
    for(let i=0;i<4;i++)d(i?steel:trim,x,y+.17+i*.47,z,r*(1-i*.044),.35,r*(.96-i*.044));
    d(navy,x,y+.04,z,r*.91,.17);d(led,x,y-.06,z,r*.71,.1);
    d(col(0xc8ffff,1),x,y-.13,z,r*.44,.07);
@@ -6583,6 +6624,7 @@ const port=(()=>{
    b(steel,0,-h-.06,.22+i*.44,3.56,.12,.48);
    b(i%3?shade:led,0,-h-.1,.476+i*.44,3.12,.083,.05)
   }
+  b(trim,0,-7.16,6.48,3.48,.28,.52);
   for(const s of [-1,1]){
    b(navy,1.68*s,-3.82,3.27,.27,.59,9.85,[.836,0,0]);
    b(yellow,1.67*s,-1.82,3.32,.18,.19,9.89,[.836,0,0]);
@@ -6595,11 +6637,16 @@ const port=(()=>{
   const leg=batch(pivot,(g,b,d)=>{
    for(const [y,z,tilt,len] of [[-1.54,1,.575,3.88],[-4.47,2.55,.38,3.51]]){
     b(navy,0,y,z,1.63,len,1.49,[-tilt,0,0]);
-    for(const s of [-1,1])b(steel,s*.66,y,z+.19,.34,len,1.42,[-tilt,0,0]);
+    for(const s of [-1,1])b(trim,s*.66,y,z+.19,.34,len,1.42,[-tilt,0,0]);
     b(y===-1.54?shade:trim,0,y,z+.51,.87,len,.74,[-tilt,0,0])
    }
    for(const [y,z] of [[0,0],[-3,2]]){
     d(steel,0,y,z,1.05,2.11,1.05,[0,0,half],16);
+    if(y===0){
+     d(navy,0,0,.68,.95,.87,.74,[half,0,0],16);
+     d(steel,0,0,1.16,.69,.21,.69,[half,0,0],16);
+     d(led,0,0,1.3,.42,.14,.42,[half,0,0],16)
+    }
     for(const s of [-1,1])for(const [u,r,c] of [[1.1,.81,ink],[1.21,.54,trim],[1.32,.36,led]])
      d(c,u*s,y,z,r,.14,r,[0,0,half],12)
    }
@@ -6620,10 +6667,10 @@ const port=(()=>{
   }
  }
  const fire=kid(ship);
- for(const boost of [false,true]){
-  const base=boost?7.3:2.5;
+ // One flame batch per nozzle height keeps the roots fixed at low throttle.
+ for(const base of [2.5,3.43,7.3]){
   const jet=batch(fire,(g,b,d,fast)=>{
-   for(const [x,y,z,r] of engines)if((y===7.3)===boost){
+   for(const [x,y,z,r] of engines)if(y===base){
     const rows=[[0,.64,0x3acbff],[.78,.71,0x7aeaff],[1.62,.63,0xffffff],[2.81,.56,0xffebad],[4.23,.41,0xff9d38],[6.42,.2,0xff5511],[8.75,.002,0xec2812]];
     for(let j=1;j<rows.length;j++){
      const [a,w,c]=rows[j-1],[b,t,k]=rows[j],pr=cylP(w*r,t*r,fast?8:16);
@@ -6649,7 +6696,7 @@ const port=(()=>{
    for(const c of n.kids)copy(q,c);
    return q
   }
-  const root=kid(parent,null,[0,-33.45,0],[0,half,0]);
+  const root=kid(parent,null,[0,-33.36,0],[0,-.29,0]);
   for(const n of ship.kids)if(n.mesh&&n!==stairs&&n!==door)copy(root,n);
   const hatch=copy(root,door);hatch.p[1]=7.3;hatch.s[1]=1;
   const thrust=copy(root,fire);thrust.vis=false;quality(root);
@@ -6759,12 +6806,12 @@ function hideFlightBeacon(){
  ring.vis=pl.vis=sg.vis=false // checkBeacons restores the marker on the next playable frame
 }
 // Same tread envelope for free movement and the two cinematic walks.
-function stairFloor(x){return 5.1+7.3*clamp((12.85-x)/6.6,0,1)}
+function stairFloor(x){return 5.1+7.3*clamp((13-x)/6.53,0,1)}
 function board(x,out,dt){
  const prev=P.x;
  P.x=PAD[0]+x;P.z=PAD[2];P.y=x<13?stairFloor(x):groundAt(P.x,P.z,6);
  P.spd=Math.min(6,Math.abs(P.x-prev)/dt);P.yaw=out?Math.PI/2:-Math.PI/2;
- P.walk+=dt*P.spd*1.6;P.onG=true;P.vy=0;player.vis=true
+ P.onG=true;P.vy=0;player.vis=true
 }
 function launchStart(){
  if(state!=='play'||SPACE.on)return;
@@ -6812,7 +6859,7 @@ function stepLaunch(dt){
  port.arm.r[1]=1.57*sstep(4.54,5.5,elapsed);
  const u=Math.max(0,t-10),height=7*u*u+2*u*u*u;
  port.pose(sstep(3.1,3.92,elapsed),sstep(3.92,4.54,elapsed),sstep(5,24,height));
- flightView(dt,height,sstep(8.5,10,t),.65-.022*t);
+ flightView(dt,height,sstep(8.5,10,t),.68-.014*t);
  if(elapsed<6)boardingView(1-sstep(2.98,6,elapsed));
  if(t>13.85)fade(sstep(13.85,14.5,t),'#000','');
  if(t>=14.5)enterSpace()
@@ -7686,8 +7733,8 @@ function enterSpace(){
 }
 function stepDock(dt){
  const t=LAUNCH.t+=dt,k=sstep(0,4,t),[x,y,z]=SP;
- port.burn((.24+.035*Math.cos(t*42))*(1-sstep(1.2,2.7,t)),station.thrust);
- station.docked.p[1]=-33.45-58*(1-sstep(0,3.24,t));
+ port.burn((.4+.035*Math.cos(t*42))*(1-sstep(1.2,2.7,t)),station.thrust);
+ station.docked.p[1]=-33.36-58*(1-sstep(0,3.24,t));
  camOv=[x-74+86*k,y-62+36*k,z+223+40*k,x,y-32+16*k,z+20*(1-k)];
  SPACE.fov=.86-.25*k;
  fade(1-sstep(0,.42,t)+sstep(3.55,4,t),'#000');
