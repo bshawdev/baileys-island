@@ -6454,6 +6454,7 @@ function hideFlightBeacon(){
 }
 function launchStart(){
  if(state!=='play'||SPACE.on)return;
+ songLoad(); // fetch the space music while the countdown runs
  state='cutscene';CUT='launch';cine(true);hideFlightBeacon();LAUNCH.t=0;LAUNCH.fx=0;
  P.x=PAD[0];P.z=PAD[2];P.y=PAD[1]+1.1;P.spd=0;player.vis=false;FRS.forEach(f=>f.root.vis=false);
  countdown(10);SFX.tick();SFX.rumble()
@@ -10547,7 +10548,30 @@ function jVoice(f,t,d,v,kind){const o1=AC.createOscillator(),o2=AC.createOscilla
  const at=kind==='pad'?.35:.07;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.setValueAtTime(v,t+Math.max(at,d-.15));g.gain.linearRampToValueAtTime(0,t+d+.35);
  o1.connect(fl);o2.connect(fl);fl.connect(g);g.connect(master);o1.start(t);o2.start(t);o1.stop(t+d+.4);o2.stop(t+d+.4)}
 function jTimp(t,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(70,t+.5);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);o.connect(g);g.connect(master);o.start(t);o.stop(t+1);noise(.25,600,120,v*.6)}
-function jupiter(){if(!AC||!musicOn||S.muted)return;const now=AC.currentTime,beat=60/66,base=311.13*.5;if(!jOn||jNext<now){jOn=true;jNext=now+.1;jI=0;jBeat=-1}
+// Space music: a recording when it is there, the built-in synth hymn when it isn't.
+// It streams from an <audio> element, because decoding seven minutes into memory would cost over 100 MB.
+const SONG={el:null,state:'',want:0,vol:0,timer:0,url:'assets/audio/jupiter.mp3'};
+function songLoad(){
+ if(SONG.el||SONG.state==='bad')return;
+ const el=SONG.el=new Audio();el.loop=true;el.preload='auto';el.volume=0;SONG.state='loading';
+ el.addEventListener('error',()=>{SONG.state='bad'});
+ el.addEventListener('canplay',()=>{if(SONG.state==='loading')SONG.state='ready'});
+ const bank=window.SONG_B64;
+ if(bank){const raw=atob(bank),u8=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u8[i]=raw.charCodeAt(i);window.SONG_B64=null;el.src=URL.createObjectURL(new Blob([u8],{type:'audio/mpeg'}))}
+ else fetch(SONG.url).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{el.src=URL.createObjectURL(b)}).catch(()=>{el.src=SONG.url});
+ SONG.timer=setInterval(songTick,120)
+}
+function songTick(){
+ const el=SONG.el,on=SONG.state==='ready'&&performance.now()-SONG.want<450&&musicOn&&!S.muted&&!document.hidden;
+ SONG.vol=clamp(SONG.vol+(on?.05:-.2),0,1);
+ if(on&&el.paused&&!SONG.busy){SONG.busy=true;el.play().then(()=>{SONG.busy=false;SONG.held=false},()=>{SONG.busy=false;SONG.held=true})}
+ el.volume=SONG.vol*.6;if(!on&&SONG.vol===0&&!el.paused)el.pause()
+}
+function songWanted(){
+ SONG.want=performance.now();songLoad();
+ return SONG.state!=='bad'&&!SONG.held
+}
+function jupiter(){if(!AC||!musicOn||S.muted)return;if(songWanted()){jOn=false;return}const now=AC.currentTime,beat=60/66,base=311.13*.5;if(!jOn||jNext<now){jOn=true;jNext=now+.1;jI=0;jBeat=-1}
  while(jNext<now+.4){const[n,d]=JMEL[jI%JMEL.length],f=base*2*Math.pow(2,n/12);jVoice(f,jNext,d*beat,.05,'choir');jVoice(f*.5,jNext,d*beat,.03,'choir');
   const b0=Math.floor(jBeat/3),b1=Math.floor((jBeat+d)/3);if(b1>b0||jI===0){const ch=JCH[((b1)%JCH.length+JCH.length)%JCH.length];for(const c of ch)jVoice(base*Math.pow(2,c/12),jNext,beat*3,.018,'pad');jVoice(base*.5*Math.pow(2,ch[0]/12),jNext,beat*3,.05,'bass');if(b1%4===0)jTimp(jNext,.25)}
   jBeat+=d;jNext+=d*beat;jI++;if(jI%JMEL.length===0){jBeat=-1;jNext+=beat}}}
