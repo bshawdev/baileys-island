@@ -9145,14 +9145,15 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  const GRS=(()=>{if(/nograss/.test(location.hash||''))return null;
   const xs=terrains.map(t=>t.pa.x0),x0=Math.min(...xs)-10,x1=Math.max(...terrains.map(t=>t.pa.x0+t.pa.size))+10,zs=terrains.map(t=>t.pa.z0),z0=Math.min(...zs)-10,z1=Math.max(...terrains.map(t=>t.pa.z0+t.pa.size))+10;
   const CS=2,MW=Math.ceil((x1-x0)/CS),MH=Math.ceil((z1-z0)/CS),mask=new Uint8Array(MW*MH);
-  const mark=(ax,az,bx,bz,w)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/1)+1,r=Math.ceil(w/2/CS);for(let i=0;i<=n;i++){const t=i/n,cx=Math.floor((ax+(bx-ax)*t-x0)/CS),cz=Math.floor((az+(bz-az)*t-z0)/CS);
-    for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const X=cx+j,Z=cz+k;if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]=1}}};
+  const mark=(ax,az,bx,bz,w,bit=1)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/1)+1,r=Math.ceil(w/2/CS);for(let i=0;i<=n;i++){const t=i/n,cx=Math.floor((ax+(bx-ax)*t-x0)/CS),cz=Math.floor((az+(bz-az)*t-z0)/CS);
+    for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const X=cx+j,Z=cz+k;if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]|=bit}}};
   for(const r of ROADS)for(let i=0;i+1<r.length;i++)mark(r[i][0],r[i][1],r[i+1][0],r[i+1][1],13);mark(RUNWAY[0][0],RUNWAY[0][1],RUNWAY[1][0],RUNWAY[1][1],28);mark(HQRUN[0][0],HQRUN[0][1],HQRUN[1][0],HQRUN[1][1],28);
+  for(const r of LROADS)if(r.L===LAND.nova||r.L===LAND.coral)for(let i=0;i+1<r.p.length;i++)mark(r.p[i][0],r.p[i][1],r.p[i+1][0],r.p[i+1][1],r.w-1,2); // no grass on the new cities' roads
   for(const b of boxes){for(let x=b.x0-1;x<=b.x1+1;x+=CS)for(let z=b.z0-1;z<=b.z1+1;z+=CS){const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]=1}}
   for(const q of OLD.bare){if(q[0]==='l'){mark(q[1],q[2],q[3],q[4],q[5]);continue}const b=q[0]==='b',R=b?0:q[0]==='c'?q[3]:q[4],ax=b?q[1]:q[1]-R,az=b?q[2]:q[2]-R,bx=b?q[3]:q[1]+R,bz=b?q[4]:q[2]+R;
    for(let x=ax;x<=bx;x+=CS*.5)for(let z=az;z<=bz;z+=CS*.5){if(!b){const d=dist2(x,z,q[1],q[2]);if(d>R||q[0]==='o'&&d<q[3])continue}const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]=1}}
   const tuftY=(x,z)=>{const G=gardAt(x,z);return G?Math.max(H(x,z),G.y(x-G.x,z-G.z)):H(x,z)};
-  const ok=(x,z)=>{const gd=gardAt(x,z);if(gd){const u=x-gd.x,v=z-gd.z;if(gd.d(u,v)>-.75)return false;const y=gd.y(u,v);if(H(x,z)<y-.4)return false;return groundAt(x,z,y+30)<=y+.3}
+  const ok=(x,z)=>{const gd=gardAt(x,z);if(gd){const u=x-gd.x,v=z-gd.z;if(gd.d(u,v)>-.75)return false;{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH&&mask[Z*MW+X]&2)return false}const y=gd.y(u,v);if(H(x,z)<y-.4)return false;return groundAt(x,z,y+30)<=y+.3}
    const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;if(inTown(x,z))return false;
    if(SBART&&((x>262&&x<315&&Math.abs(x+z)<5.8)||(x>118&&x<160&&z>55&&z<90)))return false;
    const h=H(x,z);if(bearPool&&h<bearPool+.2&&dist2(x,z,-562,-446)<11)return false;
