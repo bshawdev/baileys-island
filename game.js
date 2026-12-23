@@ -786,21 +786,22 @@ function landTile(L,h,x,z){
  if(h>1&&(sl>6.5||h>30&&sl>4))return T.gravel;
  return h>1.2&&Math.min(lineD(u,v,W.roads[0]),lineD(u,v,W.roads[1]))<4.4?T.dirt:T.grass
 }
+let LMAP=false; // the map shows flat colours, without the ground's soft waves
 function landColor(L,h,x,z,sl){
  const u=x-L.x,v=z-L.z,q=q4(u,v),c=coastR(L,u,v),mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
- if(L.id==='wilds'&&Math.abs(u-96)<26&&Math.abs(v-41)<12)return[.47,.37,.33];const n=.5+.5*Math.sin(u*.11+2*Math.sin(v*.07))*Math.cos(v*.09+u*.03),sand=[1,.74,.5],wet=[.93,.57,.45],turf=[.29,.55,.155];
+ if(L.id==='wilds'&&Math.abs(u-96)<26&&Math.abs(v-41)<12)return[.47,.37,.33];const n=LMAP?.5:.5+.5*Math.sin(u*.11+2*Math.sin(v*.07))*Math.cos(v*.09+u*.03),sand=[1,.74,.5],wet=[.93,.57,.45],turf=[.29,.55,.155];
  const beach=()=>mix(mix(wet,sand,sstep(-1,.65,h)),turf,sstep(1.5+.6*n,3+.5*n,h));
  if(L.id==='nova'){if(q>c-46)return beach();return mix([.40,.43,.56],[.47,.50,.64],n)}
  if(L.id==='coral'){if(q>c-26)return h<1.6?beach():mix([.96,.80,.60],sand,.5);if(h<3)return mix([.25,.55,.55],[.80,.68,.55],sstep(-3,3,h));if(L.sd(u,v,L.ring,40)>12)return mix([.27,.53,.15],[.36,.62,.18],n);return mix([.90,.76,.60],[.97,.84,.68],n)}
  if(L.id==='titan'){if(h<2.6)return mix(mix(wet,sand,sstep(-1,.65,h)),[.97,.67,.42],sstep(1.2,2.6,h));
-  const s=.5+.5*Math.sin(h*1.15+.8*Math.sin(u*.06)+.7*Math.sin(v*.05)),n2=.5+.5*Math.sin(u*.043+1.7*Math.sin(v*.031))*Math.cos(v*.052),a=mix(mix([.70,.40,.25],[.92,.62,.38],h>7?s:n),[.80,.47,.27],n2*.6);return sl>.8?mix(a,[.62,.30,.18],.5*(1-s)+.2):a}
+  const s=LMAP?.5:.5+.5*Math.sin(h*1.15+.8*Math.sin(u*.06)+.7*Math.sin(v*.05)),n2=LMAP?.5:.5+.5*Math.sin(u*.043+1.7*Math.sin(v*.031))*Math.cos(v*.052),a=mix(mix([.70,.40,.25],[.92,.62,.38],h>7?s:n),[.80,.47,.27],n2*.6);return sl>.8?mix(a,[.62,.30,.18],.5*(1-s)+.2):a}
  const rock=mix([.40,.37,.50],[.55,.50,.62],n),tr=Math.min(lineD(u,v,L.roads[0]),lineD(u,v,L.roads[1]));
  if(h<1.4)return q>c-L.bw-6?beach():mix([.20,.38,.36],[.42,.42,.40],sstep(-2,1.4,h));
  let k=mix([.17,.40,.12],[.27,.56,.16],n);k=mix(k,rock,sstep(.85,1.5,sl));
  k=mix([.56,.38,.24],k,sstep(3.4,5,tr));if(Math.hypot(u-L.clear[0],v-L.clear[1])<L.clear[2])k=mix([.32,.62,.18],[.36,.68,.2],n);
  return q>c-L.bw?mix(beach(),k,sstep(2,4,h)):k
 }
-function landMap(L,h,x,z){if(h<0)return h<-6?[38,130,196]:[72,190,214];const c=landColor(L,h,x,z,0);return c.map(v=>Math.round(clamp(Math.pow(v,.8)*1.12,0,1)*255))}
+function landMap(L,h,x,z){if(h<0)return h<-6?[38,130,196]:[72,190,214];LMAP=true;const c=landColor(L,h,x,z,0);LMAP=false;return c.map(v=>Math.round(clamp(Math.pow(v,.8)*1.12,0,1)*255))}
 /*</LANDS-A>*/
 function rawH(x,z){let h=SEA;{const L=landOf(x,z);if(L)h=landH(L,x,z)}
  if(Math.abs(x)<520&&Math.abs(z)<520)h=mainH(x,z);
@@ -5637,7 +5638,8 @@ function collide(r,h,isPlane){if(TEMPLE_IN())return TEMPLE.collide(r);if(SPACE.o
  for(const list of lists)for(const t of list){if(t.off||P.y>t.top||(t.bot!=null&&P.y+h<t.bot)||(isPlane&&!t.plane))continue;const dx=P.x-t.x,dz=P.z-t.z,rr=t.r+r,d2=dx*dx+dz*dz;
   if(d2<rr*rr){const d=Math.sqrt(d2)||.001;P.x=t.x+dx/d*rr;P.z=t.z+dz/d*rr;hit=true}}
  for(const b of barriers){if(level()>=b.need)continue;const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz);
-  if(d<b.r&&d>b.r-40){P.x=b.x+dx/d*b.r;P.z=b.z+dz/d*b.r;hit=true;if(hintT<=0){toast(`${b.name} unlocks at Level ${b.need}. Do missions to earn XP!`,4);hintT=6}}}
+  if(d<b.r&&d>b.r-40){const s=b.land&&spanAt(P.x,P.z,P.y+.6); // on a bridge, back up along the deck so nobody is pushed over the rail
+   if(s&&s.o!==HUB){let tx=-s.nz,tz=s.nx;if(tx*dx+tz*dz<0){tx=-tx;tz=-tz}const B=tx*dx+tz*dz,t=-B+Math.sqrt(Math.max(0,B*B-d*d+b.r*b.r));P.x+=tx*t;P.z+=tz*t}else{P.x=b.x+dx/d*b.r;P.z=b.z+dz/d*b.r}hit=true;if(hintT<=0){toast(`${b.name} unlocks at Level ${b.need}. Do missions to earn XP!`,4);hintT=6}}}
  return hit}
 let hintT=0;const once={};
 function move(d){P.x+=Math.sin(P.yaw)*d;P.z+=Math.cos(P.yaw)*d;
@@ -6615,13 +6617,16 @@ const mapBase=(()=>{const N=BIGW?1032:500,c=document.createElement('canvas');c.w
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const wx=-MAPW+(i+.5)/N*2*MAPW,wz=-MAPW+(j+.5)/N*2*MAPW,h=H(wx,wz);let c3;const LM=landAt(wx,wz);
   if(LM)c3=landMap(LM,h,wx,wz);else if(h<0)c3=h<-6?[38,130,196]:[70,165,215];else if(inTown(wx,wz))c3=[214,208,196];else if(hqQ(wx,wz)<150)c3=[170,180,192];else if(dist2(wx,wz,SHOP[0],SHOP[1])<106)c3=[240,224,196];
   else if(dist2(wx,wz,VOLC[0],VOLC[1])<122)c3=h<2?[90,84,80]:[78,72,70];else if(h<2)c3=[236,220,165];else if(h<36)c3=[110,185,80];else if(h<125)c3=[140,136,130];else c3=[245,247,250];
-  const o=(j*N+i)*4;img.data[o]=c3[0];img.data[o+1]=c3[1];img.data[o+2]=c3[2];img.data[o+3]=255}
- x2.putImageData(img,0,0);x2.strokeStyle='rgba(70,75,85,.9)';x2.lineWidth=1.6;x2.beginPath();const tm=v=>(v+MAPW)/(2*MAPW)*N;
- for(const r of ROADS.concat([RUNWAY,HQRUN,HQ_FEED,HQ_LINK,HQ_LOOP],BIGW?SPANS.filter(o=>o.kind!=='rope').map(o=>o.p):[],LROADS.map(r=>r.p))){x2.moveTo(tm(r[0][0]),tm(r[0][1]));for(let i=1;i<r.length;i++)x2.lineTo(tm(r[i][0]),tm(r[i][1]))}x2.stroke();
- x2.fillStyle='rgba(60,70,80,.6)';for(const b of buildings)x2.fillRect(tm(b.x0),tm(b.z0),Math.max(1,tm(b.x1)-tm(b.x0)),Math.max(1,tm(b.z1)-tm(b.z0)));return c})();
+  // the map wears the same night colours as the island
+  const o=(j*N+i)*4,sea=h<0&&!LM||h<-.2&&LM&&c3[2]>c3[0]*1.6,lum=(c3[0]*.3+c3[1]*.59+c3[2]*.11);
+  if(sea){const k=clamp(1+h/9,0,1);c3=[18+24*k,26+74*k,86+92*k]}else c3=c3.map((v,i)=>clamp((lum+(v-lum)*1.45)*[.56,.60,.62][i]+[10,10,44][i],0,255));
+  img.data[o]=c3[0];img.data[o+1]=c3[1];img.data[o+2]=c3[2];img.data[o+3]=255}
+ x2.putImageData(img,0,0);x2.strokeStyle='rgba(126,232,255,.88)';x2.lineWidth=1.7;x2.lineJoin='round';x2.shadowColor='rgba(40,200,255,.9)';x2.shadowBlur=3;x2.beginPath();const tm=v=>(v+MAPW)/(2*MAPW)*N;
+ for(const r of ROADS.concat([RUNWAY,HQRUN,HQ_FEED,HQ_LINK,HQ_LOOP],BIGW?SPANS.filter(o=>o.kind!=='rope').map(o=>o.p):[],LROADS.map(r=>r.p))){x2.moveTo(tm(r[0][0]),tm(r[0][1]));for(let i=1;i<r.length;i++)x2.lineTo(tm(r[i][0]),tm(r[i][1]))}if(HUB){const R=(HUB.r-4)/(2*MAPW)*N;x2.moveTo(tm(HUB.x)+R,tm(HUB.z));x2.arc(tm(HUB.x),tm(HUB.z),R,0,7)}x2.stroke();x2.shadowBlur=0;
+ x2.fillStyle='rgba(255,196,104,.85)';for(const b of buildings)x2.fillRect(tm(b.x0),tm(b.z0),Math.max(1,tm(b.x1)-tm(b.x0)),Math.max(1,tm(b.z1)-tm(b.z0)));return c})();
 const VIEW=320;
 function drawMap(){if(state==='title')return;const c=mctx,N=mapBase.width,px=(P.x+MAPW)/(2*MAPW)*N,pz=(P.z+MAPW)/(2*MAPW)*N,vr=VIEW/(2*MAPW)*N;
- c.fillStyle='#2680c8';c.fillRect(0,0,MS,MS);c.drawImage(mapBase,px-vr,pz-vr,vr*2,vr*2,0,0,MS,MS);
+ c.fillStyle='#121a56';c.fillRect(0,0,MS,MS);c.drawImage(mapBase,px-vr,pz-vr,vr*2,vr*2,0,0,MS,MS);
  const tm=(x,z)=>[(x-P.x)/VIEW*MS/2+MS/2,(z-P.z)/VIEW*MS/2+MS/2];const inV=(x,z)=>Math.abs(x-P.x)<VIEW*1.05&&Math.abs(z-P.z)<VIEW*1.05;
  for(const r of rings){if(r.got||!inV(r.x,r.z))continue;const[a,b]=tm(r.x,r.z);c.strokeStyle='#ff8a1f';c.lineWidth=3;c.beginPath();c.arc(a,b,5,0,7);c.stroke()}
  const bl=.6+.4*Math.sin(time*5);
@@ -6635,9 +6640,9 @@ function drawMap(){if(state==='title')return;const c=mctx,N=mapBase.width,px=(P.
  c.beginPath();c.moveTo(0,-11);c.lineTo(8,8);c.lineTo(0,4);c.lineTo(-8,8);c.closePath();c.stroke();c.fill();c.restore()}
 function drawBigMap(cvs){const c=cvs.getContext('2d'),S2=cvs.width,tm=v=>(v+MAPW)/(2*MAPW)*S2;c.drawImage(mapBase,0,0,S2,S2);
  const L=level();c.font=`bold ${BIGW?21:20}px Nunito,sans-serif`;c.textAlign='center';c.lineJoin='round';
- const label=(x,z,t,lock)=>{const a=tm(x),b=tm(z);c.lineWidth=5;c.strokeStyle='rgba(255,255,255,.95)';c.fillStyle=lock?'#5b6b76':'#1d2b36';c.strokeText(t,a,b);c.fillText(t,a,b)};
+ const label=(x,z,t,lock)=>{const a=tm(x),b=tm(z);c.lineWidth=6;c.strokeStyle='rgba(9,14,48,.92)';c.fillStyle=lock?'#9fb0d8':'#ffffff';c.strokeText(t,a,b);c.fillText(t,a,b)};
  for(const m of MISSIONS){if(!mShow(m))continue;c.fillStyle=S.mdone[m.id]?'#2fb36a':FORM_COL[m.form];c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(tm(m.b.x),tm(m.b.z),8,0,7);c.fill();c.stroke()}
- label(0,-130,'Town');label(MOUNT[0],MOUNT[1]-60,'Mountain');label(ISLET[0],ISLET[1]+60,'Lighthouse');label(STAD[0],STAD[1]+90,'Stadium');label(VOLC[0],VOLC[1]-140,'Volcano');
+ label(0,-130,'Town');label(MOUNT[0],MOUNT[1]-60,'Mountain');label(ISLET[0],ISLET[1]+60,'Lighthouse');label(STAD[0],STAD[1]+90,'Stadium');label(VOLC[0],VOLC[1]-140,'Volcano');label(ZC[0],ZC[1]-134,'Zoo');label(BEAR[0],BEAR[1]-82,'Bear Island');label(TIGER[0],TIGER[1]-82,'Tiger Island');label(178,178,'Farm');
  label(HQ[0],HQ[1]-195,L>=UNLOCK.hq?'Robot HQ':'Robot HQ (Level '+UNLOCK.hq+')',L<UNLOCK.hq);label(SHOP[0],SHOP[1]-150,L>=UNLOCK.shop?'Shop Island':'Shop Island (Level '+UNLOCK.shop+')',L<UNLOCK.shop);
  if(BIGW){c.font='bold 34px Nunito,sans-serif';for(const l of LANDL)label(l.x,l.z-l.R-26,L>=UNLOCK.lands?l.name:l.name+' (Level '+UNLOCK.lands+')',L<UNLOCK.lands);c.font='bold 21px Nunito,sans-serif';label(LAND.wilds.T.x,LAND.wilds.T.z+66,'Jungle Temple',L<UNLOCK.lands);label(LAND.coral.wheel.x+10,LAND.coral.wheel.z+52,'Harbor Wheel',L<UNLOCK.lands);label(LAND.nova.x,LAND.nova.z+4,'Nova Spire',L<UNLOCK.lands);label(LAND.titan.x,LAND.titan.z+10,'Titan Engine',L<UNLOCK.lands)}
  for(const p of PLOTS)label(p.x,p.z+100,S.plots[p.id]?'My island':L>=UNLOCK.plots?'For sale: '+p.price:'Level '+UNLOCK.plots,L<UNLOCK.plots);
