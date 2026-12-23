@@ -614,6 +614,7 @@ function hqSurface(x,z,y){
  }
  if(x< -835&&z>125&&z<215){
   const r=Math.hypot(x+850,z-140);
+  if(x>=-844.6&&x<=-837&&Math.abs(z-140)<1.45)return stairFloor(x+850);
   if(r<=15)return r<=13?5.1:r<=14.4?4.93:4.46;
   if(x>=-924&&x<=-888&&Math.abs(z-208)<=6.5)return lerp(-2,4.13,(x+924)/36);
   if(x>=-911&&x<=-891&&Math.abs(z-198)<=2.5)return lerp(1.5,4.13,(x+911)/20);
@@ -4420,6 +4421,16 @@ function roadSurf(x,z){let best=-1e9;
  if(segDist(x,z,RUNWAY[0],RUNWAY[1])<11)best=Math.max(best,H(x,z)+.16);if(segDist(x,z,HQRUN[0],HQRUN[1])<11)best=Math.max(best,4.06);return best}
 function groundAt(x,z,y){if(SPACE.on&&y>SP[1]-30&&interior)return interior.ground(x,z);let g=Math.max(H(x,z),roadSurf(x,z),hqSurface(x,z,y));for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g)g=b.top;return g}
 function collide(r,h,isPlane){if(SPACE.on&&interior)return interior.collideBolt(r);let hit=false;
+ // The two rails separate side approaches from the walkable treads.
+ if(P.x> -844.6&&P.x< -837.25&&Math.abs(P.z-140)<1.51+r&&P.y<stairFloor(P.x+850)+1.85){
+  const side=Math.sign(P.z-140)||1;
+  const limit=Math.max(0,1.39-r);
+  if(Math.abs(P.z-140)>limit){
+   P.z=140+side*(Math.abs(P.z-140)<1.44?limit:1.51+r);hit=true
+  }
+ }
+ // Hull, rear leg and launch tower stand in a row: slide out sideways instead of getting wedged between them.
+ if(!SPACE.on&&P.x>-862.45&&P.x< -853&&P.y<11&&Math.abs(P.z-140)<2.1+r){P.z=140+(P.z<140?-1:1)*(2.1+r);hit=true}
  // Only the visible deck rail catches ground traffic. Water and air stay open.
  if(P.x>-604&&P.x< -277&&P.y>=deck61(P.x)-1&&P.y<deck61(P.x)+1.5&&Math.abs(P.z-120)<10.3){
   const limit=9.88-r;
@@ -4429,7 +4440,7 @@ function collide(r,h,isPlane){if(SPACE.on&&interior)return interior.collideBolt(
   if(P.x>x0&&P.x<x1&&P.z>z0&&P.z<z1){const a=P.x-x0,bb=x1-P.x,c=P.z-z0,d=z1-P.z,m=Math.min(a,bb,c,d);
    if(m===a)P.x=x0;else if(m===bb)P.x=x1;else if(m===c)P.z=z0;else P.z=z1;hit=true}}
  const lists=isPlane?[solids]:[trees,solids,builtSolids,dynSolids];
- for(const list of lists)for(const t of list){if(P.y>t.top||(isPlane&&!t.plane))continue;const dx=P.x-t.x,dz=P.z-t.z,rr=t.r+r,d2=dx*dx+dz*dz;
+ for(const list of lists)for(const t of list){if(P.y>t.top||(t.bot!=null&&P.y+h<t.bot)||(isPlane&&!t.plane))continue;const dx=P.x-t.x,dz=P.z-t.z,rr=t.r+r,d2=dx*dx+dz*dz;
   if(d2<rr*rr){const d=Math.sqrt(d2)||.001;P.x=t.x+dx/d*rr;P.z=t.z+dz/d*rr;hit=true}}
  for(const b of barriers){if(level()>=b.need)continue;const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz);
   if(d<b.r&&d>b.r-40){P.x=b.x+dx/d*b.r;P.z=b.z+dz/d*b.r;hit=true;if(hintT<=0){toast(`${b.name} unlocks at Level ${b.need}. Do missions to earn XP!`,4);hintT=6}}}
@@ -5496,6 +5507,32 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    outgoingLight*=1.+(.14*lip-.33*groove)*min(1.,.012/aa);
    #include <opaque_fragment>`);
  };
+ // Broad hangar reflections, independent of local light count.
+ const enamel=new TH.MeshPhysicalMaterial({clearcoat:.72,clearcoatRoughness:.16,envMapIntensity:.88});
+ // The untextured ship uses its UV channel for roughness and metalness.
+ // Use the scene environment and omit the zoo joint and outline shaders.
+ enamel.onBeforeCompile=sh=>{
+  const vary='varying vec4 vPaint; varying vec2 vFinish;\n';
+  sh.vertexShader=vary+'attribute vec3 aCol; attribute float aTG; attribute vec2 aUv;\n'+
+   sh.vertexShader.replace('#include <begin_vertex>',`
+    vPaint=vec4(pow(aCol,vec3(2.2)),aTG);vFinish=aUv;
+    #include <begin_vertex>`);
+  sh.fragmentShader=vary+sh.fragmentShader
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
+   .replace('#include <color_fragment>','diffuseColor.rgb*=vPaint.rgb;')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(vPaint.rgb*1.85+vec3(.14))*vPaint.a;')
+   .replace('#include <opaque_fragment>',`
+    vec3 R66=reflect(-normalize(vViewPosition),normal);
+    float key66=max(0.,dot(normal,vec3(-.32,.49,.8)));
+    float strip66=exp(-90.*pow(abs(R66.x+.77),2.))*(1.-abs(R66.y));
+    float rim66=exp(-68.*pow(abs(R66.x-.89),2.));
+    outgoingLight+=vPaint.rgb*(.23+.48*key66*key66+.18*normal.y)
+     +mix(vPaint.rgb*1.7,vec3(.86,.93,1.),.22)*(.21*strip66+.13*rim66);
+    #include <opaque_fragment>`);
+ };
+ const explorerGlass=new TH.MeshStandardMaterial({color:0x126392,roughness:.14,metalness:.1,
+  transparent:true,opacity:.55,depthWrite:false});
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
  const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero24';return m})():null;
  const matA=a=>{const k=Math.round(a*20);return MATA[k]||(MATA[k]=mkMat({transparent:true,opacity:k/20,depthWrite:false}))};
@@ -6057,7 +6094,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     o=new TH.Mesh(g,n.mesh.tex?texMat(n.mesh.tex):MAT);o.matrixAutoUpdate=false;o.userData.m=n.mesh;n.o3=o;scene.add(o);OBJS.push(o);o.castShadow=!n.noShadow&&!n.mesh.tex;o.receiveShadow=true}
    o.matrix.fromArray(n.W);o.matrixWorldNeedsUpdate=true;o.visible=true;o.userData.st=stamp;const mo=n.mo;o.userData.noAO=!!mo;
    if(mo&&!n.mesh.tex){const mm=mo.mat||(mo.mat=mkMat(null,true));mm.userData.uMo.value.set(mo.k,mo.H,mo.base,mo.dir);mm.userData.uMc.value.set(mo.c[0],mo.c[1],mo.c[2],mo.seed);o.material=mm;o.castShadow=false}
-   else{if(!n.mesh.tex)o.material=alpha<1?matA(alpha):n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
+   else{if(!n.mesh.tex)o.material=n.enamel&&alpha<1&&S.gfx==='fancy'?explorerGlass:alpha<1?matA(alpha):n.enamel&&S.gfx==='fancy'?enamel:n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
    if(SBART){let h=o.userData.hull;if(n.olF===stamp&&!mo&&!n.mesh.tex&&alpha>=1&&SBK.ol){if(!h){h=new TH.Mesh(o.geometry,HULL);h.matrixAutoUpdate=false;h.castShadow=h.receiveShadow=false;h.onBeforeRender=hullBR;scene.add(h);o.userData.hull=h}
      h.geometry=o.geometry;h.matrix.copy(o.matrix);h.matrixWorldNeedsUpdate=true;h.visible=true;h.userData.st=stamp}else if(h)h.visible=false}};
   for(const n of opq)put(n,1);for(const n of trn)put(n,n.alpha);
@@ -6302,53 +6339,457 @@ const port=(()=>{
    b(j%3?silver:gold,13.65*s,.97,13.65*c,j%3?.1:2,.1,1.28,0,[0,a,0])
   }
   for(const s of [-1,1])for(const t of [-1,1]){
-   const x=-11+s*1.65,z=t*1.65;
+   const x=-12.45+s*1.65,z=t*1.65;
    b(blue,x,14,z,.62,26,.62);b(ice,x,14,z+t*.32,.16,25,.08);
    for(let k=0;k<5;k++){
-    b(silver,-11,3.7+5*k,z,.32,5.88,.3,0,[0,0,s*.58]);
+    b(silver,-12.45,3.7+5*k,z,.32,5.88,.3,0,[0,0,s*.58]);
     b(silver,x,3.7+5*k,0,.3,5.88,.32,0,[s*.58,0,0])
    }
   }
   for(const h of [2,13,20,26]){
-   b(white,-11,h,0,5,1.2,5,.37);b(blue,-11,h+.67,0,4.9,.25,4.9)
+   b(white,-12.45,h,0,5,1.2,5,.37);b(blue,-12.45,h+.67,0,4.9,.25,4.9)
   }
-  b(blue,-11,27,0,4.2,1,4.2,.4);d(red,-11,28,0,.48,1);d(col(0xff5050,1),-11,28.6,0,.32,.5);
+  b(blue,-12.45,27,0,4.2,1,4.2,.4);d(red,-12.45,28,0,.48,1);d(col(0xff5050,1),-12.45,28.6,0,.32,.5);
   for(let j=0;j<3;j++){
    const x=-10+j*1.7;d(silver,x,3,7,.78,4.2);d(ice,x,4.6,7,.8,.15);d(blue,x,5.35,7,.36,.5)
   }
  });
- solids.push({x:-861,z:140,r:2.5,top:32,plane:true},{x:-850,z:140,r:5.6,top:37,plane:true});
+ solids.push({x:-862.45,z:140,r:2.5,top:33,plane:true},
+  {x:-850,z:140,r:4.88,top:36.1,plane:true},
+  {x:-857.79,z:140,r:2.1,top:7,plane:true},
+  {x:-852.34,z:140,r:5.15,bot:10.3,top:27,plane:true});
+ for(const s of [-1,1]){
+  solids.push({x:-847.21,z:140+s*7.63,r:2.24,top:7,plane:true},
+   {x:-850,z:140+s*8.95,r:3.27,bot:12.38,top:20,plane:true},
+   {x:-850,z:140+s*8.47,r:2.68,bot:20,top:31.1,plane:true},
+   {x:-850+s*1.45,z:140,r:5.82,bot:24.7,top:33,plane:true},
+   {x:-850+s*1.25,z:140,r:4.75,bot:17.25,top:24.7,plane:true})
+ }
  addBox(-858.3,147,5,1.6,9.6);
- const arm=model(-861,24,140,(g,b,d)=>{
-  b(blue,4,0,0,8.6,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
+ const arm=model(-862.45,24,140,(g,b,d)=>{
+  b(blue,2.11,0,0,4.44,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
   for(const s of [-1,1]){
-   b(white,4.6,1,s,7.5,1.4,.24,.1);b(ice,4.6,1,s*1.14,7,.21,.1);
-   for(let i=1;i<6;i++)b(blue,i*1.4,1,s*1.15,.24,1.4,.18)
+   b(white,2.34,1,s,4,1.4,.24,.1);b(ice,2.37,1,s*1.14,3.62,.21,.1);
+   for(let i=1;i<5;i++)b(blue,i*.94,1,s*1.15,.24,1.4,.18)
   }
  });
- const ship=model(-850,5.1,140,(g,b,d)=>{
-  function shell(c,rows){g.add(loftP(rows.map(([h,r,x=0,w=r])=>[h,x,0,r,w,2]),40,true),c,Z3,O3,[-half,0,0])}
-  shell(blue,[[.1,2.5],[1.7,2],[3,2.84],[7,3.14]]);
-  d(ice,0,.32,0,2.52,.32);d(gold,0,.08,0,2.16,.16);
-  shell(white,[[6.9,3.14],[12,3.45],[18,3.5],[22,3.36],[24,3.04],[25,2.78]]);
-  d(blue,0,24.8,0,2.93,1);d(ice,0,24.38,0,3,.16);
-  shell(red,[[25,2.95],[26,2.61],[28,1.76],[30,.64],[30.7,.19],[30.79,.03]]);
+ // Explorer coordinates: +Z is the windscreen, X runs between nacelles.
+ // Two cached meshes per batch. Switching graphics swaps buffers, never vertices.
+ const ship=addRoot(node());ship.p=[PAD[0],PAD[1]+1.1,PAD[2]];ship.r[1]=half;
+ const ink=col(0x091329),navy=col(0x17294b),trim=col(0x465773),steel=col(0xaab5c7),
+  pearl=col(0xf4f6ff),shade=col(0xc2cde1),ruby=col(0xd60624),wine=col(0x990f24),
+  led=col(0x25ecff,1),yellow=col(0xffb510,.18),gun=col(0x7c879f),arch=col(0xb8001c),pi=Math.PI;
+ const pairs=new Map();
+ function batch(parent,fn,p,r){
+  const make=fast=>build(g=>{
+   const add=g.add.bind(g);
+   g.add=(prim,c,...args)=>{
+    const start=g.a.length;
+    add(prim,c,...args);
+    // Paint soft form shading into the vertex colours, so the armour keeps its curves at night for free.
+    if(!(c[3]>.8))for(let i=start,a=g.a;i<a.length;i+=FL){
+     const d=.6*a[i+4]+.72*Math.abs(a[i+5])-.2*a[i+3]+.12*Math.abs(a[i+3]),f=clamp(.6+.5*d,.5,1.04);
+     a[i+6]*=f;a[i+7]*=Math.min(1.04,f+.015);a[i+8]*=Math.min(1.04,f+.05)
+    }
+    if(fast)return;
+    const [rough,metal]=c===steel||c===gun?[.30,.80]:c===ruby||c===wine?[.26,.10]:
+     c===ink?[.40,.75]:c===navy||c===blue||c===trim?[.35,.15]:[.32,.05];
+    for(let i=start;i<g.a.length;i+=FL){g.a[i+10]=rough;g.a[i+11]=metal}
+   };
+   const box=(c,x,y,z,w,h,d,rot)=>g.add(BOX,c,[x,y,z],[w,h,d],rot);
+   const disc=(c,x,y,z,w,h,t=w,rot,n=24)=>g.add(cylP(t,w,fast?Math.max(5,Math.floor(n*.42)):n),c,[x,y,z],[1,h,1],rot);
+   fn(g,box,disc,fast)
+  });
+  const hi=make(false),lo=make(true),n=kid(parent,hi,p,r);
+  pairs.set(hi,[lo,hi]);pairs.set(lo,pairs.get(hi));n.enamel=true;return n
+ }
+ function quality(root){
+  if(pairs.has(root.mesh))root.mesh=pairs.get(root.mesh)[+(S.gfx==='fancy')];
+  for(const n of root.kids)quality(n)
+ }
+ // Radii at each bulkhead (height, half-width, half-depth).
+ const visor=col(0x1688b4,.09);
+ const hull=[[4.6,4.24,4.7],[5.6,4.47,5.18],[9.8,5.14,6.39],[12,5,6.21],
+  [16.8,4.42,5.62],[19,4.9,6.36],[22.5,5.83,7.17],[24.3,5.64,7.01],
+  [26.7,4.96,5.84],[28.3,4.18,4.75],[29.8,2.93,3.36],[30.77,1.36,1.69],[31,.7,.8]];
+ const pod=[[9.6,2.16],[10.56,2.44],[11.5,2.78],[12.8,2.92],[14,2.86],
+  [15.6,2.76],[17.3,2.72],[20,2.66],[21,2.53],[22.5,2.16],[24,1.6],[25.2,.98],[25.8,.46],[26,.001]];
+ // Shape-preserving Hermite splines keep a continuous tangent at each station.
+ function radius(rows,y,i){
+  const at=k=>rows[k][i]??rows[k][1];
+  const slope=k=>(at(k+1)-at(k))/(rows[k+1][0]-rows[k][0]);
+  function tangent(k){
+   if(!k)return slope(0);
+   if(k===rows.length-1)return slope(k-1);
+   const a=slope(k-1),b=slope(k);
+   return a*b<=0?0:2*a*b/(a+b)
+  }
+  let j=0;while(j<rows.length-2&&rows[j+1][0]<y)j++;
+  const h=rows[j+1][0]-rows[j][0],t=clamp((y-rows[j][0])/h,0,1);
+  return lerp(at(j),at(j+1),t*t*(3-2*t))+h*t*(1-t)*((1-t)*tangent(j)-t*tangent(j+1))
+ }
+ // A curved plate is a grid in azimuth and height. Return the perimeter
+ // into the under-hull with a sloped chamfer, leaving a dark reveal.
+ function skin(g,fast,offset=0){
+  const rows=offset?pod:hull;
+  return (c,left,right,low,high,lift=0,nu=8,nv=2,bevel=.09)=>{
+   const val=(f,t)=>typeof f==='function'?f(t):f;
+   const shell=bevel>=.08&&(c===pearl||c===shade||c===ruby);
+   const loop=left===-pi&&right===pi;
+   if(shell)bevel=Math.max(.125,bevel);
+   function pt(u,v,d=0){
+    const a=lerp(val(left,v),val(right,v),u),y=lerp(val(low,u),val(high,u),v);
+    const crown=shell ? .072*Math.sin(v*pi)*(loop?1:Math.sin(u*pi)) : 0;
+    const X=Math.sin(a),Z=Math.cos(a);
+    const D=lift+d+crown+(c===visor ? .44*Math.sin(pi*v)*Z*Z : 0);
+    if(offset){
+     const lean=.8*sstep(10,26,y),r=radius(pod,y,1);
+     return [offset+Math.sign(offset)*(.065*r*X*X-lean)+(r+D)*X,y,(r+D)*Z]
+    }
+    const spine=(.64+.56*(1-sstep(15,18,y)))*Math.max(0,-Z)**3*sstep(5,10,y)*(1-sstep(23,28,y));
+    return [(radius(hull,y,1)+D)*X,y,(radius(hull,y,2)+D+spine)*Z]
+   }
+   const diff=(a,b)=>a.map((v,i)=>v-b[i]);
+   const norm=([x,y,z],[a,b,c])=>nrm([y*c-z*b,z*a-x*c,x*b-y*a]);
+   const p=[],n=[],quad=(a,b,c,d,A,B,C,D)=>{
+    if(!A)A=B=C=D=norm(diff(b,a),diff(d,a));
+    pushT(p,n,[a,b,c],[A,B,C]);pushT(p,n,[a,c,d],[A,C,D])
+   };
+   const U=fast?Math.max(1,Math.round(nu*.44)):nu,V=fast?Math.max(1,Math.round(nv*.6)):nv;
+   let prev=[];
+   for(let j=0;j<=V;j++){
+    const row=[];
+    for(let i=0;i<=U;i++){
+     const u=i/U,v=j/V,h=.012;
+     const q=pt(u,v),N=norm(diff(pt(u+h,v),pt(u-h,v)),diff(pt(u,v+h),pt(u,v-h)));
+     row.push([q,N]);
+     if(i&&j)quad(prev[i-1][0],prev[i][0],q,row[i-1][0],prev[i-1][1],prev[i][1],N,row[i-1][1])
+    }
+    prev=row
+   }
+   // Recessed sidewalls receive less sky light than the rolled perimeter.
+   const sides={p:[],n:[]};
+   if(bevel&&(shell||bevel>.05||!fast&&bevel>.035))for(let k=0;k<4;k++){
+    if(loop&&(k%2||high===26&&k===2))continue;
+    const m=k%2?V:U;
+    const edge=(t,s)=>[ [t,-s],[1+s,t],[1-t,1+s],[-s,1-t] ][k];
+    for(let j=0;j<m;j++){
+     const a=edge(j/m,0),b=edge((j+1)/m,0);
+     const w=Math.hypot(...diff(pt(...a),pt(...edge(j/m,.01))))*100;
+     const e=Math.min(.24,bevel*.78/Math.max(w,.01)),l=edge(j/m,e),r=edge((j+1)/m,e);
+     const bevelNormal=uv=>norm(diff(pt(uv[0]+.01,uv[1]),pt(uv[0]-.01,uv[1])),diff(pt(uv[0],uv[1]+.01),pt(uv[0],uv[1]-.01)));
+     const wall=norm(diff(pt(...a),pt(...b)),diff(pt(...a,-.1),pt(...a)));
+     quad(pt(...b),pt(...a),pt(...l,-bevel),pt(...r,-bevel),bevelNormal(b),bevelNormal(a),wall,wall);
+     if(!fast&&shell){
+      const A=pt(...r,-bevel),B=pt(...l,-bevel),C=pt(...l,-bevel-.23),D=pt(...r,-bevel-.23);
+      const N=norm(diff(B,A),diff(D,A));
+      pushT(sides.p,sides.n,[A,B,C],[N,N,N]);pushT(sides.p,sides.n,[A,C,D],[N,N,N])
+     }
+    }
+   }
+   g.add({p,n},c);if(sides.p.length)g.add(sides,ink)
+  }
+ }
+ const engines=[[-2.13,3.3,-.93,1.78],[2.13,3.3,-.93,1.78],[0,2.5,2.25,1.78],[-8.95,7.3,0,2.2],[8.95,7.3,0,2.2]];
+ batch(ship,(g,b,d,fast)=>{
+  const panel=skin(g,fast);
+  // Cut away the pressure shell behind the cockpit and boarding tunnel.
+  panel(ink,.43,2*pi-.43,5.24,22.9,-.09,36,12,0);
+  panel(ink,-.44,.44,12.16,22.9,-.32,9,3,0);
+  panel(navy,1.22,2*pi-1.22,22.8,27.1,-.31,24,4,0);
+  panel(ink,0,2*pi,27,31,-.26,32,6,0);
+  d(navy,0,5.5,0,4.13,.32);
+  panel(navy,-pi,pi,5.21,5.57,.05,40,2);
+  for(const a of [-1.58,1.58]){
+   panel(ink,a-.24,a+.24,10.71,21.67,.13,6,4);
+   for(let i=0;i<5;i++)panel(trim,a-.16,a+.16,13.1+i,13.51+i,.26,4,1,.04)
+  }
+  // Compound breastplate, tapering into the red airlock surround.
+  const shield=v=>.468+.09*v*v;
+  panel(pearl,v=>-shield(v),shield,16.72,u=>23.12+.42*Math.cos((u-.5)*pi),.4,16,9,.2);
+  panel(shade,v=>-.185-.216*v,v=>.185+.216*v,20.95,23.21,.49,10,4,.045);
+  const waist=v=>.66-.155*v;
+  panel(pearl,v=>-waist(v),waist,u=>13.18+1.01*sstep(.088,.322,Math.min(u,1-u)),16.55,.31,16,6);
   for(const s of [-1,1]){
-   shell(red,[[.1,1,s*5.9,.85],[1.4,1.12,s*5.86,.93],[4,1.44,s*5.34,.94],[8,1.45,s*4.29,.81],[12,.79,s*3.35,.6],[13,.22,s*3.24,.24]]);
-   shell(white,[[1.2,.88,s*5,.86],[4,1.32,s*4.35,.95],[9,.6,s*3.32,.7]]);
-   d(blue,s*5.9,.41,0,1.12,.68);d(ice,s*5.9,.14,0,1.14,.14);
-   g.add(SPH,blue,[0,6,s*3],[.88,6,1.58]);b(ice,0,4,s*4.48,.34,4,.25,.11);
-   g.add(SPH,glass,[0,17,s*3.42],[1.47,1.47,.38]);
-   for(const [r,c] of [[1.66,blue],[1.38,ice]])g.add(TOR,c,[0,17,s*3.59],[r,r,2]);
-   g.add(SPH,white,[-.48,17.48,s*3.77],[.32,.32,.09])
+   const mirror=(paint,L,R,lo,hi,h,N,M,E)=>{
+    const neg=f=>typeof f==='function'?v=>-f(v):-f;
+    const rev=f=>typeof f==='function'?u=>f(1-u):f;
+    if(s>0)panel(paint,L,R,lo,hi,h,N,M,E);
+    else panel(paint,neg(R),neg(L),rev(lo),rev(hi),h,N,M,E)
+   };
+   for(const y of [18,19.04])mirror(ruby,0,.182,u=>y+.72*u,u=>y+.46+.72*u,.51,6,2,.022);
+   const lo=u=>16.5+3.11*Math.sin(1.8*u),hi=u=>20.75+1.12*Math.sin(2*u);
+   mirror(pearl,v=>.52+.118*v,v=>1.02+.07*v,u=>lo(.46*u),u=>hi(.46*u),.085,7,6);
+   mirror(pearl,v=>1.07+.07*v,1.61,u=>lo(.504+.496*u),u=>hi(.504+.496*u),.085,6,6);
+   mirror(wine,.49,1.39,12.6,u=>16.97+2.68*u,-.18,8,4);
+   // Four raised lips surround the louver well rather than covering it.
+   mirror(ruby,v=>.55-.11*v,v=>.635-.104*v,13.26,16.76,.32,3,5,.105);
+   mirror(ruby,1.13,1.28,15.35,18.78,.34,3,4,.105);
+   mirror(ruby,.55,1.23,u=>13.04+2.3*u*u,u=>13.6+2.3*u*u,.32,10,2,.1);
+   mirror(ruby,.48,1.23,u=>16.05+2.06*u,u=>16.72+2.26*u,.34,8,2,.1);
+   mirror(ink,.557,1.15,u=>13.57+2.1*u*u,u=>16.39+1.74*u,.08,7,4,.05);
+   for(let j=0;j<5;j++)mirror(trim,.592,[.78,.92,1.03,1.115,1.115][j],u=>14+j*.5+.13*u,u=>14.19+j*.5+.13*u,.185,5,1,.035);
+   mirror(ink,.528,1.65,u=>20.68+1.11*Math.sin(u*2.28),u=>21.01+1.04*Math.sin(u*2.28),.093,10,1,.025);
+   mirror(ruby,.47,.54,12.63,14.22,.29,2,1,.034);
+   if(!fast)for(const [a,y,l] of [[.52,6,.3],[.52,9.27,.3],[.51,13,.38],[.488,20.39,.18],[.42,21.83,.21],[2.05,9.75,.15],[2.41,16,.24],[2.52,18,.16],[2.98,16.16,.43],[2.95,20.2,.46]]){
+    const pos=[s*(radius(hull,y,1)+l)*Math.sin(a),y,(radius(hull,y,2)+l)*Math.cos(a)];
+    g.add(cylP(.076,.11,6),trim,pos,[1,.09,1],[half,s*a,0])
+   }
+   const hip=v=>1.39-.78*v*v,cut=.6;
+   mirror(pearl,v=>.46-.033*v*cut,v=>hip(v*cut),u=>5.37+.23*u,u=>10.55-.5*u,.26,12,5);
+   mirror(pearl,v=>.46-.033*(cut+v*(1-cut)),v=>hip(cut+v*(1-cut)),u=>10.82-.5*u,u=>14.04-.96*u,.29,8,4);
+   mirror(ink,.61,v=>1.055-.16*v,6.34,9.1,.41,5,3);
+   for(let j=0;j<4;j++)mirror(steel,.647,.97-.03*j,6.66+j*.57,6.86+j*.57,.48,3,1,.022);
+   mirror(ruby,1.04,1.89,6.51,10.77,.03);
+   mirror(navy,1.32,2.38,5.12,6.36,.11);
+   // Rear fairings and spine flanking the service ladder.
+   mirror(pearl,1.88,v=>2.65+.15*v,u=>8.31+1.77*u,u=>15.42+1.44*u,.015,8,4);
+   mirror(shade,1.89,2.64,7.77,u=>8.15+1.66*u,.04,7,2);
+   mirror(trim,1.85,2.64,u=>15.55+1.38*u,16.94,.12,7,2);
+   mirror(pearl,1.73,2.78,17.03,u=>19.55+.5*u,.035,9,2);
+   mirror(pearl,1.73,2.78,u=>19.82+.5*u,22.95,.05,9,3);
+   mirror(navy,1.35,2.69,23.16,26.65,.04,10,3);
+   mirror(ruby,1.79,2.82,21.59,23,.19);
+   mirror(ink,v=>2.16-.09*v,v=>2.51+.05*v,10.16,u=>14.42+.87*u,.155);
+   for(let j=0;j<7;j++)mirror(trim,2.2,2.49,10.4+j*.61,10.62+j*.61,.26,3,1,.04);
+   mirror(pearl,2.49,2.83,22.82,27.02,.15);
+   mirror(trim,1.98,2.4,23.36,26.32,.11,5,2);
+   mirror(ink,2.02,2.36,23.59,26.12,.165,5,2,.04);
+   mirror(led,2.08,2.28,23.8,24.01,.21,3,1,.015);
+   mirror(shade,v=>2.4+.19*v,v=>2.61+.19*v,8.86,10.42,.34,3,2);
+   mirror(trim,v=>2.63+.27*v,v=>2.77+.23*v,15.6,17.54,.28,3,2);
+  }
+  for(const [y,h,w,c] of [[5,2.93,.65,navy],[8.1,1.76,.39,trim],[10,6.6,.51,pearl],[16.8,3.79,.34,shade],[20.77,4.4,.39,pearl],[25.33,3,.23,ruby]]){
+   const span=v=>w*(.72+.28*Math.sin(v*pi));
+   panel(c,v=>pi-span(v),v=>pi+span(v),y,y+h,.32,10,4);
+   for(let i=0;i<2;i++){
+    panel(ink,pi-.21,pi+.21,y+.53+i*.69,y+1.02+i*.69,.43,5,1,.04);
+    panel(y>11?steel:led,pi-.17,pi+.17,y+.65+i*.69,y+.89+i*.69,.51,5,1,.025)
+   }
+  }
+  panel(led,pi-.24,pi+.24,15.23,15.49,.45,5,1,.04);
+  panel(ink,v=>pi-.325+.12*v,v=>pi+.325-.12*v,7.42,9.71,.56,6,2);
+  for(let j=0;j<3;j++)panel(trim,pi-.205,pi+.205,7.8+j*.57,8.05+j*.57,.67,5,1,.05);
+  panel(ruby,pi-.18,pi+.18,27.1,30.79,.25,6,5);
+  // Canopy brow, porcelain crown, recessed slit windows and red keel.
+  panel(ruby,-pi,pi,u=>26.06+.49*Math.cos(2*pi*u)**2,u=>27.28+.34*Math.cos(2*pi*u)**2,.24,44,3,.18);
+  for(const s of [-1,1]){
+   const a=s<0?-pi:0;
+   panel(pearl,a+.015,a+pi-.015,27.54,28.83,.035,24,3);
+   panel(pearl,a+.015,a+pi-.015,29.06,30.93,.04,24,6);
+   const f=s<0?-1.36:.45;
+   panel(ink,f,f+.91,27.87,28.64,.15,10,2,.06);
+   panel(led,f+.08,f+.83,28.1,28.39,.18,9,1,.024);
+   for(const y of [27.86,28.58])panel(pearl,f,f+.91,y,y+.045,.29,9,1,.08);
+   panel(ruby,s*1.405-.085,s*1.405+.085,22.8,26.66,.18,3,4)
+  }
+  const crest=v=>Math.asin(Math.min(.92,1.21/radius(hull,27.24+3.74*v,1)));
+  panel(ruby,v=>-crest(v),crest,27.24,30.98,.39,12,12,.18);
+  panel(wine,-.242,.242,26.87,27.55,.44,7,1,.06);
+  panel(ink,-.163,.163,27.69,28.21,.56,6,2);
+  for(const s of [-1,1]){
+   const seam=v=>s*(crest(v)+.052);
+   panel(wine,v=>seam(v)-.016,v=>seam(v)+.016,27.36,30.77,.205,1,8,.02)
+  }
+  d(ruby,0,30.93,0,.98,.24,.68);
+  // Cockpit tub, flight seat, consoles and illuminated windscreen posts.
+  panel(navy,-1.43,1.43,22.73,23.16,-.05,18,1,.04);
+  panel(ruby,-1.96,1.96,u=>20.58+1.46*sstep(.36,1.46,Math.abs(u-.5)*3.92),23.04,.206,46,5,.14);
+  d(navy,0,22.91,0,5.49,.42);
+  b(ink,0,25,-.4,10,4.23,.5);
+  b(trim,0,24.2,2.36,3.2,2.18,.72,[-.16,0,0]);
+  g.add(RB(2.18,1.45,1.11,.36),trim,[0,25.36,2.29]);
+  g.add(RB(1.9,1.21,1,.3),navy,[0,25.39,2.47]);
+  for(const s of [-1,1]){
+   g.add(RB(.52,1.91,.91,.19),blue,[s*1.22,24.16,2.88]);
+   for(let j=0;j<3;j++)b(j===1?led:steel,s*(1.96+j*.47),23.99,4.57,.28,.14,.13);
+  }
+  for(const s of [-1,1]){
+   b(navy,s*2.54,23.59,3.96,1.87,1.52,1.25,[-.21,0,0]);
+   b(led,s*2.54,24.25,4.51,1.51,.12,.11);
+   b(led,s*3.51,24.97,3.27,.18,4.08,.21,[0,0,s*.21])
+  }
+  // Octagonal vestibule. Leave the sill flush with the last tread.
+  for(const s of [-1,1]){
+   b(ink,s*2.03,9.52,4.1,.4,4.7,4.29);
+   g.add(RB(.54,5.47,1.03,.19),arch,[s*2.13,9.91,5.8]);
+   g.add(RB(.58,1.95,1.08,.2),arch,[s*1.71,13.06,6.015],O3,[0,0,s*.69]);
+   b(steel,s*1.89,9.66,6.14,.18,4.6,.25);
+   b(led,s*1.76,9.59,6.03,.09,4.36,.14);
+   b(led,s*1.41,12.13,6.05,.11,1.1,.17,[0,0,s*.75]);
+   for(let j=0;j<3;j++)b(trim,s*1.8,9.69,2.3+j*1.1,.15,4.72,.26)
+  }
+  b(ink,0,13.23,5.87,4.6,1.78,1.01);
+  g.add(RB(2.7,.58,1.08,.2),arch,[0,13.7,6.015]);
+  b(navy,0,5.82,5.13,4.21,2.38,1.29);
+  b(trim,0,6.44,5.95,3.76,1.21,.57);
+  b(arch,0,6.72,6.16,3.49,.57,.24);
+  for(const s of [-1,1]){
+   b(yellow,s*1.58,6.68,6.32,.32,1.03,.21);
+   b(led,s*1.49,11.64,4.47,.11,.12,2.63);
+   b(led,s*1.76,8.94,4.36,.11,2.5,.13)
+  }
+  b(ink,0,12.59,4.39,3.65,.52,3.62);
+  b(ink,0,9.81,2,3.96,5.08,.21);
+  b(steel,0,7.14,4.15,3.79,.32,4.32);
+  for(let j=0;j<4;j++)b(led,0,12.26,2.6+j,1.62,.15,.14);
+  for(const x of [-8.95,8.95]){
+   const wrap=skin(g,fast,x),s=Math.sign(x);
+   wrap(navy,-pi,pi,9.6,25.95,-.13,20,10,0);
+   for(const [c,y,t,l,N] of [[shade,9.72,10.85,0,3],[ruby,11.09,14.42,.33,5],
+    [pearl,14.67,17.46,0,4],[pearl,17.72,20.64,0,3],[ruby,20.91,22.52,.33,4],
+    [pearl,22.78,24.32,.02,3],[ruby,24.56,26,0,9]]){
+    const edge=(k,u)=>k>22&&k<23?.2*Math.cos(4*pi*u):k>20&&k<22?.61*Math.cos(4*pi*u):k>13&&k<18?.4*Math.cos(4*pi*u):0;
+    wrap(c,-pi,pi,u=>y+edge(y,u),t===26?26:u=>t+edge(t,u),l,32,N,.15)
+   }
+   for(const a of [0,pi]){
+    wrap(ink,v=>a-.29-.113*v,v=>a+.29+.113*v,u=>17.13+.29*Math.pow(2*u-1,6),21.23,.14,7,5);
+    for(const k of [-1,1])wrap(ink,a+k*.644-.012,a+k*.644+.012,14,17.12,.052,1,1,0);
+    for(let i=0;i<3;i++)wrap(led,a-.235,a+.235,18.14+i*.71,18.46+i*.71,.21,4,1,.035);
+    for(const sign of [-1,1])for(const h of [11.86,12.62]){
+     const y=u=>h+.58*(sign>0?u:1-u);
+     wrap(pearl,a+Math.min(0,.32*sign),a+Math.max(0,.32*sign),y,u=>y(u)+.35,.49,4,2,.02)
+    }
+    if(!fast)for(const h of [10,14.39,20.41]){
+     const left=a-.55;
+     wrap(trim,left,left+.086,h,h+.22,.084,2,1,.023)
+    }
+    wrap(navy,a+.68,a+.707,14.24,15.25,.06,1,1,.012)
+   }
+   for(const y of [12,20]){
+    // The sockets sit proud of the curved side walls.
+    for(const sign of [-1,1]){
+     const joint=(u,r,h,c)=>d(c,s*u,y,sign*1.47,r,h,r,[0,0,half],16);
+     joint(5.48,1.14,2.89,ink);
+     for(const u of [4.94,6.36]){
+      joint(u,1.49,.7,steel);joint(u,1.515,.07,trim);
+      joint(lerp(u,5.54,.29),1.26,.16,navy)
+     }
+     joint(5.54,1.07,1.34,trim);joint(5.54,1.09,.83,steel);
+     b(led,s*5.65,y,sign*2.57,.86,.35,.11)
+    }
+   }
+  }
+  for(const [x,y,z,r] of engines){
+   // Lathe the open bell, including the inner wall and recessed emitter.
+   // Each row connects to its predecessor without hidden end caps.
+   const rings=[[1.62,.86],[1.44,.88,steel],[1.4,.78,trim],[1.24,.78,gun],[1.2,.9,steel],[1.04,.91,steel],
+    [1,.8,trim],[.86,.81,gun],[.56,.89,gun],[.5,.98,steel],[.36,1,steel],[.32,.93,trim],[.06,1.05,steel],
+    [0,1.03,steel],[0,.9,steel],[.07,.86,led],[.13,.82,ink],[.34,.72,ink],[.36,.62,gun],
+    [.44,.56,led],[.44,0,col(0xc8ffff,1)]];
+   const seg=fast?12:22;
+   for(let j=1;j<rings.length;j++){
+    const [h,w]=rings[j-1],[H,W,C]=rings[j],p=[],n=[];
+    for(let i=0;i<seg;i++){
+     const vertex=(k,u,v)=>[x+r*v*Math.sin(k*2*pi/seg),y+r*u,z+r*v*Math.cos(k*2*pi/seg)];
+     const normal=k=>nrm([(h-H)*Math.sin(k*2*pi/seg),W-w,(h-H)*Math.cos(k*2*pi/seg)]);
+     const A=vertex(i,h,w),B=vertex(i+1,h,w),D=vertex(i,H,W),E=vertex(i+1,H,W),a=normal(i),b=normal(i+1);
+     pushT(p,n,[A,D,B],[a,a,b]);if(W)pushT(p,n,[B,D,E],[b,a,b])
+    }
+    g.add({p,n},C)
+   }
   }
  });
- const fire=kid(ship,build(g=>{
-  for(const [x,r] of [[0,2.18],[-5.9,.77],[5.9,.77]]){
-   g.add(cylP(1,.08,20),col(0xff6027,1),[x,-3*r,0],[r,6*r,r]);
-   g.add(cylP(1,.06,20),col(0xffea86,1),[x,-1.8*r,0],[1.09*r,3.6*r,1.09*r])
+ const canopy=batch(ship,(g,b,d,f)=>skin(g,f)(visor,-1.42,1.42,22.88,26.73,.02,36,8,0));
+ canopy.alpha=.35;canopy.noShadow=true;
+ const door=batch(ship,(g,b)=>{
+  b(navy,0,2.6,0,3.58,5.2,.37);
+  for(let j=0;j<3;j++)b(led,0,2.56+j*.72,.21,1.61,.3,.1);
+  b(arch,0,.48,.21,3.46,.87,.34)
+ },[0,7.3,5.56]);
+ const stairs=batch(ship,(g,b,d)=>{
+  // The lower flight is narrower, so it slides up inside the top one.
+  for(let i=0;i<15;i++){
+   const h=i*7.3/15,w=i<8?3.08:2.7;
+   b(trim,0,-h-.16,.22+i*.44,w-.12,.32,.42);
+   b(steel,0,-h-.05,.22+i*.44,w,.1,.47);
+   b(i%3?shade:led,0,-h-.09,.47+i*.44,w-.44,.07,.05)
   }
- }));fire.vis=false;
+  b(trim,0,-7.18,6.48,2.76,.24,.5);
+  for(const s of [-1,1]){
+   const run=(c,x,y,z,w,h,len)=>b(c,s*x,y,z,w,h,len,[.836,0,0]);
+   run(navy,1.6,-1.95,1.68,.17,.5,5.2);run(navy,1.41,-5.5,4.92,.15,.42,4.9);
+   run(yellow,1.6,-.02,1.76,.072,.072,5.1);run(yellow,1.41,-3.6,5,.066,.066,4.8);
+   for(const [x,y,z] of [[1.6,.72,.16],[1.6,-1.06,1.76],[1.6,-2.82,3.36],[1.41,-3.72,4.12],[1.41,-5.45,5.64]])
+    d(yellow,s*x,y+.02,z,.043,1.95,.043,null,8)
+  }
+ },[0,7.3,6.25]);
+ const legs=[];
+ for(const a of [1.22,-1.22,pi]){
+  const pivot=kid(ship,null,[4.56*Math.sin(a),6.82,4.56*Math.cos(a)],[0,a,0]);
+  const leg=batch(pivot,(g,b,d,fast)=>{
+   for(const [y,z,tilt,len] of [[-1.54,1,.575,3.88],[-4.47,2.55,.38,3.51]]){
+    const rot=[-tilt,0,0];
+    d(navy,0,y,z,.86,len,.99,rot,12);
+    for(const s of [-1,1]){
+     const arm=cylP(.97,.64,fast?6:12);
+     g.add(arm,steel,[s*.65,y,z+.1],[.38,len*.92,.88],rot)
+    }
+    g.add(cylP(.86,.69,8),y===-1.54?steel:trim,[0,y,z+.53],[.71,len,.57],rot)
+   }
+   for(const [y,z] of [[0,0],[-3,2]]){
+    d(steel,0,y,z,1.05,2.11,1.05,[0,0,half],16);
+    if(y===0){
+     d(navy,0,0,.68,.95,.87,.74,[half,0,0],16);
+     d(steel,0,0,1.16,.69,.21,.69,[half,0,0],16);
+     d(led,0,0,1.3,.42,.14,.42,[half,0,0],16)
+    }
+    for(const s of [-1,1])for(const [u,r,c] of [[1.08,.86,trim],[1.21,.67,steel],[1.31,.5,ink],[1.42,.35,led]])
+     d(c,u*s,y,z,r,.14,r,[0,0,half],12)
+   }
+   d(ink,0,-6.65,3.23,2.13,.34,2.13,null,8);
+   d(navy,0,-6.03,3.23,2.06,.96,1.51,null,8);
+   for(const s of [-1,1])for(const t of [-1,1])
+    b(yellow,s*1.71,-6.05,3.23+t*.38,.21,.99,.44,[.28,0,s*.47])
+  });
+  if(a!==pi)leg.s[2]=1.105;
+  legs.push(leg)
+ }
+ // The moving assemblies slide inside their bays. The struts rotate in
+ // their local radial planes before disappearing behind the skirts.
+ function pose(stow,shut,fold){
+  stairs.s[0]=.86;stairs.vis=stow<1;stairs.s[1]=stairs.s[2]=1-.99*stow;stairs.p[2]=6.25-2*stow;
+  door.vis=shut>0;door.p[1]=12.48-5.18*shut;door.s[1]=Math.max(.001,shut);
+  for(const leg of legs){
+   leg.vis=fold<1;leg.r[0]=fold*1.18;leg.p[1]=fold*2;leg.p[2]=-fold*1.7;leg.s[1]=1-.74*fold
+  }
+ }
+ const fire=kid(ship);
+ // One flame batch per nozzle height keeps the roots fixed at low throttle.
+ for(const base of [2.5,3.3,7.3]){
+  const jet=batch(fire,(g,b,d,fast)=>{
+   for(const [x,y,z,r] of engines)if(y===base){
+    const rows=[[0,.64,0x3acbff],[.78,.71,0x7aeaff],[1.62,.63,0xffffff],[2.81,.56,0xffebad],[4.23,.41,0xff9d38],[6.42,.2,0xff5511],[8.75,.002,0xec2812]];
+    for(let j=1;j<rows.length;j++){
+     const [a,w,c]=rows[j-1],[b,t,k]=rows[j],pr=cylP(w*r,t*r,fast?6:16);
+     const start=g.a.length;
+     g.add(pr,col(c,1),[x,y-base-(a+b)/2,z],[1,b-a,1]);
+     const bottom=col(k,1);
+     for(let i=start;i<g.a.length;i+=FL)if(g.a[i+1]<y-base-(a+b)/2)
+      for(let m=0;m<3;m++)g.a[i+6+m]=bottom[m]
+    }
+   }
+  },[0,base,0]);
+  jet.noShadow=true
+ }
+ function burn(power,target=fire){
+  target.vis=power>0;
+  for(const jet of target.kids)jet.s[1]=Math.max(.01,power*(1+.09*Math.sin(time*66)))
+ }
+ pose(0,0,0);burn(0);quality(ship);
+ function dock(parent){
+  function copy(p,n){
+   const q=kid(p,n.mesh,n.p.slice(),n.r.slice());
+   q.s=n.s.slice();q.enamel=n.enamel;q.alpha=n.alpha;q.noShadow=n.noShadow;
+   for(const c of n.kids)copy(q,c);
+   return q
+  }
+  const root=kid(parent,null,[0,-33.36,0],[0,-.29,0]);
+  for(const n of ship.kids)if(n.mesh&&n!==stairs&&n!==door)copy(root,n);
+  const hatch=copy(root,door);hatch.p[1]=7.3;hatch.s[1]=1;
+  const thrust=copy(root,fire);thrust.vis=false;quality(root);
+  return {docked:root,thrust}
+ }
  // Flight control and its tilted receiving dish.
  model(-835,4,111,(g,b,d)=>{
   b(blue,0,4,0,20,8,13,1.4);
@@ -6438,7 +6879,7 @@ const port=(()=>{
   });
   hull.r[1]=-half;addBox(-923,169+i*12,8.8,3.8,2.85,-1);return hull
  });
- return {ship,fire,arm,boats,digits}
+ return {ship,fire,arm,boats,digits,pose,burn,dock,quality}
 })();
 const rocket=port.ship,LAUNCH={t:0,fx:0};
 const countHUD=document.createElement('div');
@@ -6452,17 +6893,27 @@ function hideFlightBeacon(){
  const {ring,pl,sg}=MISSIONS.find(m=>m.id==='m8').b;
  ring.vis=pl.vis=sg.vis=false // checkBeacons restores the marker on the next playable frame
 }
+// Same tread envelope for free movement and the two cinematic walks.
+function stairFloor(x){return 5.1+7.3*clamp((13-x)/6.53,0,1)}
+function board(x,out,dt){
+ const prev=P.x;
+ P.x=PAD[0]+x;P.z=PAD[2];P.y=x<13?stairFloor(x):groundAt(P.x,P.z,6);
+ P.spd=Math.min(6,Math.abs(P.x-prev)/dt);P.yaw=out?Math.PI/2:-Math.PI/2;
+ P.onG=true;P.vy=0;player.vis=true
+}
 function launchStart(){
  if(state!=='play'||SPACE.on)return;
  songLoad(); // fetch the space music while the countdown runs
+ LAUNCH.start=Math.abs(P.z-PAD[2])<1.65&&P.x>PAD[0]+5?clamp(P.x-PAD[0],6,15):14;
  state='cutscene';CUT='launch';cine(true);hideFlightBeacon();LAUNCH.t=0;LAUNCH.fx=0;
- P.x=PAD[0];P.z=PAD[2];P.y=PAD[1]+1.1;P.spd=0;player.vis=false;FRS.forEach(f=>f.root.vis=false);
- countdown(10);SFX.tick();SFX.rumble()
+ Object.assign(P,{mode:0,prev:0,tr:0,cannon:false,omega:false,roll:0,pitch:0});
+ board(LAUNCH.start,false,1);FRS.forEach(f=>f.root.vis=false);
+ countdown(null);SFX.rumble()
 }
 function flightView(dt,height,power,angle){
  const [x,y,z]=PAD,h=y+1.1+height;
  rocket.p[1]=h;LAUNCH.fx=clamp(height/260,0,1);
- port.fire.vis=power>0;port.fire.s[1]=power*(1+.09*Math.sin(time*66));
+ port.burn(power);
  if(power>0&&BFX.ok()){
   const C=BFX.C;
   BFX.P({x,y:h+.15,z,vx:0,vy:-6,vz:0,L:.14,s0:9*power,s1:5,c0:C(0xff9227,2),a:.62,f:0});
@@ -6479,18 +6930,26 @@ function flightView(dt,height,power,angle){
   if(height<23)emit(x,y+1.4,z,Math.ceil(dt*132),SMOKE,12,2.6,2,-2,1.5)
  }
  const k=power*.31*(1-sstep(0,40,height));
- SPACE.fov=1.31;
- camOv=[x+27*Math.sin(angle)+k*Math.sin(time*51),h+10+k*Math.sin(time*69),z+27*Math.cos(angle),x,h+14,z]
+ SPACE.fov=1.06;
+ camOv=[x+41*Math.cos(angle)+k*Math.sin(time*51),h+9+k*Math.sin(time*69),z+41*Math.sin(angle),x,h+13,z]
+}
+function boardingView(blend){
+ const close=[PAD[0]+22,12,PAD[2]+11,PAD[0]+6,13,PAD[2]];
+ camOv=camOv.map((v,i)=>lerp(v,close[i],blend))
 }
 function stepLaunch(dt){
- const prev=LAUNCH.t,t=LAUNCH.t+=dt;
- if(Math.floor(t)>Math.floor(prev)&&t<11){
+ const elapsed=LAUNCH.t+=dt,t=elapsed-5.5,prev=t-dt;
+ if(elapsed<3.1)board(lerp(LAUNCH.start,3.66,sstep(0,3.1,elapsed)),false,dt);
+ else{player.vis=false;P.spd=0}
+ if(Math.floor(t)>Math.floor(prev)&&t>=0&&t<11){
   countdown(10-Math.floor(t));if(t<10)SFX.tick();else SFX.launch()
  }
  if(prev<10.7&&t>=10.7)countHUD.style.display="none";
- port.arm.r[1]=1.57*sstep(.6,5,t);
- const u=Math.max(0,t-10);
- flightView(dt,7*u*u+2*u*u*u,sstep(8.5,10,t),.62-.055*t);
+ port.arm.r[1]=1.57*sstep(4.54,5.5,elapsed);
+ const u=Math.max(0,t-10),height=7*u*u+2*u*u*u;
+ port.pose(sstep(3.1,3.92,elapsed),sstep(3.92,4.54,elapsed),sstep(5,24,height));
+ flightView(dt,height,sstep(8.5,10,t),.68-.014*t);
+ if(elapsed<6)boardingView(1-sstep(2.98,6,elapsed));
  if(t>13.85)fade(sstep(13.85,14.5,t),'#000','');
  if(t>=14.5)enterSpace()
 }
@@ -7318,9 +7777,7 @@ function buildStation(){
   ring(cyan,-2,4.75,.43);ring(amber,-2.4,3.15,.28);d(dark,-2.1,4.38,.42);
   for(const s of [-1,1])b(amber,s*6,-1,0,1.74,3,2)
  }),[-3,-13,26],[-.75,0,-.29]);
- const docked=kid(collar,rocket.mesh,[0,-31,0]);
- const thrust=kid(docked,port.fire.mesh);
- thrust.vis=false;
+ const {docked,thrust}=port.dock(collar);
  return {body,arrays,emblem,docked,thrust}
 }
 let station;
@@ -7334,7 +7791,11 @@ function showStation(){
  if(!station)station=buildStation();
  SPACE.exterior=true;player.vis=false
 }
+let shipDetail;
 function stepSpace(dt){
+ if(shipDetail!==S.gfx){
+  shipDetail=S.gfx;port.quality(rocket);if(station)port.quality(station.docked)
+ }
  if(station){
   station.body.vis=!!SPACE.exterior;
   if(SPACE.exterior){
@@ -7361,8 +7822,8 @@ function enterSpace(){
 }
 function stepDock(dt){
  const t=LAUNCH.t+=dt,k=sstep(0,4,t),[x,y,z]=SP;
- station.thrust.vis=t<2.7;station.thrust.s[1]=(.24+.035*Math.cos(t*42))*(1-sstep(1.2,2.7,t));
- station.docked.p[1]=-31-58*(1-sstep(0,3.24,t));
+ port.burn((.4+.035*Math.cos(t*42))*(1-sstep(1.2,2.7,t)),station.thrust);
+ station.docked.p[1]=-33.36-58*(1-sstep(0,3.24,t));
  camOv=[x-74+86*k,y-62+36*k,z+223+40*k,x,y-32+16*k,z+20*(1-k)];
  SPACE.fov=.86-.25*k;
  fade(1-sstep(0,.42,t)+sstep(3.55,4,t),'#000');
@@ -7370,13 +7831,13 @@ function stepDock(dt){
 }
 function enterRoom(){
  if(!interior)interior=stationInterior();
- SPACE.exterior=false;SPACE.fov=0;countdown(null);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+1;P.yaw=Math.PI;P.vy=0;P.spd=0;
+ SPACE.exterior=false;SPACE.fov=0;countdown(null);port.pose(0,0,0);port.fire.vis=false;port.arm.r[1]=0;SPACE.on=true;state='play';CUT='';camOv=null;cine(false);P.mode=0;P.prev=0;P.tr=0;P.sub=false;P.cannon=false;P.omega=false;P.x=SP[0];P.y=SP[1];P.z=SP[2]+1;P.yaw=Math.PI;P.vy=0;P.spd=0;
  player.vis=true;rocket.p=[PAD[0],PAD[1]+1.1,PAD[2]];LAUNCH.fx=0;cam.x=P.x;cam.z=P.z+9;cam.y=P.y+4;camYaw=0;camPitch=0;modeUI();fade(1,'#000','');
  let k=1;const iv=setInterval(()=>{k-=.08;fade(Math.max(0,k),'#000');if(k<=0)clearInterval(iv)},40);
  banner('Space Station!','Follow the lights. The airlock terminal takes you home.','',5);SFX.win();if(!S.spaceVisits)S.spaceVisits=0;S.spaceVisits++;if(S.spaceVisits===1){addXP(80);addCoins(100)}save()}
 function exitSpace(){
  if(!SPACE.on||state!=='play')return;
- state='cutscene';CUT='landing';cine(true);hideFlightBeacon();LAUNCH.t=0;
+ state='cutscene';CUT='landing';port.pose(1,1,1);port.arm.r[1]=1.57;cine(true);hideFlightBeacon();LAUNCH.t=0;
  SPACE.on=false;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;player.vis=false;
  Object.assign(P,{x:PAD[0],z:PAD[2],y:PAD[1]+1.1,yaw:Math.PI/2,spd:0,vy:0,onG:true,wet:false,mode:0,prev:0,tr:0});
  fade(1,'#000','');SFX.rumble();stepLanding(0)
@@ -7384,15 +7845,16 @@ function exitSpace(){
 function stepLanding(dt){
  const t=LAUNCH.t+=dt;
  fade(1-sstep(0,.72,t),'#000');
- port.arm.r[1]=1.57*(1-sstep(4,6.5,t));
- flightView(dt,6*Math.max(0,4-t)**2,1-sstep(3.6,4.25,t),.18+.08*t);
- if(t<4.4)return;
- const k=sstep(4.4,7.7,t);
- player.vis=true;P.x=PAD[0]+4+14*k;P.z=PAD[2]+3;P.spd=6*k*(1-k)*14/3.3;
- P.y=groundAt(P.x,P.z,10);
- const q=sstep(4.4,6.8,t);
- camOv=[lerp(camOv[0],P.x+8,q),lerp(camOv[1],9,q),lerp(camOv[2],P.z+10,q),lerp(PAD[0],P.x,q),lerp(camOv[4],P.y+1.7,q),lerp(PAD[2],P.z,q)];
- if(t<7.7)return;
+ const height=6*Math.max(0,4-t)**2;
+ port.pose(1-sstep(4.93,5.83,t),1-sstep(4.26,4.91,t),sstep(6,28,height));
+ port.arm.r[1]=1.57*(1-sstep(4,5.8,t));
+ flightView(dt,height,1-sstep(3.6,4.25,t),.43+.028*t);
+ boardingView(sstep(4,6,t));
+ if(t<5.84)return;
+ board(3.66+14.34*sstep(5.84,10,t),true,dt);
+ const q=sstep(7.3,10,t);
+ camOv=[lerp(camOv[0],P.x+8,q),lerp(camOv[1],9,q),lerp(camOv[2],P.z+10,q),lerp(camOv[3],P.x,q),lerp(camOv[4],P.y+1.7,q),PAD[2]];
+ if(t<10)return;
  cam.x=camOv[0];cam.y=camOv[1];cam.z=camOv[2];camYaw=0;camPitch=0;camOv=null;
  FRS.forEach(f=>{f.x=P.x-4;f.z=P.z-4;f.y=P.y;f.root.vis=true});
  SPACE.fov=0;state='play';CUT='';cine(false);modeUI();save()
