@@ -1352,7 +1352,7 @@ for(let i=0;i<crag.p.length;i+=9){
  for(let k=0;k<9;k++)crag.n[i+k]=sign*face[k%3]
 }
 // Broken outcrops below the crater. No collision groups or world RNG.
-if(SBART)for(let i=0;i<46;i++){
+if(SBART&&!BIGW)for(let i=0;i<46;i++){
  const a=i*2.4,r=24+66*hsh(i,31),s=1.2+2.6*hsh(i,32);
  const x=VOLC[0]+r*Math.cos(a),z=VOLC[1]+r*Math.sin(a);
  // Point local +Z downhill and lay the long axis across the slope.
@@ -5143,6 +5143,9 @@ if(BIGW){
   // the tube follows the outline of the whole letter
   const R=HW+.5,t0=db*R/da,t2=(R-db*R)/da,X=.5,U=[[-R,-18-X],[R,-18-X],E(R,t2,1,1),E(R,l+X,1,1),E(R,l+X,1,-1),E(R,t0,1,-1),E(R,l+X,-1,-1),E(R,l+X,-1,1),E(R,t2,-1,1)];
   for(let i=0;i<U.length;i++){const p=U[i],r=U[(i+1)%U.length],m=Math.max(1,Math.round(Math.hypot(r[0]-p[0],r[1]-p[1])/4)),K=[];for(let k=0;k<=m;k++)K.push(P([lerp(p[0],r[0],k/m),lerp(p[1],r[1],k/m)],TOP-.7));g.tube(TB,K,.42,{seg:6,sub:1});g.ball(TB,...K[0],.42,.42,.42)}});
+ // ----- the volcano: chipped dark boulders half sunk in the slope, bigger ones lower down -----
+ {const VR=[C(0x6f4ba6,.3),C(0x573a88,.28),C(0x8760bd,.32)];for(const v of [0,1,2])KIT.def('vrock'+v,{h:2,r:1.8,near:170,far:1500,solid:1.02,top:1.2,see:true,hi:g=>{OLD.rock(g,VR[v],0,.12,0,1.12,.98,1.04,3+v*4);OLD.rock(g,VR[(v+1)%3],1.02,-.1,.52-.7*(v%2),.62,.56,.6,7+v*5);OLD.rock(g,VR[(v+2)%3],-.86,-.18,.66,.42,.4,.44,11+v*3)},lo:g=>g.prism(ngon(1.2,6),[[-.5,1],[.3,1.02],[.95,.55]],VR[v])});
+  for(let i=0;i<54;i++){const a=i*2.4+.5*hsh(i,2.2),r=27+76*Math.sqrt(hsh(i,31)),x=VOLC[0]+r*Math.cos(a),z=VOLC[1]+r*Math.sin(a),y=H(x,z),s=1+2.1*hsh(i,32)*(.45+r/150);if(y<3)continue;KIT.put('vrock'+i%3,x,y-.12*s,z,a*3,{s,keep:1})}}
 }
 /*</LANDS-B37>*/
 for(const [id,name,x,hex] of HQ_SHOPS){
@@ -8989,7 +8992,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=V[j*n+i];if(v>=0&&v<1){let near=false;for(let b=-2;b<=2&&!near;b++)for(let c=-2;c<=2;c++){const x=i+c,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&V[y*n+x]<0){near=true;break}}if(!near)v=2}a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(v,-16,16))}
   const t=LWNT[k]=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true}
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground58';
+ groundMat.customProgramCacheKey=()=>'ground63';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC;\n'+HQGL())}
@@ -8997,8 +9000,9 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
    bool mountain=vWp.y>${BIGW?'9.':'27.'} && distance(vWp.xz,vec2(-200.))<116.${BIGW?`&&max(abs(vWp.x-(${STAD[0].toFixed(1)}))-44.,abs(vWp.z-(${STAD[1].toFixed(1)}))-66.)>3.`:''};
    vec2 crater=vWp.xz-vec2(-620.,620.);
-   bool volcano=dot(crater,crater)<14884. && vWp.y>-.5;
-   float tileW=fwidth(vTile),t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);
+   bool volcano=dot(crater,crater)<14884. && vWp.y>${BIGW?'-11.':'-.5'};
+   ${BIGW?'float vyb=2.2+2.4*(vnz(vWp.xz*.17)*.7+vnz(vWp.xz*.6)*.3-.5);':'float vyb=2.;'} // the black rock meets the sand in a wavy line
+   float tileW=fwidth(vTile),t=volcano?(vWp.y<vyb?7.:4.):mountain?4.:floor(vTile+.5);
    // Between a grass corner and a rock corner the number passes 5 and 6 (street, paving). Pick grass or rock there.
    if(t>4.5&&t<6.5&&tileW>.0004)t=vTile>5.6?7.:4.;
    vec3 gCol=vCol;bool mtG=false;
@@ -9015,7 +9019,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    ${BIGW?`// Y Mountain: grass and rock meet at one line, with a soft shadow under the edge of the turf
    if(mountain){float gk=(vCol.g-vCol.b)/(vCol.g+vCol.b+.0001);mtG=gk>0.;
     if(mtG){t=7.;gCol=mix(vec3(.030,.125,.010),vCol,smoothstep(0.,.7,gk));}
-    else gCol=mix(vec3(.155,.074,.29),vCol,smoothstep(0.,-.34,gk))*(1.-.5*smoothstep(-.2,0.,gk));
+    else gCol=mix(vec3(.150,.050,.285),vec3(.255,.095,.45),smoothstep(20.,140.,vWp.y))*(1.-.5*smoothstep(-.2,0.,gk));
    }`:''}
    // The new lands pick their surface per pixel from the painted colour, so paving, trails and cliffs meet cleanly.
    int LD=0;float upf=1.;
@@ -9050,7 +9054,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float beach=0.;
    vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;')
    // on the steep turf of Y Mountain the pattern is laid on from three sides, so it never smears down the slope
-   .replace('vec4 avg=texture2D(uAv',`if(mtG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;raw=atl(tl,vWp.zy/7.)*wn.x+atl(tl,vWp.xz/7.)*wn.y+atl(tl,vWp.xy/7.)*wn.z;}
+   .replace('vec4 avg=texture2D(uAv',`if(mtG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;vec3 mq=vWp/7.,mr=vec3(-mq.z,mq.x+mq.y*.37,mq.y)*.61+vec3(.37,.71,.13);float mk=smoothstep(.3,.7,vnz(vWp.xz*.08+vWp.y*.05+3.1));raw=mix(atl(tl,mq.zy)*wn.x+atl(tl,mq.xz)*wn.y+atl(tl,mq.xy)*wn.z,atl(tl,mr.yz)*wn.x+atl(tl,mr.xy)*wn.y+atl(tl,mr.xz)*wn.z,mk);}
      vec4 avg=texture2D(uAv`).replace('float em=vGlow',`
    if(t==7.)base*=mix(vec3(.68,.92,1.22),vec3(.59,.89,1.26),uNight);
    if(coast>=1.){
@@ -9066,7 +9070,20 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    }
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
-   if(mtG){float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;diffuseColor.rgb*=vec3(1.75,1.42,1.)*(.92+.5*smoothstep(.42,.9,up)+.55*(mn-.5));}
+   if(mtG){float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;diffuseColor.rgb*=mix(vec3(1.12,1.05,1.),vec3(1.75,1.42,1.),uNight)*(.92+.5*smoothstep(.42,.9,up)+.55*(mn-.5));}
+   ${BIGW?`else if(volcano){
+    // docs/art/ref/volcano-eruption.jpg: a smooth dark cone with soft grooves running down from the glowing rim
+    float r=length(crater);vec2 dv=crater/max(r,1.),tv=vec2(-dv.y,dv.x);
+    #define VGR(q) (.50*vnz((q)*(8.+r*.010)+3.)+.32*vnz((q)*(21.+r*.024)+9.)+.18*vnz((q)*47.+r*.045))
+    float g0=VGR(dv),g1=VGR(dv+tv*.022),up=smoothstep(-.1,.35,vWp.y-vyb);
+    normal=normalize(normal-(viewMatrix*vec4(tv.x,0.,tv.y,0.)).xyz*(g1-g0)*1.9*up);
+    vec3 cone=mix(vec3(.026,.010,.075),vec3(.170,.075,.305),smoothstep(.24,.78,g0+.14*(mn-.5)))*(.80+.40*smoothstep(8.,66.,vWp.y));
+    // close by: grainy basalt with thin cracks between the plates
+    float nr=1.-smoothstep(24.,95.,vdist),gn=vnz(vWp.xz*.85)*.45+vnz(vWp.xz*2.4)*.33+vnz(vWp.xz*6.1)*.22;
+    cone*=mix(1.,.62+.76*gn,nr);cone*=1.-.42*nr*(1.-smoothstep(.012,.05,cnet(vWp.xz*.13+gn*.12,0.)))*smoothstep(.40,.62,vnz(vWp.xz*.11+7.));
+    diffuseColor.rgb=mix(diffuseColor.rgb,cone,up);
+    totalEmissiveRadiance+=vec3(1.,.105,.014)*(1.-smoothstep(14.,19.,r+mn*2.));
+   }`:''}
    else if(mountain||volcano){
     vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
     normal=facet;
