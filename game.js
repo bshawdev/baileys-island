@@ -5530,7 +5530,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     #include <opaque_fragment>`);
  };
  const explorerGlass=new TH.MeshStandardMaterial({color:0x126392,roughness:.14,metalness:.1,
-  transparent:true,opacity:.46,depthWrite:false});
+  transparent:true,opacity:.55,depthWrite:false});
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
  const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero24';return m})():null;
  const matA=a=>{const k=Math.round(a*20);return MATA[k]||(MATA[k]=mkMat({transparent:true,opacity:k/20,depthWrite:false}))};
@@ -6354,19 +6354,21 @@ const port=(()=>{
  });
  solids.push({x:-862.45,z:140,r:2.5,top:33,plane:true},
   {x:-850,z:140,r:4.88,top:36.1,plane:true},
-  {x:-857.79,z:140,r:2.1,top:7,plane:true});
+  {x:-857.79,z:140,r:2.1,top:7,plane:true},
+  {x:-852.34,z:140,r:5.15,bot:10.3,top:27,plane:true});
  for(const s of [-1,1]){
   solids.push({x:-847.21,z:140+s*7.63,r:2.24,top:7,plane:true},
    {x:-850,z:140+s*8.95,r:3.27,bot:12.38,top:20,plane:true},
    {x:-850,z:140+s*8.47,r:2.68,bot:20,top:31.1,plane:true},
-   {x:-850+s*1.45,z:140,r:5.82,bot:24.7,top:33,plane:true})
+   {x:-850+s*1.45,z:140,r:5.82,bot:24.7,top:33,plane:true},
+   {x:-850+s*1.25,z:140,r:4.75,bot:17.25,top:24.7,plane:true})
  }
  addBox(-858.3,147,5,1.6,9.6);
  const arm=model(-862.45,24,140,(g,b,d)=>{
-  b(blue,2.39,0,0,5.0,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
+  b(blue,2.11,0,0,4.44,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
   for(const s of [-1,1]){
-   b(white,2.62,1,s,4.56,1.4,.24,.1);b(ice,2.65,1,s*1.14,4.18,.21,.1);
-   for(let i=1;i<5;i++)b(blue,i*1.05,1,s*1.15,.24,1.4,.18)
+   b(white,2.34,1,s,4,1.4,.24,.1);b(ice,2.37,1,s*1.14,3.62,.21,.1);
+   for(let i=1;i<5;i++)b(blue,i*.94,1,s*1.15,.24,1.4,.18)
   }
  });
  // Explorer coordinates: +Z is the windscreen, X runs between nacelles.
@@ -6400,10 +6402,10 @@ const port=(()=>{
  }
  // Radii at each bulkhead (height, half-width, half-depth).
  const visor=col(0x1688b4,.09);
- const hull=[[4.6,4.24,4.7],[5.6,4.47,5.18],[9.8,5.18,6.04],[12,5,5.87],
-  [16.8,4.42,5.26],[19,4.9,6.1],[22.5,5.83,6.94],[24.3,5.64,7.01],
+ const hull=[[4.6,4.24,4.7],[5.6,4.47,5.18],[9.8,5.14,6.39],[12,5,6.21],
+  [16.8,4.42,5.62],[19,4.9,6.36],[22.5,5.83,7.17],[24.3,5.64,7.01],
   [26.7,4.96,5.84],[28.3,4.18,4.75],[29.8,2.93,3.36],[30.77,1.36,1.69],[31,.7,.8]];
- const pod=[[9.6,2.09],[10.56,2.32],[11.5,2.77],[12.8,2.91],[14,2.78],
+ const pod=[[9.6,2.09],[10.56,2.32],[11.5,2.74],[12.8,2.89],[14,2.73],
   [15.6,2.48],[17.3,2.42],[20,2.59],[21,2.45],[22.5,1.88],[24,1.51],[25.33,.91],[25.86,.43],[26,.001]];
  // Shape-preserving Hermite splines keep a continuous tangent at each station.
  function radius(rows,y,i){
@@ -6430,14 +6432,14 @@ const port=(()=>{
    if(shell)bevel=Math.max(.125,bevel);
    function pt(u,v,d=0){
     const a=lerp(val(left,v),val(right,v),u),y=lerp(val(low,u),val(high,u),v);
-    const crown=shell?.072*Math.sin(v*pi)*(loop?1:Math.sin(u*pi)):0;
+    const crown=shell ? .072*Math.sin(v*pi)*(loop?1:Math.sin(u*pi)) : 0;
     const X=Math.sin(a),Z=Math.cos(a);
-    const D=lift+d+crown+(c===visor?.44*Math.sin(pi*v)*Z*Z:0);
+    const D=lift+d+crown+(c===visor ? .44*Math.sin(pi*v)*Z*Z : 0);
     if(offset){
      const lean=.8*sstep(10,26,y),r=radius(pod,y,1);
      return [offset+Math.sign(offset)*(.065*r*X*X-lean)+(r+D)*X,y,(r+D)*Z]
     }
-    const spine=.64*Math.max(0,-Z)**3*sstep(6,13,y)*(1-sstep(23,28,y));
+    const spine=(.64+.56*(1-sstep(15,18,y)))*Math.max(0,-Z)**3*sstep(5,10,y)*(1-sstep(23,28,y));
     return [(radius(hull,y,1)+D)*X,y,(radius(hull,y,2)+D+spine)*Z]
    }
    const diff=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -6485,9 +6487,9 @@ const port=(()=>{
  batch(ship,(g,b,d,fast)=>{
   const panel=skin(g,fast);
   // Cut away the pressure shell behind the cockpit and boarding tunnel.
-  panel(ink,.43,2*pi-.43,5.24,22.9,-.16,36,12,0);
+  panel(ink,.43,2*pi-.43,5.24,22.9,-.09,36,12,0);
   panel(ink,-.44,.44,12.16,22.9,-.32,9,3,0);
-  panel(navy,1.32,2*pi-1.32,22.8,27.1,-.31,24,4,0);
+  panel(navy,1.22,2*pi-1.22,22.8,27.1,-.31,24,4,0);
   panel(ink,0,2*pi,27,31,-.26,32,6,0);
   d(navy,0,5.5,0,4.13,.32);
   panel(navy,-pi,pi,5.21,5.57,.05,40,2);
@@ -6496,10 +6498,11 @@ const port=(()=>{
    for(let i=0;i<5;i++)panel(trim,a-.16,a+.16,13.1+i,13.51+i,.26,4,1,.04)
   }
   // Compound breastplate, tapering into the red airlock surround.
-  const taper=v=>.505+.125*v*v;
+  const taper=v=>.505+.144*v*v;
   panel(pearl,v=>-taper(v),taper,16.72,u=>23.1+.42*Math.cos((u-.5)*pi),.355,18,9);
   panel(shade,v=>-.185-.216*v,v=>.185+.216*v,20.95,23.21,.49,10,4,.045);
-  panel(pearl,v=>-.58+.075*v,v=>.58-.075*v,14.24,16.55,.3,12,4);
+  const waist=v=>.66-.155*v;
+  panel(pearl,v=>-waist(v),waist,u=>13.18+1.01*sstep(.088,.322,Math.min(u,1-u)),16.55,.31,16,6);
   for(const s of [-1,1]){
    const mirror=(paint,L,R,lo,hi,h,N,M,E)=>{
     const neg=f=>typeof f==='function'?v=>-f(v):-f;
@@ -6511,11 +6514,11 @@ const port=(()=>{
    mirror(pearl,v=>.52+.118*v,1.61,u=>16.5+3.11*Math.sin(1.8*u),u=>20.75+1.12*Math.sin(2.0*u),.085,12,6);
    mirror(wine,.49,1.39,12.6,u=>16.97+2.68*u,-.18,8,4);
    // Four raised lips surround the louver well rather than covering it.
-   mirror(ruby,.468,.565,13.26,16.76,.34,3,4,.105);
+   mirror(ruby,v=>.55-.11*v,v=>.635-.104*v,13.26,16.76,.32,3,5,.105);
    mirror(ruby,1.13,1.28,13.37,18.78,.34,3,4,.105);
-   mirror(ruby,.48,1.23,13.14,13.72,.34,8,2,.1);
+   mirror(ruby,.55,1.23,u=>13.04+.35*u*u,u=>13.6+.26*u*u,.32,8,2,.1);
    mirror(ruby,.48,1.23,u=>16.05+2.06*u,u=>16.72+2.26*u,.34,8,2,.1);
-   mirror(ink,.557,1.15,13.71,u=>16.39+1.74*u,.08,7,4,.05);
+   mirror(ink,.557,1.15,13.57,u=>16.39+1.74*u,.08,7,4,.05);
    for(let j=0;j<5;j++)mirror(trim,.592,1.115,u=>14+j*.46+.13*u,u=>14.19+j*.46+.13*u,.185,5,1,.035);
    mirror(ink,.528,1.65,u=>20.68+1.11*Math.sin(u*2.28),u=>21.01+1.04*Math.sin(u*2.28),.093,10,1,.025);
    mirror(ruby,.47,.54,12.63,14.22,.29,2,1,.034);
@@ -6523,9 +6526,9 @@ const port=(()=>{
     const pos=[s*(radius(hull,y,1)+l)*Math.sin(a),y,(radius(hull,y,2)+l)*Math.cos(a)];
     g.add(cylP(.076,.11,6),trim,pos,[1,.09,1],[half,s*a,0])
    }
-   mirror(pearl,v=>.456-.04*v,v=>1.38-.62*v,5.44,14.08,.19,8,5);
-   mirror(ink,.61,v=>1.055-.16*v,6.34,9.1,.28,5,2);
-   for(let j=0;j<4;j++)mirror(steel,.647,.97-.03*j,6.66+j*.57,6.86+j*.57,.38,3,1,.022);
+   mirror(pearl,v=>.46-.033*v,v=>1.39-.78*v*v,u=>5.37+.23*u,u=>14.04-.96*u,.26,12,8);
+   mirror(ink,.61,v=>1.055-.16*v,6.34,9.1,.41,5,3);
+   for(let j=0;j<4;j++)mirror(steel,.647,.97-.03*j,6.66+j*.57,6.86+j*.57,.48,3,1,.022);
    mirror(ruby,1.04,1.89,6.51,10.77,.03);
    mirror(navy,1.32,2.38,5.12,6.36,.11);
    // Rear fairings and spine flanking the service ladder.
@@ -6569,9 +6572,13 @@ const port=(()=>{
    panel(ruby,s*1.405-.085,s*1.405+.085,22.8,26.66,.18,3,4)
   }
   const crest=v=>Math.asin(Math.min(.92,1.21/radius(hull,27.24+3.74*v,1)));
-  panel(ruby,v=>-crest(v),crest,27.24,30.98,.32,10,11,.16);
-  panel(wine,-.242,.242,26.87,27.55,.36,7,1,.06);
-  panel(ink,-.163,.163,27.69,28.21,.43,6,2);
+  panel(ruby,v=>-crest(v),crest,27.24,30.98,.39,12,12,.18);
+  panel(wine,-.242,.242,26.87,27.55,.44,7,1,.06);
+  panel(ink,-.163,.163,27.69,28.21,.56,6,2);
+  for(const s of [-1,1]){
+   const seam=v=>s*(crest(v)+.052);
+   panel(wine,v=>seam(v)-.016,v=>seam(v)+.016,27.36,30.77,.205,1,8,.02)
+  }
   d(ruby,0,30.93,0,.98,.24,.68);
   // Cockpit tub, flight seat, consoles and illuminated windscreen posts.
   panel(navy,-1.43,1.43,22.73,23.16,-.05,18,1,.04);
@@ -6593,14 +6600,15 @@ const port=(()=>{
   // Octagonal vestibule. Leave the sill flush with the last tread.
   for(const s of [-1,1]){
    b(ink,s*2.03,9.52,4.1,.4,4.7,4.29);
-   b(ruby,s*2.18,9.91,5.69,.61,5.47,.83);
-   b(ruby,s*1.73,13.09,5.87,.59,1.79,.82,[0,0,s*.69]);
-   b(steel,s*1.89,9.66,6,.18,4.6,.25);
-   b(led,s*1.76,9.59,5.95,.09,4.36,.14);
-   b(led,s*1.41,12.13,5.96,.11,1.1,.17,[0,0,s*.75]);
+   b(ruby,s*2.18,9.91,5.8,.61,5.47,1.03);
+   b(ruby,s*1.73,13.09,6.015,.65,1.88,1.08,[0,0,s*.69]);
+   b(steel,s*1.89,9.66,6.14,.18,4.6,.25);
+   b(led,s*1.76,9.59,6.03,.09,4.36,.14);
+   b(led,s*1.41,12.13,6.05,.11,1.1,.17,[0,0,s*.75]);
    for(let j=0;j<3;j++)b(trim,s*1.8,9.69,2.3+j*1.1,.15,4.72,.26)
   }
-  b(ruby,0,13.72,5.99,2.72,.66,.84);
+  b(ink,0,13.23,5.87,4.6,1.78,1.01);
+  b(ruby,0,13.72,6.015,2.72,.66,1.08);
   b(navy,0,5.82,5.13,4.21,2.38,1.29);
   b(trim,0,6.44,5.95,3.76,1.21,.57);
   b(ruby,0,6.72,6.16,3.49,.57,.24);
@@ -6619,7 +6627,7 @@ const port=(()=>{
    for(const [c,y,t,l,N] of [[shade,9.72,10.85,0,3],[ruby,11.09,14.42,.33,5],
     [pearl,14.67,17.46,0,4],[pearl,17.72,20.64,0,3],[ruby,20.91,22.52,.33,4],
     [pearl,22.78,24.32,.02,3],[ruby,24.56,26,0,9]]){
-    const edge=(k,u)=>k>20&&k<24?.61*Math.cos(4*pi*u):k>13&&k<18?.32*Math.cos(4*pi*u):0;
+    const edge=(k,u)=>k>20&&k<24?.61*Math.cos(4*pi*u):k>13&&k<18?.4*Math.cos(4*pi*u):0;
     wrap(c,-pi,pi,u=>y+edge(y,u),t===26?26:u=>t+edge(t,u),l,32,N,.15)
    }
    for(const a of [0,pi]){
@@ -6653,11 +6661,11 @@ const port=(()=>{
   for(const [x,y,z,r] of engines){
    // Lathe the open bell, including the inner wall and recessed emitter.
    // Each row connects to its predecessor without hidden end caps.
-   const rings=[[1.62,.8],[1.36,.85,trim],[1.32,.91,steel],[1.13,.91,steel],[1.07,.83,trim],
-    [.83,.84,navy],[.78,.92,steel],[.61,.92,steel],[.57,.86,trim],[.34,.9,navy],
+   const rings=[[1.62,.81],[1.36,.84,steel],[1.32,.91,steel],[1.13,.91,steel],[1.07,.83,trim],
+    [.83,.81,trim],[.78,.93,steel],[.61,.93,steel],[.57,.86,trim],[.34,.89,steel],
     [.3,.99,steel],[.08,1,steel],[0,.95,trim],[0,.79,steel],[.09,.75,ink],
     [.16,.71,ink],[.22,.66,led],[.22,.39,led],[.22,0,col(0xc8ffff,1)]];
-   const seg=fast?10:24;
+   const seg=fast?12:22;
    for(let j=1;j<rings.length;j++){
     const [h,w]=rings[j-1],[H,W,C]=rings[j],p=[],n=[];
     for(let i=0;i<seg;i++){
