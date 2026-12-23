@@ -1394,7 +1394,7 @@ function cityArch(x,y,z,r,h){
   if(!(x===-894&&z>155)&&hqQ(x,z)<149&&(x< -750||Math.abs(z-120)>20))pine(x,z,1.13+.4*hsh(x,z))
  }
  // Landscaped verges around the launch reserve and the crew footpaths.
- for(const [x,z,w,d] of [[-843,88,53,18],[-821,112,14,22],[-868,156,10,8],[-862,110,12,12],[-894,155,9,7],[-895,189,8,6],
+ for(const [x,z,w,d] of [...(R3?[]:[[-843,88,53,18]]),[-821,112,14,22],[-868,156,10,8],[-862,110,12,12],[-894,155,9,7],[-895,189,8,6],
   [-656,80,44,10],[-805,148,16,14],[-784,91,11,15]]){
   box(leaf,x,4.04,z,w,.072,d);
   for(let j=0;j<Math.floor(w/5);j++){
@@ -1729,8 +1729,8 @@ const inZone=(x,z,pad)=>ZONES.some(([a,b,c,d])=>x>a-(pad||0)&&x<c+(pad||0)&&z>b-
 const COWS=[],flock=[],farmTypes=new Map(),farmRandom=rng(57023);
 function farmShape(id,far){
  const cow=id==='cow',pig=id==='pig',wool=id==='sheep',hen=id==='hen';
- const white=0xfff8ef,ink=0x29252c,rose=0xff9fab,pink=0xf77585,cream=0xffdea2,
-  gold=0xffb51b,red=0xe81e35,face=0x50403c,cyan=0x19faff,
+ const white=0xfff8ef,ink=0x29252c,rose=0xff9fab,pink=0xf77585,cream=0xf3e6da,
+  gold=0xffb51b,red=0xe81e35,face=0x3d4048,cyan=0x19faff,
   coat=pig?rose:wool?0xffefd8:white,skin=wool?face:coat;
  const parts=[],both=[-1,1],fine=sphP(24,16);
  let g,spots=0;
@@ -5552,7 +5552,7 @@ const level=()=>{let l=1;for(let i=1;i<LEVELS.length;i++)if(S.xp>=LEVELS[i])l=i+
 function hud(){$('coins').textContent=S.coins;$('coins').style.color=S.coins<0?'#ff4d4d':'';const L=level(),a=LEVELS[L-1],b=LEVELS[L]||a+1000;$('lvlT').textContent='Level '+L;$('xpBar').style.width=clamp((S.xp-a)/(b-a)*100,0,100)+'%';
  updMcount();for(const b of barriers)b.n.vis=level()<b.need}
 const UNLOCK_TXT={2:'All the islands are open! Visit Robot HQ and Shop Island, and buy your own islands. 20 new adventures are waiting too.',12:'Top level! Ask Shauncie to send ALL your friends out with you.'};
-function addCoins(n){S.coins+=n;hud()}
+function addCoins(n){S.coins+=n>0?Math.round(n*upk('magnet',.04)):n;hud()}
 function addXP(n){const before=level();S.xp+=n;const after=level();hud();if(after>before){SFX.lvl();emit(P.x,P.y+4,P.z,70,CONF,14,.7,1.8,6,6);banner('Level '+after+'!',UNLOCK_TXT[after]||'Bolt is getting stronger!','',6);if(after>=10&&before<10&&!S.animalCore)setTimeout(()=>setGPS(ZC[0],ZC[1],'the Animal Core'),800)}}
 const ACT_INFO=[{up:'Jump',kUp:'jump'},{up:'Hop',kUp:'hop'},{up:'Up',kUp:'fly up',dn:'Down'},{up:'Climb',kUp:'climb',dn:'Dive'},{up:'Hop',kUp:'hop',dn:'Dive'}];
 function actUI(){const m=P.mode;let a1=null,a2=null;
@@ -5715,9 +5715,9 @@ function step(dt){const m=P.mode;readInput();
  if(SPACE.on&&interior.racing)return interior.float(dt);
  const ix=inp.x,iy=inp.y;P.bumpT-=dt;P.fireCD-=dt;P.missCD-=dt;P.boostCD-=dt;P.boostT-=dt;
  const prevY=P.y;
- P.snackT=Math.max(0,(P.snackT||0)-dt);P.turCD=(P.turCD||0)-dt;const SNK=P.snackT>0?1.2:1;
+ P.snackT=Math.max(0,(P.snackT||0)-dt);P.turCD=(P.turCD||0)-dt;const SNK=(P.snackT>0?1.2:1)*upk('speed',.05);
  if(m===0){P.yaw-=ix*2.7*dt;const tgt=(iy>0?iy*10*SNK*(inp.boost?1.5:1):iy*5)*(P.wet?.55:1);P.spd+=(tgt-P.spd)*Math.min(1,dt*8);move(P.spd*dt);
-  P.vy-=30*dt;if(inp.up&&(P.onG||P.wet)&&P.vy<=.5){P.vy=P.wet?9:(S.own.boots?19:13);P.onG=false;SFX.jump();if(S.own.boots)emit(P.x,P.y,P.z,14,FLAME,4,.5,.4,-2)}
+  P.vy-=30*dt;if(inp.up&&(P.onG||P.wet)&&P.vy<=.5){P.vy=P.wet?9:(S.own.boots?19:13)*Math.sqrt(upk('jump',.08));P.onG=false;SFX.jump();if(S.own.boots)emit(P.x,P.y,P.z,14,FLAME,4,.5,.4,-2)}
   if(inp.a1p&&!P.cannon){P.cannon=true;P.cannonT=0;SFX.tf();actUI();selOpen('cannon');toast(touchUI()?'Pick a cannon on the bar, then tap Fire!':`Pick a cannon with 1-${SEL.items.length}, then F to fire. G puts it away.`,3.2)}
   else if(P.cannon&&inp.a1&&P.cannonT>.35&&P.fireCD<=0)fireCannon();
   if(inp.a2p&&P.cannon){if(S.cannon==='hyper'&&!trials.practice)toggleOmega();else{P.cannon=false;actUI()}}if(P.cannon)P.cannonT+=dt}
@@ -5849,7 +5849,7 @@ function stepLifts(dt){for(const l of lifts){if(l.done)continue;
  if(showHook){const ext=c?1:Math.min(1,Math.min(1.4-P.hookT,P.hookT)/.3),top=P.y+(S.own.twinHeli?.9:.6),bot=c?c.y+(c.h||2.2):P.y-.6-4.4*ext,len=Math.max(.4,top-bot);hookRope.p=[P.x,top,P.z];hookRope.s=[1,len,1];hookEnd.p=[c?c.x:P.x,bot,c?c.z:P.z]}}
 
 /* ---------- pickups ---------- */
-function collect(dt){const cy=P.y+CTR(),rr=P.mode>=2&&P.mode<4?4.4:3.3;
+function collect(dt){const cy=P.y+CTR(),rr=(P.mode>=2&&P.mode<4?4.4:3.3)+1.4*((S.upg&&S.upg.magnet)||0);
  for(const c of cores){if(c.got)continue;const dx=c.x-P.x,dy=c.y-cy,dz=c.z-P.z;if(dx*dx+dy*dy+dz*dz<rr*rr){c.got=true;c.n.vis=false;
   emit(c.x,c.y,c.z,40,GOLD,10,.6,.9,4);SFX.core();const n=cores.filter(k=>k.got).length;toast(n===cores.length?'You found every power core!':`Power core ${n} of ${cores.length}! +25 coins`,2);addCoins(25);addXP(10);save();checkAll()}}
  for(const r of rings){if(r.got)continue;const dx=r.x-P.x,dy=r.y-cy,dz=r.z-P.z;if(dx*dx+dy*dy+dz*dz<6.3*6.3){r.got=true;r.fade=.6;
@@ -6175,7 +6175,7 @@ const MISSIONS=(()=>{
  const itemsStart=(a,list)=>{a.it=list.map(o=>Object.assign({got:false,n:sm(a,o.mesh,o.x,o.y,o.z,o.ry||0)},o))};
  const itemsTick=(a,dt)=>{for(const o of a.it){if(o.got)continue;if(o.spin!==0)o.n.r[1]+=dt*(o.spin||1.6);if(o.bob)o.n.p[1]=o.y+Math.sin(time*2+o.x)*.35;
    const ok=o.form==null||(Array.isArray(o.form)?o.form.includes(P.mode):P.mode===o.form);
-   if(ok&&Math.hypot(P.x-o.x,(P.y+1.2)-o.y,P.z-o.z)<(o.r||4.5)){o.got=true;o.n.vis=false;SFX.core();emit(o.x,o.y+1,o.z,30,GOLD,8,.6,.7,4);if(o.fact)FACT(o.fact);else if(o.msg)toast(o.msg,2.2);o.cb&&o.cb(o)}}
+   if(ok&&Math.hypot(P.x-o.x,(P.y+1.2)-o.y,P.z-o.z)<(o.r||4.5)+1.4*((S.upg&&S.upg.magnet)||0)){o.got=true;o.n.vis=false;SFX.core();emit(o.x,o.y+1,o.z,30,GOLD,8,.6,.7,4);if(o.fact)FACT(o.fact);else if(o.msg)toast(o.msg,2.2);o.cb&&o.cb(o)}}
   return a.it.every(o=>o.got)?'win':null};
  const itemsGoal=a=>{let b=null,bd=1e9;for(const o of a.it)if(!o.got){const d=dist2(o.x,o.z,P.x,P.z);if(d<bd){bd=d;b=o}}return b&&[b.x,b.y+2,b.z]};
  const itemsStat=(a,w)=>`${w} ${a.it.filter(o=>o.got).length} of ${a.it.length}`;
@@ -7444,7 +7444,7 @@ function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);
   else if(state==='title'){if(window.QF)QF.step(raw);stepTraffic(dt);stepPeds(dt);stepCows(dt)}
   else if(state==='cutscene'){stepCut(dt);stepBeams(dt);stepParts(dt)}
   music();
-  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs){stepLands(dt);stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
+  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs){stepLands(dt);stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt);stepLab(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
  catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n');console.error(e)}
  requestAnimationFrame(frame)}
 /* =====================================================================
@@ -8389,7 +8389,23 @@ function orbitalImage(name){
  const data=bank&&(bank[name]||bank[file]||bank[url]);
  return data?(data.startsWith('data:')?data:'data:image/jpeg;base64,'+data):url
 }
+const PLN3=(()=>{const h=(i,j,k)=>{let v=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,1274126177))|0;v=Math.imul(v^(v>>>13),1274126177);return((v^(v>>>16))>>>0)/4294967295};
+ const n=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),u=x-i,v=y-j,w=z-k,a=u*u*(3-2*u),b=v*v*(3-2*v),c=w*w*(3-2*w),l=(p,q,t)=>p+(q-p)*t;return l(l(l(h(i,j,k),h(i+1,j,k),a),l(h(i,j+1,k),h(i+1,j+1,k),a),b),l(l(h(i,j,k+1),h(i+1,j,k+1),a),l(h(i,j+1,k+1),h(i+1,j+1,k+1),a),b),c)};
+ return(x,y,z,o)=>{let s=0,a=.5,t=0;for(let q=0;q<o;q++){s+=a*n(x,y,z);t+=a;a*=.5;x=x*2.03+7.1;y=y*2.03+3.7;z=z*2.03+1.9}return s/t}})();
+function planetPaint(kind){const w=640,h=320,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),D=im.data,mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],st=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)},ramp=(R,t)=>{for(let i=1;i<R.length;i++)if(t<=R[i][0]){const a=R[i-1],b=R[i];return mix(a[1],b[1],st(a[0],b[0],t))}return R[R.length-1][1]};
+ const JB=[[0,[150,118,92]],[.08,[176,142,112]],[.16,[214,190,160]],[.22,[196,150,112]],[.27,[236,224,206]],[.33,[184,108,66]],[.40,[206,128,80]],[.45,[246,238,226]],[.55,[240,226,206]],[.60,[188,104,60]],[.67,[214,150,104]],[.72,[238,226,210]],[.79,[190,152,118]],[.87,[206,176,144]],[1,[146,114,90]]],SB=[[0,[176,146,98]],[.14,[206,176,124]],[.28,[232,206,152]],[.4,[216,184,128]],[.5,[242,220,170]],[.6,[222,190,132]],[.74,[234,208,154]],[.88,[204,174,122]],[1,[170,140,94]]];
+ const CR=Array.from({length:46},(_,i)=>{const a=i*2.399,y=((i*.618)%1)*1.7-.85,r=Math.sqrt(1-y*y);return[r*Math.cos(a),y,r*Math.sin(a),.018+.05*((i*.37)%1)**2]});
+ for(let j=0;j<h;j++){const v=(j+.5)/h,la=(.5-v)*Math.PI,cy=Math.cos(la),sy=Math.sin(la);for(let i=0;i<w;i++){const lo=(i+.5)/w*6.28318,X=cy*Math.cos(lo),Z=cy*Math.sin(lo),Y=sy;let q;
+  if(kind==='mars'){const a=PLN3(X*2.1+4,Y*2.1,Z*2.1,5),b=PLN3(X*6+1,Y*6,Z*6+9,4),d=PLN3(X*19,Y*19,Z*19,2);q=ramp([[.28,[112,42,24]],[.42,[158,66,34]],[.52,[196,92,46]],[.62,[218,118,66]],[.78,[234,152,98]]],a*.72+b*.28);q=mix(q,[70,30,24],st(.56,.72,PLN3(X*1.6+11,Y*2.2+3,Z*1.6,4))*.62);const k=.86+.3*d;q=[q[0]*k,q[1]*k,q[2]*k];
+   for(const m of CR){const e=Math.hypot(X-m[0],Y-m[1],Z-m[2])/m[3];if(e<1.25){const f=e<.82?.78:e<1?1.16:1.05;q=[q[0]*f,q[1]*f,q[2]*f]}}
+   const u=((lo-1.5+9.42478)%6.28318)-3.14159,cv=Math.abs(la+.12+.16*u+.05*Math.sin(u*7)+.045*(b-.5)*4),cw=.034*st(1.15,.5,Math.abs(u));if(cw>0)q=mix(q,[52,20,16],st(cw,cw*.25,cv)*.9);
+   const cap=Math.abs(la)-(1.21+.13*(b-.5)*3+.03*Math.sin(lo*9));if(cap>0)q=mix(q,[246,242,238],st(0,.05,cap))}
+  else if(kind==='jupiter'){const T=PLN3(X*2.6,Y*9,Z*2.6,4)-.5,F=PLN3(X*7+3*T,Y*26,Z*7,4)-.5,gx=((lo-4.1+9.42478)%6.28318)-3.14159,gy=la+.38,ge=Math.hypot(gx/.30,gy/.155);let t=v+T*.05+F*.035;if(ge<2){const s=(1-ge/2);t+=s*.05*Math.sin(gx*9)}q=ramp(JB,Math.max(0,Math.min(1,t)));const k=.93+.34*F;q=[q[0]*k,q[1]*k,q[2]*k];if(ge<1.35){q=mix(q,[250,236,216],st(1.35,1.02,ge)*.9);q=mix(q,ge<.45?[196,66,34]:[222,104,58],st(1.02,.8,ge));if(ge<1){const r=.9+.16*Math.sin(ge*22);q=[q[0]*r,q[1]*r,q[2]*r]}}}
+  else{const T=PLN3(X*2,Y*12,Z*2,3)-.5,F=PLN3(X*3,Y*46,Z*3,2)-.5;q=ramp(SB,Math.max(0,Math.min(1,v+T*.018)));const k=1+.16*F;q=[q[0]*k,q[1]*k,q[2]*k]}
+  const o=(j*w+i)*4;D[o]=q[0];D[o+1]=q[1];D[o+2]=q[2];D[o+3]=255}}
+ x.putImageData(im,0,0);return c}
 function planetTex(kind){
+ if(kind==='mars'||kind==='jupiter'||kind==='saturn'){const c=planetPaint(kind);return canvasTex(c.width,c.height,x=>x.drawImage(c,0,0))}
  // The WebGL fallback has no Three.js materials. Use the same photographic maps.
  if(kind==='earth'||kind==='moon'){
   const img=new Image(),tex=texOf(document.createElement('canvas'),true);
@@ -9316,10 +9332,11 @@ function updRgo(){
   else{
    a=hangarAction();
    if(!a)for(const c of CREW)if(dist2(P.x,P.z,c.x,c.z)<5.5&&Math.abs(P.y-c.root.p[1])<4){a='talk:'+c.id;break}
+   if(!a)a=labAction()
   }
  }
- if(a!==RG||a?.startsWith('pod')){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':SPACE.on?interior.prompt(a):a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
-function rgoAct(){if(SPACE.on&&RG)return interior.interact(RG);if(RG==='launch')launchStart();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
+ if(a!==RG||a?.startsWith('pod')){RG=a;$('rgo').classList.toggle('hide',!a);if(a)$('rgoT').textContent=a==='launch'?'Launch to the Space Station':SPACE.on?interior.prompt(a):a.startsWith('bay:')?'Transform into '+NAMES[+a.slice(4)]:a.startsWith('lab:')?'Upgrade '+UPG[a.slice(4)].n:'Talk to '+CREW.find(c=>'talk:'+c.id===a).name}}
+function rgoAct(){if(SPACE.on&&RG)return interior.interact(RG);if(RG==='launch')launchStart();else if(RG&&RG.startsWith('bay:'))transform(+RG.slice(4));else if(RG&&RG.startsWith('lab:'))openLab(RG.slice(4));else if(RG&&RG.startsWith('talk:'))talkTo(RG.slice(5))}
 $('rgo').addEventListener('click',rgoAct);
 function stepCut(dt){if(CUT==='omega')stepOmega(dt);else if(CUT==='launch')stepLaunch(dt);else if(CUT==='dock')stepDock(dt);else if(CUT==='landing')stepLanding(dt);else if(CUT==='cougar')stepCougarCut(dt);else if(CUT==='ko')stepKO(dt)}
 function stepV5(dt){stepFriends(dt);stepHelpers(dt);stepGPS(dt);stepBaseFriends(dt);stepCrew(dt);stepAnimals(dt);stepMissionaries(dt);stepSea(dt);stepSharks(dt);stepBeams(dt);updRgo();if(SPACE.look){lookT-=dt;if(lookT<0&&(Math.abs(inp.x)>.2||Math.abs(inp.y)>.2||inp.up))stopLook()}}
@@ -12138,7 +12155,7 @@ function missSched(dt){MSCH.t-=dt;if(MSCH.t>0)return;const seen=m=>m&&!SPACE.on&
  if(MSCH.on>=0){if(seen(MISS[MSCH.on])){MSCH.t=8;return}MSCH.on=-1;MSCH.t=120+Math.random()*120}
  else{const i=Math.random()*MISS.length|0;if(seen(MISS[i])){MSCH.t=8;return}MSCH.on=i;MSCH.t=150+Math.random()*90}}
 // v51: walking up to them gets a wave and an invisible shield that blocks the next 5 hits
-function missShield(){if(state!=='play')return;SHLD.hits=5;SHLD.t=600;SHLD.cd=90;if(SHX.inst)SHX.give();
+function missShield(){if(state!=='play')return;SHLD.hits=5;SHLD.t=600*upk('shield',.2);SHLD.cd=90;if(SHX.inst)SHX.give();
  tone(523,1046,.5,'sine',.05);tone(659,1318,.5,'sine',.04,.12);tone(784,1568,.6,'sine',.035,.24);
  toast('🛡️ The missionaries gave you a shield! It blocks the next 5 hits.',4.5)}
 function stepMissionaries(dt){missSched(dt);if(MISSG.inst)MISSG.hide();SHLD.cd-=dt;if(SHLD.t>0){SHLD.t-=dt;if(SHLD.t<=0)SHLD.hits=0}
@@ -13123,6 +13140,7 @@ const PLACES=()=>[
  {id:'bear',name:'Bear Island',desc:'Alaskan brown bears',x:BEAR[0]+40,z:BEAR[1]+30,face:BEAR},
  {id:'tiger',name:'Tiger Island',desc:'Tigers in the jungle',x:TIGER[0]+36,z:TIGER[1]-32,face:TIGER},
  {id:'hq',name:'Robot HQ',desc:'Frang, Shauncie and the crew',x:-699,z:120,need:UNLOCK.hq,face:[-750,120]},
+ ...(BIGW?[{id:'lab',name:'Upgrade Lab',desc:'Make Bolt faster, stronger and bouncier',x:-818,z:90,need:UNLOCK.hq,face:[-843,90]}]:[]),
  {id:'pad',name:'Rocket Pad',desc:'Blast off to space',x:-832,z:160,need:UNLOCK.hq,face:[PAD[0],PAD[2]]},
  {id:'shop',name:'Shop Island',desc:'Upgrades and paint',x:SHOP[0],z:SHOP[1]+70,need:UNLOCK.shop,face:SHOP},
  ...PLOTS.map((p,i)=>({id:p.id,name:'Build Island '+(i+1),desc:S.plots&&S.plots[p.id]?'Your island!':'An island you can buy',x:p.x,z:p.z+24,need:UNLOCK.plots,face:[p.x,p.z]})),
@@ -13192,7 +13210,7 @@ function declined(price){if(SFX.drop)SFX.drop();if(S.coins<0)toast(`Declined. Yo
 const HPS={on:false,hp:100,max:100,inv:0};let hpUiT=0;
 function hpUI(){const b=$('hpb');b.classList.toggle('hide',!HPS.on||state==='title');$('hpF').style.width=Math.max(0,HPS.hp/HPS.max*100)+'%';$('hpN').textContent=Math.max(0,Math.ceil(HPS.hp));
  $('hpF').style.background=HPS.hp/HPS.max<.3?'linear-gradient(90deg,#dc2626,#fca5a5)':'';$('bossRow').style.display=BOSS.on?'':'none';if(BOSS.on)$('bhF').style.width=Math.max(0,BOSS.hp/BOSS.max*100)+'%'}
-function hurt(dmg,src){if(!HPS.on||HPS.inv>0||state!=='play'||KO.on)return false;if(SHLD.hits>0){SHLD.hits--;HPS.inv=.8;if(SHX.inst)SHX.block();tone(1200,1600,.12,'triangle',.05);if(!SHLD.hits)toast('Your shield is used up.',2.5);return false}HPS.hp-=dmg;HPS.inv=1.2;CAMKICK=Math.max(CAMKICK,.5);
+function hurt(dmg,src){if(!HPS.on||HPS.inv>0||state!=='play'||KO.on)return false;if(SHLD.hits>0){SHLD.hits--;HPS.inv=.8;if(SHX.inst)SHX.block();tone(1200,1600,.12,'triangle',.05);if(!SHLD.hits)toast('Your shield is used up.',2.5);return false}dmg*=2-upk('shield',.12);HPS.hp-=dmg;HPS.inv=1.2;CAMKICK=Math.max(CAMKICK,.5);
  const h=$('hurt');h.style.opacity=1;setTimeout(()=>{h.style.opacity=0},230);SFX.hurt();
  if(src){const dx=P.x-src[0],dz=P.z-src[1],l=Math.hypot(dx,dz)||1;V12.kb=[dx/l*28,dz/l*28]}
  hpUI();if(HPS.hp<=0)knockedOut();return true}
@@ -13215,7 +13233,7 @@ function galSnd(on){if(!AC)return;try{if(on&&!galA){const o1=AC.createOscillator
   o1.connect(f);o2.connect(f);f.connect(g);g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(.11,AC.currentTime+.2);g.connect(master);o1.start();o2.start();l.start();galA={o:[o1,o2,l],g}}
  else if(!on&&galA){const a=galA;galA=null;a.g.gain.cancelScheduledValues(AC.currentTime);a.g.gain.setValueAtTime(a.g.gain.value,AC.currentTime);a.g.gain.linearRampToValueAtTime(0,AC.currentTime+.2);setTimeout(()=>{for(const o of a.o)try{o.stop()}catch(e){}},300)}}catch(e){}}
 function galStart(){GAL.on=true;GAL.t=0;if(!GAL.n){GAL.n=addRoot(node(GALM1));GAL.b=addRoot(node(GALM2));GAL.b.alpha=.55;GAL.c=addRoot(node(GALM3));GAL.c.alpha=.22;GAL.f=addRoot(node(GALF));GAL.f.alpha=.5;for(const q of [GAL.n,GAL.b,GAL.c,GAL.f])q.noShadow=true}for(const q of [GAL.n,GAL.b,GAL.c,GAL.f])q.vis=true;GAL.passT=0;SFX.gal();galSnd(true)}
-function galStop(){if(!GAL.on)return;GAL.on=false;if(GAL.n)for(const q of [GAL.n,GAL.b,GAL.c,GAL.f])q.vis=false;galSnd(false);if(GAL.dirty){GAL.dirty=false;flushDestruction()}}
+function galStop(){if(!GAL.on)return;GAL.on=false;GALFX.hide();if(GAL.n)for(const q of [GAL.n,GAL.b,GAL.c,GAL.f])q.vis=false;galSnd(false);if(GAL.dirty){GAL.dirty=false;flushDestruction()}}
 function galCarve(x,z,R,yb){let ch=false;for(const t of terrains){const pa=t.pa;if(x+R<pa.x0||x-R>pa.x0+pa.size||z+R<pa.z0||z-R>pa.z0+pa.size)continue;
  const i0=Math.max(0,Math.floor((x-R-pa.x0)/pa.cell)),i1=Math.min(pa.seg,Math.ceil((x+R-pa.x0)/pa.cell)),j0=Math.max(0,Math.floor((z-R-pa.z0)/pa.cell)),j1=Math.min(pa.seg,Math.ceil((z+R-pa.z0)/pa.cell));
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=dist2(pa.x0+i*pa.cell,pa.z0+j*pa.cell,x,z);if(d>R)continue;const k=j*pa.nv+i;const g0=pa.g0?pa.g0[k]:pa.g[k];if(g0<-1)continue;
@@ -13227,6 +13245,7 @@ function stepGalaxy(dt){const want=!trials.practice&&state==='play'&&P.mode===0&
  const pb=(10+1.2*Math.sin(time*23))*gr,po=(16+2*Math.sin(time*9))*gr;GAL.b.p=mid(FL,Lb-FL);GAL.b.r=R0;GAL.b.s=[pb,pb,Lb-FL];GAL.c.p=mid(FL,Lb-FL);GAL.c.r=R0;GAL.c.s=[po,po*(1+.08*Math.cos(time*7)),Lb-FL];GAL.c.alpha=.17+.07*Math.sin(time*13);
  GAL.f.p=mid(0,FL);GAL.f.r=R0;GAL.f.s=[po*.8,po*.8,FL];
  const px=-f[2],pz=f[0];
+ if(!(GAL.rt>0)){GAL.rt=.1;GAL.hit=GALFX.reach(tip,f)}GAL.rt-=dt;if(GALFX.set(tip,f,gr,GAL.hit||230))for(const q of [GAL.n,GAL.b,GAL.c,GAL.f])q.vis=false;
  if(BFX.ok())BFX.galaxy(tip,f,time);else for(let i=0;i<22;i++){const s=20+Math.random()*320,a=time*7+s*.06+i*.52,r=7+Math.random()*9;emit(tip[0]+f[0]*s+px*Math.cos(a)*r,yb+Math.sin(a)*r,tip[2]+f[2]*s+pz*Math.cos(a)*r,1,GALC,2,.7,.5,0)}
  if(Math.random()<.5)emit(tip[0]+f[0]*2,yb,tip[2]+f[2]*2,2,GALC,3,.24,.2,0);CAMKICK=Math.max(CAMKICK,.14);
  GAL.passT-=dt;if(GAL.passT<=0){const moved=Math.hypot(tip[0]-GAL.lx,tip[2]-GAL.lz)>1.2||Math.abs(P.yaw-GAL.lyaw)>.006;GAL.passT=moved?.1:.5;GAL.lx=tip[0];GAL.lz=tip[2];GAL.lyaw=P.yaw;let n=0;
@@ -13562,7 +13581,7 @@ function stepRegen(dt){REGEN.t-=dt;if(REGEN.t>0)return;REGEN.t=.5;let ch=false;c
   for(let k=0;k<pa.g.length;k++){if(pa.g[k]<pa.g0[k]-.01){if(now-pa.dugT[k]>=D){pa.g[k]=pa.g0[k];did=true}else left=true}}if(did){t.dirty=true;ch=true}if(!left)pa.dug=false}
  if(ch)flushDestruction()}
 // ---------- boost: every vehicle goes faster while it's held ----------
-function BOOSTK(){return inp.boost?1.75:1}
+function BOOSTK(){return(inp.boost?1.75:1)*upk('speed',.05)}
 // ---------- UI pieces: selector bar, boost button, icons, controller focus ----------
 const SELB=document.createElement('div');SELB.id='selbar';SELB.className='hide';document.body.appendChild(SELB);
 const BOOSTB=document.createElement('button');BOOSTB.id='bBoost';BOOSTB.className='ab sm';BOOSTB.innerHTML='<span><svg><use href="#i-boost"/></svg><span>Boost</span></span>';document.body.appendChild(BOOSTB);
@@ -14140,6 +14159,123 @@ if(/[?&]studio/.test(location.search)){(()=>{
   const w=(new URLSearchParams(location.search).get('studio')||'');show(FR[w]?w:'z_lion');ST.ready=true},1200);
 })()}
 
+/*<LANDS-B11>*/
+// ===== the Galaxy Beam (docs/art/ref/lab-galaxy-planets.jpg): a white core wrapped in violet, magenta and cyan ribbons, tiny galaxies and a starburst =====
+const GALFX=(()=>{
+ let ok=false,grp,uni,TH,burst,gals;const A={on:false,ready:()=>ok};
+ const init=()=>{if(ok||!R3||!window.__r3||S.gfx==='low')return ok;TH=window.THREE;const add={transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false};
+  grp=new TH.Group();grp.frustumCulled=false;uni={uT:{value:0},uK:{value:0},uO:{value:new TH.Vector3()},uF:{value:new TH.Vector3()},uX:{value:new TH.Vector3()},uL:{value:340},uAs:{value:1.6}};
+  // core: a soft tube, white in the middle and violet at the rim
+  const cg=new TH.CylinderGeometry(1,1,1,24,40,true);cg.rotateX(Math.PI/2);cg.translate(0,0,.5);
+  const cm=new TH.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:`uniform vec3 uO,uF,uX;uniform float uL,uK,uT;varying float vR,vZ;void main(){float z=position.z;float r=(1.05+.12*sin(z*90.-uT*26.))*uK*smoothstep(0.,.012,z+.004);vec3 u=vec3(0.,1.,0.);vec3 p=uO+uF*z*uL+(uX*position.x+u*position.y)*r;vec3 n=normalize(uX*position.x+u*position.y);vR=abs(dot(n,normalize(cameraPosition-p)));vZ=z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   fragmentShader:`uniform float uT,uK;varying float vR,vZ;void main(){float q=pow(vR,1.6);vec3 c=mix(vec3(.55,.16,1.6),vec3(2.6,2.2,3.),q);float s=.8+.2*sin(vZ*240.-uT*40.);gl_FragColor=vec4(c*s*uK*(.35+q)*(1.-smoothstep(.55,1.,vZ)),1.);}`},add));
+  grp.add(new TH.Mesh(cg,cm));
+  // ribbons: thick lines that wind around the core, wide at first and tighter far away
+  const pos=[],at=[],ix=[],NK=9,NS=230;for(let k=0;k<NK;k++)for(let i=0;i<=NS;i++)for(const s of [-1,1]){pos.push(0,0,0);at.push(i/NS,s,k)}for(let k=0;k<NK;k++)for(let i=0;i<NS;i++){const a=(k*(NS+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}
+  const rg=new TH.BufferGeometry();rg.setAttribute('position',new TH.Float32BufferAttribute(pos,3));rg.setAttribute('aA',new TH.Float32BufferAttribute(at,3));rg.setIndex(ix);
+  const rm=new TH.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:`attribute vec3 aA;uniform vec3 uO,uF,uX;uniform float uL,uK,uT,uAs;varying vec2 vU;varying float vKd;
+    vec3 pt(float t){float k=aA.z,z=t*t*uL,d=mod(k,2.)<.5?1.:-1.;float r=(1.2+3.6*smoothstep(0.,.10,t)*(1.-.35*t)+1.5*sin(t*17.+k*2.1-uT*3.))*(.55+.12*k)*.62;float a=k*.698+d*(z*.105+6.*t)-uT*(3.4+.5*k)*d;return uO+uF*z+uX*cos(a)*r+vec3(0.,1.,0.)*sin(a)*r;}
+    void main(){float t=aA.x;vec4 a=projectionMatrix*viewMatrix*vec4(pt(t),1.),b=projectionMatrix*viewMatrix*vec4(pt(t+.004),1.);vec2 d=normalize((b.xy/b.w-a.xy/a.w)*vec2(uAs,1.)+1e-6);vec2 n=vec2(-d.y,d.x);float w=(aA.z<3.?.30:aA.z<6.?.17:.09)*uK;a.xy+=n*aA.y*w*vec2(1./uAs,1.)*1.7;vU=vec2(t,aA.y);vKd=aA.z;gl_Position=a;}`,
+   fragmentShader:`uniform float uT,uK;varying vec2 vU;varying float vKd;void main(){float e=1.-abs(vU.y);float g=pow(e,1.5);float m=mod(vKd,3.);vec3 c=m<.5?vec3(.62,.16,1.9):m<1.5?vec3(1.9,.26,1.35):vec3(.25,1.1,1.9);c=mix(c,vec3(2.2,2.,2.4),pow(e,7.)*.8);float f=.45+.75*pow(.5+.5*sin(vU.x*34.-uT*(9.+vKd)+vKd*2.),2.);gl_FragColor=vec4(c*g*f*uK*smoothstep(0.,.02,vU.x)*(1.-smoothstep(.6,.98,vU.x)),1.);}`},add));
+  grp.add(new TH.Mesh(rg,rm));
+  // small spiral galaxies drifting around the beam
+  const NG=12,qg=new TH.PlaneGeometry(1,1),gm=new TH.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:`attribute vec4 aG;uniform vec3 uO,uF,uX;uniform float uT,uK;varying vec2 vU;varying float vH;void main(){float z=mod(aG.x+uT*aG.w*3.,170.)+6.,a=aG.y+uT*.35*sign(aG.w-1.5);float r=6.+aG.z*2.2;vec3 c=uO+uF*z+uX*cos(a)*r+vec3(0.,1.,0.)*sin(a)*r*.8;vec4 v=viewMatrix*vec4(c,1.);float s=(1.6+aG.z*1.4)*uK*smoothstep(4.,16.,z)*(1.-smoothstep(120.,170.,z));float q=aG.y*3.;vec2 p=position.xy*vec2(1.,.46);p=mat2(cos(q),-sin(q),sin(q),cos(q))*p;v.xy+=p*s*2.2;vU=position.xy*2.;vH=aG.y;gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`uniform float uT;varying vec2 vU;varying float vH;void main(){float r=length(vU),a=atan(vU.y,vU.x);float arm=pow(.5+.5*cos(2.*a-7.5*r+uT*2.4),2.2);float d=smoothstep(1.,.12,r);vec3 c=mix(vec3(1.4,.35,1.7),vec3(.35,.8,2.),.5+.5*sin(vH*5.));vec3 o=c*arm*d*1.15+vec3(2.4,2.1,2.2)*exp(-r*r*26.);gl_FragColor=vec4(o*step(r,1.),1.);}`},add));
+  gals=new TH.InstancedMesh(qg,gm,NG);const ga=new Float32Array(NG*4);for(let i=0;i<NG;i++)ga.set([i*14.6,i*2.4,.3+.9*((i*.618)%1),1+(i%4)*.5],i*4);qg.setAttribute('aG',new TH.InstancedBufferAttribute(ga,4));gals.frustumCulled=false;grp.add(gals);
+  // starburst at the far end and a flare at the muzzle
+  const bm=new TH.ShaderMaterial(Object.assign({uniforms:Object.assign({uS:{value:1},uC:{value:new TH.Vector3()}},uni),vertexShader:`uniform vec3 uC;uniform float uS;varying vec2 vU;void main(){vec4 v=viewMatrix*vec4(uC,1.);v.xy+=position.xy*uS;vU=position.xy*2.;gl_Position=projectionMatrix*v;}`,
+   fragmentShader:`uniform float uT,uK;varying vec2 vU;void main(){float r=length(vU),a=atan(vU.y,vU.x);float ray=pow(abs(cos(a*4.+.4*sin(uT*3.))),28.)*.9+pow(abs(cos(a*7.-uT*.8)),40.)*.55;float g=exp(-r*7.)*2.6+ray*exp(-r*3.6)*1.5;g*=smoothstep(1.,.55,r);vec3 c=mix(vec3(1.5,.45,2.2),vec3(2.6,2.3,2.8),exp(-r*5.));gl_FragColor=vec4(c*g*uK,1.);}`},add));
+  burst=new TH.Mesh(new TH.PlaneGeometry(1,1),bm);const flare=new TH.Mesh(burst.geometry,bm.clone());flare.material.uniforms=Object.assign({},bm.uniforms,{uS:{value:9},uC:{value:new TH.Vector3()}});grp.add(burst,flare);A.flare=flare;
+  for(const m of grp.children){m.frustumCulled=false;m.renderOrder=30;m.layers.set(1)}window.__r3.scene.add(grp);return ok=true};
+ A.set=(tip,f,k,hit)=>{if(!init())return false;grp.visible=true;uni.uT.value=time;uni.uK.value=k;uni.uO.value.set(tip[0],tip[1],tip[2]);uni.uF.value.set(f[0],f[1]||0,f[2]);uni.uX.value.set(-f[2],0,f[0]);uni.uAs.value=W_/H_;const b=burst.material.uniforms,d=hit;b.uC.value.set(tip[0]+f[0]*d,tip[1],tip[2]+f[2]*d);b.uS.value=(22+3*Math.sin(time*17))*k*(.4+d/110);A.flare.material.uniforms.uC.value.set(tip[0]+f[0]*.4,tip[1],tip[2]+f[2]*.4);A.flare.material.uniforms.uS.value=(7+1.2*Math.sin(time*23))*k;return true};
+ A.hide=()=>{if(grp)grp.visible=false};
+ // how far the beam travels before it meets a wall or a hill (the burst sits there)
+ A.reach=(tip,f)=>{for(let s=14;s<230;s+=6){const x=tip[0]+f[0]*s,z=tip[2]+f[2]*s;if(groundAt(x,z,tip[1]+40)>tip[1]+.6)return s}return 230};
+ return A})();
+/*</LANDS-B11>*/
+/*<LANDS-B10>*/
+// ===== ROBOT HQ: the Upgrade Lab (docs/art/ref/lab-galaxy-planets.jpg) and friends who roam the base =====
+const UPG={
+ speed:{n:'Speed',d:'Bolt runs, drives, flies and sails faster.',u:l=>`+${l*5}% speed in every shape`,c:0x3fd0ff},
+ jump:{n:'Jump',d:'Bigger jumps for robot Bolt.',u:l=>`+${l*8}% jump height`,c:0x5cf0b0},
+ shield:{n:'Shield',d:'Hits hurt less, and the missionaries’ shield lasts longer.',u:l=>`${l*12}% less damage, shield +${l*20}% time`,c:0x6aa8ff},
+ magnet:{n:'Magnet',d:'Pick things up from farther away and earn extra coins.',u:l=>`+${(l*1.4).toFixed(1)} m reach, +${l*4}% coins`,c:0xff6a6a}},UCOST=[150,300,500,800,1200];
+const LAB={x:-843,z:90,y:4.04,yaw:Math.PI/2,on:false,buy:0,pods:{speed:-8.4,jump:-2.8,shield:2.8,magnet:8.4}};
+if(BIGW){(()=>{
+ const C=col,WH=C(0xe6e9f6,.46),SV=C(0xb3bbd2,.42),NV=C(0x25305f,.5),NV2=C(0x36457e,.46),INK=C(0x12162e,.36),CY=C(0x38dcff,1),AM=C(0xffb43a,1),RD=C(0xe0283c,.55),GR=C(0x3f9a30,.42),OR=C(0xff7800,.8),GL=ST(0,{m:[.2,.05]}),LF=ST(8),H2=Math.PI/2,WG=(c,r)=>ST(14,{cols:c,rows:r});
+ const icon=(g,k,x,y,z,s)=>{const b=(c,u,v,w,h,r=0)=>g.box(c,x+u*s,y+v*s,z,w*s,h*s,.1,[0,0,r]);
+  if(k==='speed'){for(const[a,q]of [[[.35,1.1],[-.5,-.05]],[[-.5,-.05],[.45,.1]],[[.45,.1],[-.35,-1.1]]]){const l=Math.hypot(q[0]-a[0],q[1]-a[1]);b(CY,(a[0]+q[0])/2,(a[1]+q[1])/2,l+.16,.26,Math.atan2(q[1]-a[1],q[0]-a[0]))}}
+  else if(k==='jump')for(let i=0;i<5;i++)g.add(torP(.16,24,6),C(0x5cf0d0,1),[x,y+(-.9+i*.45)*s,z],[.62*s,.62*s,.62*s],[H2-.25,0,0]);
+  else if(k==='shield'){const P=[[0,1.1],[.85,.75],[.8,-.1],[0,-1.1],[-.8,-.1],[-.85,.75]];for(let i=0;i<6;i++){const a=P[i],q=P[(i+1)%6],l=Math.hypot(q[0]-a[0],q[1]-a[1]);b(CY,(a[0]+q[0])/2,(a[1]+q[1])/2,l+.12,.17,Math.atan2(q[1]-a[1],q[0]-a[0]))}b(C(0x2a6fd0,.9),0,.05,.7,.9)}
+  else{for(let i=0;i<9;i++){const a=Math.PI*(1+i/8);b(C(0xff4a52,1),.62*Math.cos(a),-.15+.62*Math.sin(a),.34,.34,a)}for(const u of [-1,1]){b(C(0xff4a52,1),u*.62,.25,.34,.75);b(C(0xf4f8ff,1),u*.62,.82,.36,.36)}}};
+ KIT.def('lab',{h:20,r:20,near:240,far:1800,hi:g=>{
+   g.prism(rrect2(35,30,10,5),[[0,1],[.32,1],[.4,.985]],SV);g.prism(rrect2(35.06,30.06,10,5),[[.12,1],[.24,1]],CY,{cap:0});g.prism(rrect2(27,23,4),[[.3,1],[.9,1]],NV2);
+   for(const s of [-1,1]){g.prism(rrect2(8,7,3.2),[[.35,1,s*12.6,10.6],[.75,.96,s*12.6,10.6]],GR,LF);for(const[x,z,r]of [[11,11.6,.95],[13.6,10.6,1.15],[12.6,12.8,.7],[14.8,12,.7]]){g.ball(GR,s*x,1+r*.7,z,r,r*.95,r,LF);g.add(SPHL,C(0x5cc040,.42),[s*x+.3,1.5+r*.8,z+.3],[r*.5,r*.45,r*.5],0,LF)}for(const[x,z]of [[8.8,13.6],[15.6,8]]){g.cyl(WH,s*x,.8,z,.34,1,.34,12);g.cyl(AM,s*x,1.8,z,.32,1.1,.32,12);g.cyl(WH,s*x,2.42,z,.36,.2,.34,12)}}
+   // side walls with warm windows, back wall
+   for(const s of [-1,1]){g.prism(rrect2(3.4,19.6,1.5),[[.4,1,s*12.2,-1],[7.4,1,s*12.2,-1]],WH);g.prism(rrect2(3.5,19.7,1.5),[[.4,1,s*12.2,-1],[2,1,s*12.2,-1]],NV);for(const z of [-6,0]){g.rb(NV,s*13.86,4.6,z,.3,3.4,5,.3);g.pane(INK,[[-2.1,0],[2.1,0],[2.1,2.8],[-2.1,2.8]],s*14.04,3.2,z,s*H2,WG(4,2))}
+    g.rb(WH,s*11.6,4,9.4,3.4,7.4,2.6,.9,[0,0,s*-.05]);g.rb(RD,s*12.2,2.5,10.5,3.2,3.6,1.4,.5,[0,0,s*-.12],GL);g.rb(NV,s*12.4,1.9,11.1,2.2,2.2,.6,.3);for(let i=0;i<3;i++)g.box(CY,s*12.4,1.3+i*.5,11.44,1.5-i*.2,.2,.06)}
+   g.box(WH,0,4.2,-10.6,26,7.8,.8);g.box(NV,0,4.6,-10.1,23.6,8.4,.3);
+   // shell roof and navy brow with its light strip
+   const R=[[-14.6,4.4],[-14.4,7.2],[-12.4,9.6],[-7.6,11.4],[0,12.1],[7.6,11.4],[12.4,9.6],[14.4,7.2],[14.6,4.4]];g.pad(WH,R,-1.4,18.6,1.5,ST(0,{m:[.24,.05],n:16}));g.wall(INK,[[-13,6.4],[-11.6,8.8],[-7.2,10.5],[0,11.2],[7.2,10.5],[11.6,8.8],[13,6.4]],-10.4,-9.8);
+   g.pad(NV,[[-10.8,4.6],[-10.6,7.4],[-8,9.6],[-3.6,10.7],[3.6,10.7],[8,9.6],[10.6,7.4],[10.8,4.6]],8.4,4.2,2.6,ST(0,{m:[.2,.06],n:16}));g.pad(CY,[[-8.6,10],[-4,11.2],[4,11.2],[8.6,10]],10.05,.8,.8,{n:8});for(const s of [-1,1]){g.pad(CY,[[s*14.9,5.6],[s*14.6,7.6],[s*13,9.6]],6,1.4,.5,{n:6});g.rb(WH,s*7.6,12.2,-4,8,3,8,1.3,[0,0,s*-.22]);g.rb(NV,s*7.8,12.3,.1,6.4,2.2,.5,.8,[0,0,s*-.22]);g.box(AM,s*7.8,12.3,.4,5,1.2,.1,[0,0,s*-.22])}
+   for(const s of [-1,1]){g.rb(INK,s*4.6,4.8,9.4,.22,8.6,.3,.08);g.rb(INK,s*7.6,4.4,9.4,.22,7.6,.3,.08)}g.pad(INK,[[-9.6,1],[-9.5,6.4],[-7,8.6],[0,9.4],[7,8.6],[9.5,6.4],[9.6,1]],9.4,.5,.3,{n:6});
+   for(let i=0;i<3;i++)g.rb(NV2,0,.24+i*.24,14.6-i*1.3,8,.5,1.8,.1);for(const s of [-1,1]){g.rb(WH,s*4.9,.75,13.2,1.5,1.3,5.2,.4,[.12,0,0]);g.box(CY,s*3.95,.86,13.2,.16,.12,4.6,[.12,0,0])}
+   // turret under the hologram
+   g.prism(ngon(6,28),[[11.4,1.1],[12.6,1],[13,.96]],NV,GL);g.prism(ngon(4.8,28),[[12.8,1],[14.6,.96]],INK,ST(14,{bay:1.6,fl:1.8}));g.prism(ngon(5.2,28),[[14.5,1],[15,1.02],[15.4,.8]],WH);g.add(torP(.03,44,6),CY,[0,15.8,0],[5.6,5.6,5.6],[H2,0,0]);g.prism(ngon(3,24),[[15.3,1],[15.6,.9]],CY);
+   // ----- inside -----
+   g.box(C(0x27315c,.3),0,.93,-.6,23.4,.08,19,0,GL);for(const s of [-1,1]){g.box(AM,s*6.2,.99,5.4,.4,.06,6.4,[0,s*.5,0]);g.box(CY,s*10.2,.99,-.6,.2,.05,18);for(const z of [-7,-2,3]){g.rb(NV2,s*10.3,5,z,.7,7.4,2.6,.3);g.box(AM,s*9.9,6.4,z,.1,1.4,1.6);g.box(CY,s*9.9,3.6,z,.1,1.6,.3)}}
+   g.prism(ngon(4.6,34),[[.9,1.06],[1.2,1.04],[1.45,1]],INK);g.prism(ngon(4.62,34),[[1.02,1.05],[1.16,1.05]],AM,{cap:0});g.add(torP(.06,40,6),CY,[0,1.47,0],[3.6,3.6,3.6],[H2,0,0]);g.add(torP(.03,40,6),CY,[0,1.47,0],[2.5,2.5,2.5],[H2,0,0]);g.prism(ngon(3.4,30),[[1.44,1],[1.47,1]],C(0x1a4f7a,.7));
+   g.box(C(0x2b3666,.42),0,9.75,-1,24.4,.3,18.6);for(const x of [-9,-3,3,9])g.box(C(0x3a4a86,.4),x,9.56,-1,.5,.16,18);g.box(NV,0,9.2,-10.1,24,2.4,.4);
+   g.add(torP(.09,44,8),NV2,[0,8.8,0],[4.6,4.6,6],[H2,0,0]);g.add(torP(.05,44,6),CY,[0,8.45,0],[4.6,4.6,4.6],[H2,0,0]);for(const s of [-1,1])for(const z of [-5,4])g.box(AM,s*5.6,9.4,z,1,.14,4,[0,s*.4,s*-.2]);
+   for(const k in LAB.pods){const x=LAB.pods[k];g.rb(WH,x,4.3,-8.7,4.6,6.8,2.6,1);g.rb(NV,x,4.3,-7.5,4,5.4,.6,.7);g.rb(C(0x0f4a78,.95),x,4.2,-7.18,3.3,4.3,.14,.5);g.rb(NV,x,7.7,-8.7,3.6,1.2,2.4,.5);g.box(AM,x,7.7,-7.44,2.4,.5,.1);g.rb(NV,x,1.3,-8.4,4.8,.9,3,.3);g.box(AM,x,1.3,-6.86,2.8,.34,.1);icon(g,k,x,4.3,-7.05,1.05);for(let i=0;i<5;i++)g.box(C(0x2b4d86,.4),x-1.2+i*.6,2.5,-7.02,.42,.26,.08)}},
+  lo:g=>{g.prism(rrect2(35,30,10,1),[[0,1],[.4,1]],SV);g.pad(WH,[[-14.6,1],[-14.4,7.2],[-7.6,11.4],[7.6,11.4],[14.4,7.2],[14.6,1]],-1.4,18.6,1.5,{n:6,step:6});g.box(C(0xffb43a,.8),0,4.6,8,18,7,.4);g.pad(NV,[[-10.8,4.6],[-8,9.6],[8,9.6],[10.8,4.6]],8.4,4.2,2.6,{n:6,step:6});g.prism(ngon(5.6,8),[[11,1],[15.4,.8]],AM)}});
+ KIT.def('lab_pip',{dyn:true,small:true,h:1,r:1,near:90,far:90,hi:g=>g.box(CY,0,0,0,.44,.3,.12)});
+ KIT.def('lab_holo',{dyn:true,h:8,r:5,near:320,far:900,hi:g=>{const B=C(0x3fc4ff,.95);g.add(torP(.17,36,8),B,[0,0,0],[2.2,2.2,2.2]);for(let i=0;i<8;i++){const a=i/8*6.283;g.rb(B,3*Math.cos(a),3*Math.sin(a),0,1.15,1,.66,.16,[0,0,a])}const s=.785;g.rb(OR,.35*Math.cos(s)*0,0,.5,5.6,.86,.5,.22,[0,0,s]);const hx=Math.cos(s)*3.1,hy=Math.sin(s)*3.1;for(const k of [-1,1])g.rb(OR,hx+k*-.62*Math.sin(s)+.62*Math.cos(s),hy+k*.62*Math.cos(s)+.62*Math.sin(s),.5,1.7,.6,.52,.2,[0,0,s+k*.34]);g.rb(OR,hx,hy,.5,1.1,1.9,.52,.3,[0,0,s]);g.add(torP(.3,20,8),OR,[-hx*.95,-hy*.95,.5],[.75,.75,.9])}});
+ KIT.def('lab_beam',{fx:true,h:9,r:6,near:320,far:320,hi:g=>{g.prism(ngon(2.7,26),[[0,1],[7.2,1.85]],C(0x1f8fe0,.10),{cap:0});g.add(torP(.03,40,5),C(0x4fd8ff,.9),[0,7.2,0],[5,5,5],[Math.PI/2,0,0])}});
+ const c=Math.cos(LAB.yaw),s=Math.sin(LAB.yaw),at=(x,y,z)=>[LAB.x+x*c+z*s,LAB.y+y,LAB.z-x*s+z*c],put=(n,x,y,z,yaw=0,o)=>KIT.put(n,...at(x,y,z),LAB.yaw+yaw,Object.assign({dyn:1},o));LAB.at=at;
+ put('lab',0,0,0);LAB.holo=put('lab_holo',0,19.6,0);put('lab_beam',0,15.6,0);
+ // walls you cannot walk through, a floor you can stand on, and a roof you can land on
+ const bx=(x,z,w,d,top,bot,step)=>{const[X,,Z]=at(x,0,z);addBox(X,Z,Math.abs(w*c)+Math.abs(d*s),Math.abs(w*s)+Math.abs(d*c),LAB.y+top,LAB.y+bot,step)};
+ bx(0,0,27,23,.9,-2,true);bx(0,13.4,8,3,.6,-2,true);bx(0,14.6,8,2.4,.3,-2,true);for(const k of [-1,1]){bx(k*12.4,-1,3.6,20,10,-1);bx(k*11.2,9.4,4.4,3,10,-1)}bx(0,-10,26,3,10,-1);bx(0,-1,27,20,12.6,10.2);
+ const pf=at(0,0,0);solids.push({x:pf[0],z:pf[2],r:0,top:LAB.y-5});
+ LAB.arms=[-1,1].map(k=>{const p=at(k*7.6,.9,2.6);KIT.put('arm_base',p[0],p[1],p[2],0,{dyn:1});return{x:p[0],y:p[1]+2.5,z:p[2],face:LAB.yaw-k*H2,ph:k,a:KIT.put('arm_seg',...p,0,{dyn:1}),b:KIT.put('arm_claw',...p,0,{dyn:1})}});
+ LAB.pips=[];for(const k in LAB.pods)for(let i=0;i<5;i++)LAB.pips.push({k,i,it:put('lab_pip',LAB.pods[k]-1.2+i*.6,-40,-6.98)});
+})()}
+function stepLab(dt){
+ if(!BIGW||!LAB.holo)return;const d=dist2(P.x,P.z,LAB.x,LAB.z);LAB.near=d<260&&!SPACE.on;if(!LAB.near)return;LAB.buy=Math.max(0,LAB.buy-dt);
+ KIT.pose(LAB.holo,LAB.holo.x,LAB.y+19.8+Math.sin(time*1.2)*.25,LAB.holo.z,LAB.yaw+.7*Math.sin(time*.5));
+ for(const a of LAB.arms){const w=LAB.buy>0?3.4:.8,y=a.face+.5*Math.sin(time*w+a.ph),p=.66+.2*Math.sin(time*w*1.2+a.ph*2),q=p+1.2+.28*Math.sin(time*w*1.5+a.ph),s=Math.sin(y),c=Math.cos(y);KIT.pose(a.a,a.x,a.y,a.z,y,p,0);KIT.pose(a.b,a.x+s*Math.sin(p)*3.7,a.y+Math.cos(p)*3.7,a.z+c*Math.sin(p)*3.7,y,q,0)}
+ if(d<60)for(const q of LAB.pips){const on=(S.upg&&S.upg[q.k]||0)>q.i,p=LAB.at(LAB.pods[q.k]-1.2+q.i*.6,on?2.5:-40,-6.98);if(on!==q.on){q.on=on;KIT.pose(q.it,...p,LAB.yaw)}}
+ if(LAB.buy>0&&Math.random()<dt*30){const p=LAB.at((Math.random()-.5)*5,1.4+Math.random()*4,(Math.random()-.5)*5);emit(p[0],p[1],p[2],2,SPARK,4,.35,.7,-1,3)}
+}
+function labAction(){if(!BIGW||P.mode!==0||level()<UNLOCK.hq||Math.abs(P.y-LAB.y)>4)return null;const u=P.x-LAB.x,v=P.z-LAB.z,z=u,x=-v;if(z>-9&&z<-1.5)for(const k in LAB.pods)if(Math.abs(x-LAB.pods[k])<2.7)return'lab:'+k;return null}
+function openLab(k){if(state!=='play')return;state='panel';panelKind='lab';releaseAll();showGo();const draw=()=>{const L=S.upg||{};
+ $('panelC').innerHTML=`<div class="ph"><h2>Upgrade Lab</h2><div class="pill"><svg><use href="#i-coin"/></svg>${S.coins}</div><button class="x" id="pX" aria-label="Close">✕</button></div>
+ <div class="grid">${Object.entries(UPG).map(([id,u])=>{const l=L[id]||0,max=l>=5,pr=UCOST[l],no=S.coins<pr;return`<div class="item" style="${id===k?'outline:3px solid #22d3ee':''}"><b>${u.n} <span style="letter-spacing:2px;color:#0891b2">${'●'.repeat(l)}${'○'.repeat(5-l)}</span></b><p>${u.d}<br><small>${l?'Now: '+u.u(l)+'. ':''}${max?'':'Next: '+u.u(l+1)+'.'}</small></p>${max?'<button class="own" disabled>Maxed out!</button>':no?`<button disabled>${needTxt(pr)}</button>`:`<button data-up="${id}">Upgrade for ${pr}</button>`}</div>`}).join('')}</div><div class="tiny">Upgrades work in every shape Bolt can turn into, and they never wear off.</div>`;
+ $('panel').classList.remove('hide');$('pX').addEventListener('click',closePanel);$('panelC').querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.up,l=(S.upg&&S.upg[id])||0;if(l>=5||S.coins<UCOST[l])return;S.coins-=UCOST[l];S.upg=Object.assign({},S.upg,{[id]:l+1});SFX.buy();SFX.lvl();hud();save();LAB.buy=3.4;emit(P.x,P.y+3,P.z,46,CONF,9,.6,1.3,6,5);toast(`${UPG[id].n} is now level ${l+1}!`,2.6);draw()}))};draw()}
+const upk=(k,v)=>1+((S.upg&&S.upg[k])||0)*v;
+// ----- friends walk around the base, visit places, chat and wave -----
+const BWALK=(()=>{const N=[],E=[],add=(x,z,a)=>{N.push([x,z,a||'']);E.push([]);return N.length-1},ln=(a,b)=>{E[a].push(b);E[b].push(a)};
+ const top=[-872,-832,-792,-750,-710,-670,-628].map((x,i)=>add(x,64,['wave','','dance','','spin','','wave'][i]));for(let i=1;i<top.length;i++)ln(top[i-1],top[i]);
+ const ring=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2;return add(-750+44.6*Math.cos(a),120+44.6*Math.sin(a),['wave','','sit','','','dance','','look','','','sit','','','spin','',''][i])});ring.forEach((n,i)=>ln(n,ring[(i+1)%16]));
+ ln(top[3],ring[12]);const s80=[-790,-812,-822].map((x,i)=>add(x,80,i===2?'lab':''));ln(s80[0],s80[1]);ln(s80[1],s80[2]);ln(s80[0],ring[10]);const lab=add(-822,90,'lab');ln(s80[2],lab);const v=add(-812,64,'');ln(v,top[1]);ln(v,top[2]);ln(v,s80[1]);
+ const s162=[-800,-775,-750,-725,-700,-672].map((x,i)=>add(x,163,['look','','','sit','','wave'][i]));for(let i=1;i<s162.length;i++)ln(s162[i-1],s162[i]);ln(s162[2],ring[4]);const pad=add(-826,134,'look');ln(pad,ring[8]);
+ return{N,E,path(a,b){const p=new Array(N.length).fill(-1),q=[a];p[a]=a;while(q.length){const c=q.shift();if(c===b)break;for(const n of E[c])if(p[n]<0){p[n]=c;q.push(n)}}const o=[];let c=b;while(c!==a&&c>=0){o.unshift(c);c=p[c]}return o}}})();
+let baseChat=8;
+stepBaseFriends=function(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<330&&!SPACE.on;baseChat-=dt;const L=Object.values(baseF);
+ for(const id in baseF){const b=baseF[id];b.root.vis=near;if(!near)continue;b.ph+=dt;const t=b.t;
+  if(b.w==null){const i=FRIENDS.findIndex(f=>f.id===id);b.w=(i*7+3)%BWALK.N.length;b.x=BWALK.N[b.w][0]+(i%3-1)*1.4;b.z=BWALK.N[b.w][1];b.off=(i%5-2)*.75;b.way=[];b.rest=1+i*.9;b.yaw=0;b.st=0;b.spd=2.3+.25*(i%4)}
+  const d=dist2(P.x,P.z,b.x,b.z),hi=d<8.5&&P.mode===0&&Math.abs(P.y-4)<5;let mv=0,want=b.yaw,act='';
+  if(hi){want=Math.atan2(P.x-b.x,P.z-b.z);act='wave';if(baseChat<=0&&state==='play'&&!window.__quiet){baseChat=14;const f=FRIENDS.find(q=>q.id===id),pe=PERS[f.pers];if(pe)toast(f.name+': '+pick(pe.lines),2.4)}}
+  else if(b.way.length){const n=BWALK.N[b.way[0]],dx=n[0]+b.off-b.x,dz=n[1]+b.off*.6-b.z,l=Math.hypot(dx,dz);if(l<1){b.w=b.way.shift();if(!b.way.length)b.rest=4+Math.random()*6}else{want=Math.atan2(dx,dz);mv=b.spd;for(const o of L)if(o!==b&&o.x!=null){const q=dist2(o.x,o.z,b.x,b.z);if(q<2.2){b.x+=(b.x-o.x)/(q||1)*dt*1.6;b.z+=(b.z-o.z)/(q||1)*dt*1.6}}}}
+  else{b.rest-=dt;act=BWALK.N[b.w][2];const pal=L.find(o=>o!==b&&o.x!=null&&!o.way.length&&dist2(o.x,o.z,b.x,b.z)<7);if(pal&&act!=='dance'&&act!=='spin'){want=Math.atan2(pal.x-b.x,pal.z-b.z);act='talk'}else if(act==='look')want=Math.atan2(PAD[0]-b.x,PAD[2]-b.z);else if(act==='lab')want=-H2X;if(b.rest<=0)b.way=BWALK.path(b.w,(Math.random()*BWALK.N.length)|0)}
+  b.yaw=angLerp(b.yaw,want,Math.min(1,dt*6));if(mv){b.x+=Math.sin(b.yaw)*mv*dt;b.z+=Math.cos(b.yaw)*mv*dt}b.mv=(b.mv||0)+(mv-(b.mv||0))*Math.min(1,dt*8);
+  const y=Math.max(groundAt(b.x,b.z,6.2),4),sw=Math.sin(b.ph*b.spd*2.5)*.62*Math.min(1,b.mv/2),T=b.ph*3.4;let jy=0,ry=0,aL=-sw,aR=sw,aLz=0,aRz=0;
+  if(act==='wave'){aR=-2.7;aRz=.35*Math.sin(b.ph*9)}else if(act==='dance'){jy=Math.abs(Math.sin(T))*.35;ry=.5*Math.sin(T*.5);aL=-1.4+Math.sin(T)*1.1;aR=-1.4-Math.sin(T)*1.1}else if(act==='spin'){const k=(b.ph%4)/1;if(k<1){ry=k*Math.PI*2;jy=Math.sin(k*Math.PI)*1.3;aL=aR=-2.4}}else if(act==='talk'){aL=-.5-.45*Math.max(0,Math.sin(b.ph*2.3+b.x));aR=-.5-.45*Math.max(0,Math.sin(b.ph*2.1+b.z))}else if(act==='look'){aR=-2.1;aRz=-.2}else if(act==='sit'){aL=aR=-.35+.1*Math.sin(b.ph)}
+  b.root.p[0]=b.x;b.root.p[1]=y+jy;b.root.p[2]=b.z;b.root.r[1]=b.yaw+ry;t.legL.r[0]=sw;t.legR.r[0]=-sw;t.armL.r[0]=aL;t.armR.r[0]=aR;t.armL.r[2]=aLz;t.armR.r[2]=aRz;t.cannon.vis=false}
+};
+const H2X=Math.PI/2;
+/*</LANDS-B10>*/
 /*<LANDS-B9>*/
 // ===== finding your way around the bigger world: welcome signs, road routes, places to teleport to =====
 const LINFO={nova:['Nova City','The city of the future','#00d9ff'],coral:['Coral Harbor','Canals, boats and a giant wheel','#ff7195'],titan:['Titan Ridge','Robot factories and golden crystals','#ff9d24'],wilds:['Emerald Wilds','A jungle with a secret temple','#24c76e']};
