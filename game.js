@@ -8581,6 +8581,7 @@ function camRoom(dt,m,fx,fz){const cy=P.y+CTR(m),ax=cam.x-P.x,ay=cam.y-cy,az=cam
  if(put(cam.k)&&cam.k>s){cam.k=s;put(s)}
  const f=3*(.2+.8*sstep(.2,.62,cam.k));tgt[0]=P.x+fx*f;tgt[2]=P.z+fz*f}
 const SEEU={value:null}; // Bolt's place and size on screen for see-through leaves; w=0 switches it off
+function seeAt(p){SEEU.value.set(p.x,p.y+CTR(p.mode),p.z,state==='play'&&!camOv&&!CUT&&!SPACE.on?[2.3,3,4.2,4.4,4,3.4][p.mode]||3:0)}
 function camera(dt){
  if(state==='title'){if(BIGW){/* the title: the lighthouse, the town and the sea */eye[0]=294+15*Math.sin(time*.08);eye[1]=11+1.5*Math.sin(time*.11);eye[2]=462+8*Math.cos(time*.06);tgt[0]=212;tgt[1]=29;tgt[2]=210;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}const a=time*.06;eye[0]=Math.cos(a)*190;eye[1]=85;eye[2]=Math.sin(a)*190;tgt[0]=0;tgt[1]=12;tgt[2]=0;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}
  dragT-=dt;if(dragT<=0){const k2=1-Math.exp(-dt*(Math.abs(P.spd)>1.5||P.mode===3?1.8:.7));camYaw-=camYaw*k2;camPitch-=camPitch*k2}
@@ -9596,7 +9597,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   if(SBART){const wpx=Math.max(1.8,3.4*H_/1080);HULL.uniforms.uPx.value.set(2*wpx/W_,2*wpx/H_)}
   const UW=!SPACE.on&&eye[1]<-.3&&H(eye[0],eye[2])<eye[1];FOGC=SPACE.on?[0,0,0]:UW?(SEAX.ok?SEAX.fog():[.03,.19,.28]):ENV.fog;FOGR=SPACE.on?[20000,40000]:UW?(SEAX.ok?[5,92]:[3,80]):OM.on?[900,4200]:S.gfx==='low'?[170,760]:[320,1500];if(SBART&&!UW&&!SPACE.on&&!OM.on){const k=1+1.8*ENV.night;FOGR=[FOGR[0]*k,FOGR[1]*k]}if(TIN){FOGC=[.055,.03,.12];FOGR=[46,170]}
   camera.fov=FOVY*180/Math.PI;camera.aspect=W_/H_;camera.near=NEAR;camera.far=SPACE.on?42000:OM.on?FAR:S.gfx==='low'?FAR_LOW:FAR;camera.position.set(eye[0],eye[1],eye[2]);camera.lookAt(tgt[0],tgt[1],tgt[2]);camera.updateProjectionMatrix();camera.updateMatrixWorld();
-  SEEU.value.set(P.x,P.y+CTR(P.mode),P.z,state==='play'&&!camOv&&!CUT&&!SPACE.on&&!(window.SPL&&SPL.on)?[2.3,3,4.2,4.4,4,3.4][P.mode]||3:0);
+  seeAt(P);
   syncPeople(camera);if(KIT.update)KIT.update(camera);
   syncFarm(camera);
   // environment
@@ -16128,7 +16129,7 @@ function splRenderHook(){const R=window.__r3;if(!R||R.splHooked)return;R.splHook
   const L=ENV.L,fx=q.x+Math.sin(q.yaw)*30,fz=q.z+Math.cos(q.yaw)*30,fy=clamp(q.y,0,60);R.sun.target.position.set(fx,fy,fz);R.sun.position.set(fx+L[0]*400,fy+L[1]*400,fz+L[2]*400);R.sun.target.updateMatrixWorld();R.sun.updateMatrixWorld();
   if(R.heroL&&R.heroL.visible)R.heroL.position.set(q.x,q.y+(q.mode===0?4.2:3.2),q.z);
   if(wide){rd.setViewport(a,0,w2,H);rd.setScissor(a,0,w2,H)}else{rd.setViewport(0,0,W,h2);rd.setScissor(0,0,W,h2)}
-  orig(sc,cam2);
+  seeAt(q);orig(sc,cam2);seeAt(P);
   if(sv.wu)R.WU.uCam.value.copy(sv.wu);if(sv.sky)R.skyO.position.copy(sv.sky);R.sun.position.copy(sv.sp);R.sun.target.position.copy(sv.st);R.sun.target.updateMatrixWorld();R.sun.updateMatrixWorld();if(sv.hl)R.heroL.position.copy(sv.hl);
   rd.setViewport(0,0,W,H);rd.setScissor(0,0,W,H);rd.setScissorTest(false)}}
 {stepOrig=step;step=function(dt){stepOrig(dt);try{if(SPL.on)splStep(dt)}catch(e){console.warn('p2 step',e)}}}
