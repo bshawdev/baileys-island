@@ -10393,7 +10393,7 @@ const FAUNA=(()=>{
    n.head.s.fill(1.05);n.head.p[1]-=.081;n.body.p[1]+=.011+.009*sin(3*t);n.tail.r[1]=.31+.36*sin(t*2);n.curl.r[0]=.22*cos(t*3);
    n.el.r[0]=n.er.r[0]=.28;
    if(walk){
-    n.body.r[0]=.93;n.body.p[1]+=.012;n.head.r[0]=-.83;
+    n.body.r[0]=.93;n.body.p[1]+=.067;n.head.r[0]=-.83;
     n.left.r[0]=-1.12+.52*w;n.right.r[0]=-1.12-.52*w;
     n.ll.r[0]=-.82-.56*w;n.lr.r[0]=-.82+.56*w;n.tail.r[0]=-.91
    }else if(c==='swing'){
@@ -10496,7 +10496,7 @@ const FAUNA=(()=>{
     n.hip0.r[0]=n.hip1.r[0]=-1.84;n.hip2.r[0]=n.hip3.r[0]=-.39;n.tail.r[0]=-.37
    }else if(c==='sit'){
     n.body.r[0]=-.49;n.body.p[1]-=.42;n.head.r[0]=.46;n.hip0.r[0]=n.hip1.r[0]=.49;
-    n.hip2.r[0]=n.hip3.r[0]=-.88;n.leg2.r[0]=n.leg3.r[0]=.38;n.paw2.r[0]=n.paw3.r[0]=.99;n.tail.r[0]=.46
+    n.hip2.r[0]=n.hip3.r[0]=-1.01;n.leg2.r[0]=n.leg3.r[0]=.38;n.paw2.r[0]=n.paw3.r[0]=1.12;n.tail.r[0]=.46
    }else n.head.r[0]=.08*sin(2*t)
   }};
  function bird(toucan){
@@ -10614,21 +10614,27 @@ const FAUNA=(()=>{
       for(let i=0;i<8;i++)for(const [x,y] of [[.213,top?.352:.15],path[i],path[(i+1)%8]]){
        p.push(s*x,y,0);n.push(0,0,1)
       }
-      const start=g.a.length;g.add({p,n},col(0x24205c,.2));
+      // Opposite winding on the underside, with the same luminous gradient.
+      const start=g.a.length;
+      g.add({p,n},col(0x24205c,.2));
+      for(let i=0;i<p.length;i+=9)for(let j=i+3;j<i+6;j++){
+       const x=p[j];p[j]=p[j+3];p[j+3]=x
+      }
+      g.add({p,n:n.map(x=>-x)},col(0x24205c,.2));
       for(let i=start;i<g.a.length;i+=3*FL){
        g.a[i+6]=.1;g.a[i+7]=.68;g.a[i+8]=1;g.a[i+9]=.84
       }
-      g.add({p,n:n.map(x=>-x)},col(0x315dee,.48));
+
       for(let j=0;j<3;j++){
        const a=(top?.21:-.28)+(top?1:-1)*j*.34;
-       g.add(primPetal,col(j===2?0x745dff:0x11d8ff,.7),[s*.211*cos(a),.245+.193*sin(a), .004],[.147,.042,.005],[0,0,s*a])
+       g.add(primPetal,col(j===2?0x745dff:0x11d8ff,.7),[s*.211*cos(a),.245+.193*sin(a), .001],[.147,.042,.005],[0,0,s*a])
       }
       for(let j=2;j<4;j++)dot(g,light,s*path[j][0]*.923,path[j][1]*.92+.014,.005,.011,.011,.003,0,4)
      }
     })
    }
   },
-  move(n,c,t){const a=c==='fly'?1.08*sin(t*28):.53+.39*sin(t*2);n.l.r[1]=a;n.r.r[1]=-a;n.body.p[1]+=c==='fly'?.08:.034;n.body.r[0]=c==='fly'?.19:0}
+  move(n,c,t){const a=c==='fly'?1.08*sin(t*28-1.65):.53+.39*sin(t*2);n.l.r[1]=a;n.r.r[1]=-a;n.body.p[1]+=c==='fly'?.08:.034;n.body.r[0]=c==='fly'?.19:0}
  };
  const primPetal=lens(5);
  forms.fish={h:.64,frame:1.51,clips:['swim','leap'],
@@ -10787,7 +10793,8 @@ const FAUNA=(()=>{
     mark()
    };
    function install(){
-    if(!st.ready)return setTimeout(install,50);
+    if(!st.ready)return;
+    observer.disconnect();
     const ui=document.getElementById('studioUI');
     for(const b of ui.children)b.addEventListener('click',e=>{
      if(!active)return;
@@ -10799,6 +10806,8 @@ const FAUNA=(()=>{
     for(const k of names)button('Jungle '+k,()=>st.show('f_'+k));
     if(isFauna(initial))st.show(initial)
    }
+   const observer=new MutationObserver(install);
+   observer.observe(document.body,{childList:true,subtree:true});
    install()
   })
  }
