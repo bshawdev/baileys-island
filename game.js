@@ -888,7 +888,7 @@ function landColor(L,h,x,z,sl){
  if(L.id==='wilds'&&Math.abs(u-96)<26&&Math.abs(v-41)<12)return[.47,.37,.33];const n=LMAP?.5:.5+.5*Math.sin(u*.11+2*Math.sin(v*.07))*Math.cos(v*.09+u*.03),sand=[1,.74,.5],wet=[.93,.57,.45],turf=[.29,.55,.155];
  const beach=()=>mix(mix(wet,sand,sstep(-1,.65,h)),turf,sstep(1.5+.6*n,3+.5*n,h));
  if(L.id==='nova'){if(q>c-46)return beach();if(Math.max(Math.abs(u),Math.abs(v))>216||GARD.nova.d(u,v)<0)return turf;return mix([.40,.43,.56],[.47,.50,.64],n)}
- if(L.id==='coral'){if(q>c-26)return h<1.6?beach():mix([.96,.80,.60],sand,.5);if(h<3)return mix([.25,.55,.55],[.80,.68,.55],sstep(-3,3,h));if(Math.max(Math.abs(u),Math.abs(v))>228?L.sd(u,v,L.ring,40)>12:GARD.coral.d(u,v)<0)return LMAP?mix([.27,.53,.15],[.36,.62,.18],n):[.29,.55,.155];return mix([.90,.76,.60],[.97,.84,.68],n)}
+ if(L.id==='coral'){if(q>c-26)return mix(turf,mix(mix(wet,sand,sstep(-1,.65,h)),mix([.96,.80,.60],sand,.5),sstep(1,2,h)),h<1.4?1:sstep(c-13,c-8,q+5*n));if(h<3)return mix([.25,.55,.55],[.80,.68,.55],sstep(-3,3,h));if(Math.max(Math.abs(u),Math.abs(v))>228?L.sd(u,v,L.ring,40)>12:GARD.coral.d(u,v)<0)return LMAP?mix([.27,.53,.15],[.36,.62,.18],n):[.29,.55,.155];return mix([.90,.76,.60],[.97,.84,.68],n)}
  if(L.id==='titan'){const T0=[.88,.61,.41],g1=L.g+1.6;if(h<2.6)return mix(mix(wet,sand,sstep(-1,.65,h)),T0,sstep(1.2,2.6,h));
   const s=LMAP?.5:.5+.5*Math.sin(h*1.15+.8*Math.sin(u*.06)+.7*Math.sin(v*.05)),n2=LMAP?.5:.5+.5*Math.sin(u*.043+1.7*Math.sin(v*.031))*Math.cos(v*.052),a=mix(mix([.60,.34,.235],[.74,.46,.31],h>7?s:n),[.68,.40,.275],n2*.6),n3=.5+.5*Math.sin(u*.21+1.3*Math.sin(v*.13))*Math.sin(v*.17+1.1*Math.sin(u*.11)),k=LMAP?0:h>g1?.25*n3:Math.max(sstep(13,0,landRoadD(L,x,z)+9*n3)*.75,sstep(.62,.95,n3)*.45,sstep(c-34,c-14,q+8*n2)*.9);return sl>.8?mix(a,[.58,.31,.22],.8):mix(a,T0,k)}
  const rock=mix([.40,.37,.50],[.55,.50,.62],n),tr=Math.min(lineD(u,v,L.roads[0]),lineD(u,v,L.roads[1]));
@@ -3723,6 +3723,13 @@ if(BIGW){
  // light along the road and the trails
  for(const[r,n,st]of [[L.roads[0],'torch',22],[L.roads[1],'stonelamp',24]]){let acc=12,s=1;for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i],l=dist2(a[0],a[1],b[0],b[1]);while(acc<l){const f=acc/l,nx=-(b[1]-a[1])/l*s,nz=(b[0]-a[0])/l*s,u=lerp(a[0],b[0],f)+nx*6,v=lerp(a[1],b[1],f)+nz*6;s=-s;if(gy(u,v)>3&&!SPANS.some(o=>lineD(X(u),Z(v),o.p)<o.w/2+1.4)){KIT.put(n,X(u),gy(u,v)-.05,Z(v),Math.atan2(-nx,-nz),{s:1.1});LAMPS.push([X(u-nx*1),Z(v-nz*1),gy(u,v)+.04])}acc+=st}acc-=l}}
  for(const[u,v,y]of [[-118,-140,1],[-88,40,2.2],[118,34,.4],[-16,146,3],[-110,-10,1.6]])KIT.put('sign_wood',X(u),gy(u,v),Z(v),y);for(const[u,v]of [[96,166],[-228,-140],[232,-20],[-198,196]])KIT.put('gold',X(u),gy(u,v),Z(v),0);
+ // ----- rocky shores for the two cities: low grey rocks with grass growing over them, and sandy coves in between -----
+ const G1=C(0x8f8799,.2),G2=C(0x776f84,.16),G3=C(0xa39aa8,.2);
+ for(const v of [0,1,2]){const B=[[[-3.4,0,4.6,2.6,4.2],[.8,.5,5,3.3,4.8],[4.6,-.3,3.8,2.2,3.8],[-1,2.8,2.6,1.5,2.4]],[[-3,.4,5.4,3,4.6],[2.2,-.2,5.6,2.4,4.4],[5.4,1,2.8,1.7,2.8],[-5.6,1.4,2.4,1.4,2.2]],[[-4,-.3,3.8,2,3.8],[-.2,.3,5,2.8,4.8],[3.8,.2,4.8,3.5,4.6],[1.4,3.1,2.4,1.3,2.2]]][v];
+  KIT.def('srock'+v,{h:4,r:7,near:130,far:1100,shadow:false,hi:g=>B.forEach(([x,z,w,h,d],i)=>g.block([G1,G2,G3][(i+v)%3],x,-1.2,z,w,h+1.2,d,.5*(hsh(i,v+2)-.5),i*3+v,{t:5,b:Math.min(1.1,w*.26),tp:.09,top:1.05})),lo:g=>B.forEach(([x,z,w,h,d],i)=>i<3&&g.block([G1,G2,G3][(i+v)%3],x,-1.2,z,w,h+1.2,d,.5*(hsh(i,v+2)-.5),i*3+v,{t:5,b:1.1,tp:.09,top:1.05}))})}
+ for(const M of [LAND.nova,LAND.coral]){const n=236;for(let i=0;i<n;i++){if(hsh(Math.floor(i/6)*1.7,M.x*.01)<.3)continue;const a=i/n*Math.PI*2+.01*hsh(i,3),c=Math.cos(a),s=Math.sin(a),b=coastR(M,c,s)/q4(c,s);let k=b-24;while(k<b+16&&landH(M,M.x+c*k,M.z+s*k)>.9)k+=.6;const x=M.x+c*k,z=M.z+s*k;
+   if(landRoadD(M,x,z)<9||SPANS.some(o=>lineD(x,z,o.p)<o.w/2+9)||M===LAND.coral&&Math.min(Math.abs(x-M.x),Math.abs(z-M.z))<24)continue;let dock=false;for(let j=0;j<8;j++){const X1=x+7*Math.cos(j*.785),Z1=z+7*Math.sin(j*.785);if(boxesAt(X1,Z1).some(q=>X1>q[0]-2&&X1<q[1]+2&&Z1>q[2]-2&&Z1<q[3]+2))dock=true}if(dock)continue;
+   const S=.8+.42*hsh(i,7),yaw=Math.atan2(c,s);KIT.put('srock'+(i*5+(i>>2))%3,x,.15+.5*hsh(i,8),z,yaw,{s:S,keep:1});const cs=Math.cos(yaw),sn=Math.sin(yaw);for(const q of [-3,2.6])landSolid({x:x+cs*q*S,z:z-sn*q*S,r:2.3*S,top:2.7*S})}}
 }
 /*</LANDS-B5f>*/
 /*<LANDS-B14>*/
