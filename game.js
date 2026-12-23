@@ -2612,18 +2612,20 @@ const KIT=(()=>{
   // one loose piece that can be hung on anything that moves (Bolt's upgraded vehicles). plane: clip plane of the owner
   const soloM=new Map();K.solo=(fn,o)=>{const k=o.fx?2:o.two?1:0;let set=soloM.get(o.plane||0);if(!set)soloM.set(o.plane||0,set=[]);let m=set[k];if(!m){const src=[mat,matD,fx][k];m=set[k]=src.clone();m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;if(o.plane){m.clippingPlanes=[o.plane];m.clipShadows=true}}
    const g=new KB();fn(g);const geo=geo12(new Float32Array(g.a));geo.setAttribute('aTint',new TH.InstancedBufferAttribute(new Float32Array([1,1,1,.5]),4));const q=new TH.InstancedMesh(geo,m,1);q.setMatrixAt(0,new TH.Matrix4());q.frustumCulled=false;if(o.fx)q.renderOrder=4;return q};
-  function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();(which==='hi'?t.hi:t.lo)(g);geo=geo12(new Float32Array(g.a))}
+  function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();(which==='hi'?t.hi:t.lo)(g);geo=geo12(new Float32Array(g.a));const ib=geo.attributes.position.data;if(ib&&ib.onUpload)ib.onUpload(function(){this.array=EMPTYF})} // the graphics card has its own copy, so ours can go
    const cap=Math.max(1,t.items.length+(t.dyn?12:0));const m=new TH.InstancedMesh(geo,t.plant!=null?(t.plant?EXT.mat:EXT.pine):t.fx?fx:t.two?matD:mat,cap);m.instanceMatrix.setUsage(TH.DynamicDrawUsage);
    if(t.plant==null){const ti=new TH.InstancedBufferAttribute(new Float32Array(cap*4),4);ti.setUsage(TH.DynamicDrawUsage);geo.setAttribute('aTint',ti)}
    m.frustumCulled=false;m.castShadow=!t.fx&&!t.small&&which==='hi'&&t.shadow!==false;m.receiveShadow=!t.fx;m.count=0;m.visible=false;m.name='kit:'+t.name+':'+which;if(t.small||t.fx)m.layers.set(1);if(t.fx)m.renderOrder=4;scene.add(m);m.userData.cap=cap;return t[key]=m}
-  const last={x:1e9,y:0,z:0,a:0,b:0,c:0,q:''};
+  const EMPTYF=new Float32Array(0),last={x:1e9,y:0,z:0,a:0,b:0,c:0,q:''};let order=null,oi=0,still=0;
+  // while a menu is open or Bolt stands still, quietly build the pieces nearby, so arriving somewhere stays smooth
+  const ahead=(cx,cz)=>{if(!order||order.length!==types.size){order=[...types.values()];oi=0}for(let k=0;k<24;k++){const t=order[oi=(oi+1)%order.length];if(t.plant!=null||!t.items.length||t.inside||t.mh&&(t.ml||!t.lo))continue;let d=1e9;for(const it of t.items){const a=it.x-cx,b=it.z-cz,q=a*a+b*b;if(q<d)d=q}if(d>(t.mh?t.far:t.near+330)**2)continue;mesh(t,t.mh?'lo':'hi');return}};
   K.update=camera=>{
    UK.uK.value=time;const inn=TEMPLE_IN()&&!SPACE.on,off=SPACE.on||inn,e=camera.matrixWorld.elements,split=window.SPL&&SPL.on&&SPL.P,low=S.gfx==='low',dk=low?.45:S.gfx==='fast'?.72:QF.c.dr*(QF.lv?1:1.15),fk=low?.3:1;
    const cx=e[12],cy=e[13],cz=e[14],q=S.gfx+QF.lv+off+(split?1:0);
    const same=q===last.q&&Math.abs(cx-last.x)+Math.abs(cy-last.y)+Math.abs(cz-last.z)<1.2&&Math.abs(e[8]-last.a)+Math.abs(e[9]-last.b)+Math.abs(e[10]-last.c)<.02;
    if(!same){last.x=cx;last.y=cy;last.z=cz;last.a=e[8];last.b=e[9];last.c=e[10];last.q=q}
    fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const p of fr.planes)p.constant+=2.5;
-   K.seen=0;
+   K.seen=0;const lim=(K.runs=(K.runs||0)+1)>150&&state==='play'&&!window.__allkit?9:1e9;let spent=0; // building a new model takes a moment, so only a few are built per frame while playing
    for(const t of types.values()){
     if(!t.items.length||(t.inside?!inn:off)){if(t.mh)t.mh.visible=false;if(t.ml)t.ml.visible=false;continue}
     if(same&&!t.dirty&&!split)continue;t.dirty=false;
@@ -2632,9 +2634,11 @@ const KIT=(()=>{
      let dx=it.x-cx,dy=it.y-cy,dz=it.z-cz,d2=dx*dx+dy*dy+dz*dz;if(split){const a=it.x-SPL.P.x,b=it.z-SPL.P.z;d2=Math.min(d2,a*a+b*b)}
      if(d2>f2)continue;const hi=d2<n2;if(!hi&&!t.lo&&t.plant==null)continue;
      if(!split&&(d2>14400||t.small)){sp.center.set(it.x,it.y+t.h*.5*it.sy,it.z);sp.radius=Math.max(t.h*.55*it.sy,t.r*1.45*it.s);if(!fr.intersectsSphere(sp))continue}
-     const m=mesh(t,hi?'hi':'lo'),k=hi?nh++:nl++;m.instanceMatrix.array.set(it.M,k*16);if(t.plant!=null)continue;const a=m.geometry.attributes.aTint.array;if(it.tint){a[k*4]=Math.pow(it.tint[0],2.2);a[k*4+1]=Math.pow(it.tint[1],2.2);a[k*4+2]=Math.pow(it.tint[2],2.2)}else a[k*4]=a[k*4+1]=a[k*4+2]=1;a[k*4+3]=it.seed}
+     let use=hi;if(!t[hi?'mh':'ml']){if(spent>lim){t.dirty=true;if(hi&&t.ml)use=false;else continue}else{const t0=performance.now();mesh(t,hi?'hi':'lo');spent+=performance.now()-t0}}
+     const m=mesh(t,use?'hi':'lo'),k=use?nh++:nl++;m.instanceMatrix.array.set(it.M,k*16);if(t.plant!=null)continue;const a=m.geometry.attributes.aTint.array;if(it.tint){a[k*4]=Math.pow(it.tint[0],2.2);a[k*4+1]=Math.pow(it.tint[1],2.2);a[k*4+2]=Math.pow(it.tint[2],2.2)}else a[k*4]=a[k*4+1]=a[k*4+2]=1;a[k*4+3]=it.seed}
     for(const[m,n]of [[t.mh,nh],[t.ml,nl]]){if(!m)continue;m.count=n;m.visible=n>0;if(n){const im=m.instanceMatrix,ti=m.geometry.attributes.aTint;im.clearUpdateRanges();im.addUpdateRange(0,n*16);im.needsUpdate=true;if(t.plant==null){ti.clearUpdateRanges();ti.addUpdateRange(0,n*4);ti.needsUpdate=true}}}
     K.seen+=nh+nl}
+   still=state==='play'&&Math.abs(P.spd||0)>.5?0:still+1;if(!spent&&!off&&K.runs>150&&still>12&&!window.__allkit)ahead(cx,cz);
   }
  }
  return K})();
