@@ -747,7 +747,17 @@ function spanRail(r){
  if(s.o===HUB){const lim=HUB.r-1.1-r;if(s.d<=lim)return false;for(const o of SPANS){if(!o.hub)continue;const e=o.p[o.hub>0?0:o.p.length-1];if(dist2(P.x,P.z,e[0],e[1])<7.5)return false}
   P.x=HUB.x+(P.x-HUB.x)/s.d*lim;P.z=HUB.z+(P.z-HUB.z)/s.d*lim;return true}
  if(!s.o.rail||s.s<3||s.s>s.o.len-3)return false;const lim=Math.max(.2,s.o.w/2-.75-r);if(Math.abs(s.d)<=lim)return false;
- const k=Math.sign(s.d)*lim-s.d;P.x+=s.nx*k;P.z+=s.nz*k;return true}
+ const k=Math.sign(s.d)*lim-s.d,into=Math.abs(Math.sin(P.yaw)*s.nx+Math.cos(P.yaw)*s.nz);P.x+=s.nx*k;P.z+=s.nz*k;P.spd*=1-.02*into;return into>.9}
+// boats stay in the canals of Coral Harbor instead of hopping onto the quay
+function canalRail(r){
+ const C=LAND.coral,u=P.x-C.x,v=P.z-C.z;if(P.y>1.3||q4(u,v)>coastR(C,u,v)-22)return false;
+ const lim=Math.max(1.5,8.9-r),la=Math.max(1.5,11-r),d=C.sd(u,v,C.ring,40);
+ if(Math.abs(d)<=lim||Math.abs(v)>C.ring-6&&Math.abs(u)<=la||Math.abs(u)>C.ring-6&&Math.abs(v)<=la)return false;
+ let bu=u,bv=v,bd=1e9;const e=.5,gu=C.sd(u+e,v,C.ring,40)-C.sd(u-e,v,C.ring,40),gv=C.sd(u,v+e,C.ring,40)-C.sd(u,v-e,C.ring,40),gl=Math.hypot(gu,gv)||1,k=Math.sign(d)*lim-d;
+ bu=u+gu/gl*k;bv=v+gv/gl*k;bd=Math.abs(k);
+ if(Math.abs(v)>C.ring-6&&Math.abs(u)-la<bd){bd=Math.abs(u)-la;bu=Math.sign(u)*la;bv=v}
+ if(Math.abs(u)>C.ring-6&&Math.abs(v)-la<bd){bd=Math.abs(v)-la;bv=Math.sign(v)*la;bu=u}
+ if(bd>14)return false;const hx=bu-u,hz=bv-v,hl=Math.hypot(hx,hz)||1,into=-(Math.sin(P.yaw)*hx+Math.cos(P.yaw)*hz)/hl*Math.sign(P.spd||1);P.x=C.x+bu;P.z=C.z+bv;P.spd*=1-.03*Math.max(0,into);return into>.93&&Math.abs(P.spd)>9}
 if(BIGW)for(const o of SPANS){if(o.id==='east')o.hub=-1;if(o.id==='nova'||o.id==='wilds')o.hub=1}
 // ----- roads on the new lands (world coordinates) -----
 const LROADS=[];
@@ -2129,6 +2139,7 @@ for(const[bx,bz]of [[25,-25]])for(let k=0;k<10;k++){const a=k/10*Math.PI*2,x=bx+
  W.add(SPHL,col(0x3f8f3c),[x,WALK+.7,z],[1.2,.9,1.2],0,{t:T.leaf,r:1.5})}
 
 const BEACONS={t1:[0,44],t2:[75,100],t3:[0,145],t4:[-70,185],t5:[0,360],f1:[50,25],k1:[-100,-62],m1:[75,-50],m2:[70,185],m3:[-702,100],m4:[-345,0],m5:[-205,8],m6:[100,40],m7:[25,2],m8:[-832,160],m9:[150,350],m10:[30,150],m11:[-20,185],m12:[-100,-30],m13:[0,262],m14:[-50,0],m15:[160,0],m16:[245,-245],m17:[290,250],m18:[330,215],m19:[100,185],m20:[-215,12]};
+if(BIGW)Object.assign(BEACONS,{r2:[LAND.wilds.x+66,LAND.wilds.z+33],c2:[LAND.titan.x+9,LAND.titan.z-226],h2:[LAND.nova.x+28,LAND.nova.z+124],p2:[-45,150],b2:[LAND.coral.x,LAND.coral.z+262]});
 let tries=0;while(trees.length<380&&tries<14000){tries++;const x=(R()*2-1)*430,z=(R()*2-1)*430,h=H(x,z);
  if(h<2.4||h>50||Math.abs(x)<126&&Math.abs(z)<126)continue;if(Math.abs(z-170)<24&&Math.abs(x)<128)continue;if(nearRoad(x,z,8))continue;
  if(SPOTS.some(s=>dist2(s.x,s.z,x,z)<6))continue;if(windmills.some(w=>dist2(w.x,w.z,x,z)<9))continue;if(Object.values(BEACONS).some(b=>dist2(b[0],b[1],x,z)<10))continue;
@@ -5420,7 +5431,7 @@ function save(){if(WIPED)return;try{S.tod=ENV.tod;S.cores=cores.filter(c=>c.got)
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE)||'null')}catch(e){}
  if(!d&&!window.BI_UNLOCK){try{const o=JSON.parse(localStorage.getItem('boltIsland.v1')||'null');if(o){d={cores:o.c||[],rings:o.r||[],coins:(o.c||[]).length*25+(o.r||[]).length*15,xp:(o.c||[]).length*10+(o.r||[]).length*15,muted:!!o.muted}}}catch(e){}}
  if(!d)return;
- for(const k of ['coins','xp','gun','won','muted','gfx','gfxSet','tmode','music','tod','buddy','cannon','wreck','spaceVisits','boatK','animalCore','animal','ssGift','unlockInit','gday','tmV2','temple','templeV','templeDay','cave','seenL','upg'])if(d[k]!=null)S[k]=d[k];if(Array.isArray(d.out))S.out=d.out.filter(x=>typeof x==='string');if(d.seen&&typeof d.seen==='object')S.seen=d.seen;if(d.gen)S.gen=d.gen;if(!d.boatK&&S.own&&d.own&&d.own.bigBoat)S.boatK='bigBoat';if(Array.isArray(d.friends))S.friends=d.friends.filter(x=>typeof x==='string');if(!['cycle','day','night'].includes(S.tmode))S.tmode='night';if(!d.tmV2){if(S.tmode==='cycle')S.tmode='night';S.tmV2=true}
+ for(const k of ['coins','xp','gun','won','muted','gfx','gfxSet','tmode','music','tod','buddy','cannon','wreck','spaceVisits','boatK','animalCore','animal','ssGift','unlockInit','gday','tmV2','temple','templeN','templeV','templeDay','cave','seenL','upg'])if(d[k]!=null)S[k]=d[k];if(Array.isArray(d.out))S.out=d.out.filter(x=>typeof x==='string');if(d.seen&&typeof d.seen==='object')S.seen=d.seen;if(d.gen)S.gen=d.gen;if(!d.boatK&&S.own&&d.own&&d.own.bigBoat)S.boatK='bigBoat';if(Array.isArray(d.friends))S.friends=d.friends.filter(x=>typeof x==='string');if(!['cycle','day','night'].includes(S.tmode))S.tmode='night';if(!d.tmV2){if(S.tmode==='cycle')S.tmode='night';S.tmV2=true}
  for(const k of ['mdone','own','plots','academy','garden'])if(d[k]&&typeof d[k]==='object')S[k]=d[k];
  if(d.colors)for(const k in DEF_COLORS)if(Number.isFinite(d.colors[k]))S.colors[k]=d.colors[k];
  S.coins=Math.max(0,S.coins|0);S.xp=Math.max(0,S.xp|0);if(S.gfx!=='fast'&&S.gfx!=='low')S.gfx='fancy';
@@ -5619,7 +5630,7 @@ function collide(r,h,isPlane){if(TEMPLE_IN())return TEMPLE.collide(r);if(SPACE.o
   const limit=9.88-r;
   if(Math.abs(P.z-120)>limit){P.z=120+Math.sign(P.z-120)*limit;hit=true}
  }
- if(spanRail(r))hit=true;
+ if(spanRail(r))hit=true;if(P.mode===4&&BIGW&&landOf(P.x,P.z)===LAND.coral&&canalRail(r))hit=true;
  for(const b of boxesAt(P.x,P.z)){if(b.off||b.step||P.y>=b.top-.05||P.y+h<b.bot)continue;const x0=b.x0-r,x1=b.x1+r,z0=b.z0-r,z1=b.z1+r;
   if(P.x>x0&&P.x<x1&&P.z>z0&&P.z<z1){const a=P.x-x0,bb=x1-P.x,c=P.z-z0,d=z1-P.z,m=Math.min(a,bb,c,d);
    if(m===a)P.x=x0;else if(m===bb)P.x=x1;else if(m===c)P.z=z0;else P.z=z1;hit=true}}
@@ -6177,7 +6188,7 @@ const MISSIONS=(()=>{
  const waterPts=(pts)=>pts.map(([x,z])=>{let X=x,Z=z;for(let k=0;k<40&&H(X,Z)>-3;k++){const l=Math.hypot(X,Z)||1;X+=X/l*6;Z+=Z/l*6}return[X,Z]});
  // ---------- meshes made just for missions ----------
  const MM={
-  crate:M('crate'),star:M('star'),flag:M('flag'),
+  crate:M('crate'),star:M('star'),flag:M('flag'),crystal:build(g=>{for(let i=0;i<4;i++){const a=i*2.1,k=i?.62:1;g.add(OCT,col(i%2?0xffc62e:0xff9a12,.85),[i?.55*Math.cos(a):0,(i?-.35:0),i?.55*Math.sin(a):0],[.62*k,1.5*k,.62*k],[i?.3*Math.sin(a):0,a,i?-.3*Math.cos(a):0])}g.add(TOR,col(0xffffff,.8),[0,0,0],[1.9,1.9,1.9],[Math.PI/2,0,0])}),
   pizza:build(g=>{g.add(BOX,col(0xf4ead6),[0,.25,0],[2,.5,2],0,{t:T.panel,r:2});g.add(CYL20,col(0xd62828,.4),[0,.52,0],[.7,.04,.7]);g.add(BOX,col(0xd62828),[0,.53,-.55],[1.2,.03,.25])}),
   door:build(g=>{g.add(TORZ,col(0xffd166,.9),Z3,O3,[Math.PI/2,0,0])}),
   trash:build(g=>{g.add(SPHM,col(0x2b2f36),[0,.55,0],[1,.85,1],0,{r:.6});g.add(CONE7,col(0x2b2f36),[0,1.35,0],[.35,.45,.35]);g.add(TOR,col(0xffd166),[0,1.25,0],[.4,.4,.4],[Math.PI/2,0,0])}),
@@ -6328,7 +6339,30 @@ const MISSIONS=(()=>{
   tick(a){const s=a.st[a.i];if(!s)return'win';a.zn.r[1]+=.02;const ok=s.f==null||P.mode===s.f;if(ok&&Math.hypot(P.x-s.x,(P.y+1.2)-s.y,P.z-s.z)<(s.f===3?14:8)){a.i++;SFX.ring();emit(s.x,s.y+2,s.z,40,CONF,10,.6,1,4);
     if(a.i>=a.st.length){for(let i=0;i<10;i++)setTimeout(()=>{const x=STAD[0]+(Math.random()-.5)*60,z=STAD[1]+(Math.random()-.5)*90;emit(x,45+Math.random()*20,z,80,[[1,.3,.3],[.3,.6,1],[1,.85,.3],[.6,1,.5]],18,.9,2.2,4,2);SFX.pop()},i*300);return'win'}
     const n=a.st[a.i];a.zn.p=[n.x,n.y+.4,n.z];toast('Next: '+n.n,3)}return null},
-  goal(a){const s=a.st[a.i];return s&&[s.x,s.y+2,s.z]},status(a){const s=a.st[a.i];return s?`${a.i+1} of 5: ${s.n}`:'Parade!'}}]})();
+  goal(a){const s=a.st[a.i];return s&&[s.x,s.y+2,s.z]},status(a){const s=a.st[a.i];return s?`${a.i+1} of 5: ${s.n}`:'Parade!'}},
+ // ===== The new lands: one job for every shape =====
+ ...(!BIGW?[]:[
+ {id:'r2',grp:'w',form:0,name:'Temple Explorer',desc:'Walk into the jungle temple, solve its three rooms and find the treasure!',xp:150,coins:300,
+  start(a){a.n=S.templeN||0},tick(a){return(S.templeN||0)>a.n?'win':null},goal(){return TEMPLE.goal()},status(){return TEMPLE.status()},
+  fact:'Real explorers found Maya temples hidden deep in the jungle. Some of them are more than 2,000 years old!'},
+ {id:'c2',grp:'w',form:1,name:'Crystal Haul',desc:'Drive around Titan Ridge, pick up 6 power crystals and bring them to the Titan Engine.',xp:120,coins:260,
+  start(a){const L=LAND.titan;itemsStart(a,[[60,-204.6],[204.6,-60],[204.6,120],[0,186],[-204.6,110],[-204.6,-90]].map(([u,v],i)=>({x:L.x+u,z:L.z+v,y:L.g+2,mesh:MM.crystal,form:1,r:6,bob:true,msg:`Crystal ${i+1}! `.trim()})));for(const o of a.it)o.msg='Got a crystal!';a.z=[L.x,L.g,L.z-82];a.zn=zone(a,a.z[0],a.z[1],a.z[2],9,0xffa42e);a.zn.vis=false},
+  tick(a,dt){if(!a.full){if(itemsTick(a,dt)==='win'){a.full=true;a.zn.vis=true;toast('All 6! Bring them to the Titan Engine.',3)}return null}a.zn.r[1]+=.02;if(P.mode===1&&dist2(P.x,P.z,a.z[0],a.z[2])<10){for(let i=0;i<5;i++)setTimeout(()=>emit(a.z[0]+(Math.random()-.5)*30,LAND.titan.g+20+Math.random()*20,a.z[2]+22,50,[[1,.75,.2],[1,.5,.1],[1,1,.7]],14,.8,1.6,3,4),i*260);return'win'}return null},
+  goal(a){return a.full?[a.z[0],a.z[1]+3,a.z[2]]:itemsGoal(a)},status(a){return a.full?'Drive to the Titan Engine':itemsStat(a,'Crystals')},
+  fact:'Crystals grow! Salt, sugar and snowflakes are all crystals too.'},
+ {id:'h2',grp:'w',form:2,name:'Rooftop Delivery',desc:'Hook 3 packages in Nova City and set each one down on a glowing rooftop pad.',xp:120,coins:260,
+  start(a){const L=LAND.nova;a.z=L.pads.slice(0,3).map(p=>({x:p[0],y:p[1],z:p[2],ok:false,n:zone(a,p[0],p[1],p[2],7,0x22d3ee)}));a.c=[[20,128],[28,136],[36,128]].map(([u,v])=>lift(a,L.x+u,L.z+v,MM.crate))},
+  tick(a){for(const l of a.c)if(!l.done&&!l.carried&&l.ground)for(const z of a.z)if(!z.ok&&dist2(l.x,l.z,z.x,z.z)<13&&Math.abs(l.y-z.y)<2.4){l.done=true;z.ok=true;z.n.vis=false;SFX.core();emit(l.x,l.y+1,l.z,40,CONF,8,.6,1,4);toast('Package delivered!',1.8)}return a.c.every(l=>l.done)?'win':null},
+  goal(a){if(P.carry){let b=null,bd=1e9;for(const z of a.z)if(!z.ok){const d=dist2(z.x,z.z,P.x,P.z);if(d<bd){bd=d;b=z}}return b&&[b.x,b.y+2,b.z]}let b=null,bd=1e9;for(const l of a.c)if(!l.done){const d=dist2(l.x,l.z,P.x,P.z);if(d<bd){bd=d;b=l}}return b&&[b.x,b.y+3,b.z]},status(a){return`Packages ${a.c.filter(l=>l.done).length} of 3`},
+  fact:'Some cities already test drones that bring small packages right to people’s homes!'},
+ {id:'p2',grp:'w',form:3,name:'Grand Tour',desc:'Take the plane on a tour of all four new lands. Fly through every golden ring!',xp:150,coins:400,
+  start(a){const N=LAND.nova,C=LAND.coral,T2=LAND.titan,W=LAND.wilds;gatesStart(a,[[250,60,40],[520,90,-260],[800,110,-640],[N.x-60,120,N.z+230],[N.x+110,96,N.z+20],[N.x+40,90,N.z-150],[1290,100,-700],[1310,100,-200],[1290,100,360],[W.x+150,100,W.z-240],[W.x+96,92,W.z+60],[W.x-120,76,W.z+90],[560,90,1220],[0,100,1290],[-560,100,1230],[T2.x+190,90,T2.z+60],[T2.x,96,T2.z-110],[T2.x-160,84,T2.z-60],[-1330,100,560],[-1340,100,0],[-1310,100,-520],[C.x-120,86,C.z+130],[C.x+30,70,C.z],[C.x+150,96,C.z+60],[-600,90,-640],[-220,70,-300],[-60,56,60]],0xffc62e,9);a.gr=14;a.f=0},
+  tick(a){const b=a.i,r=gatesTick(a,3);if(a.i>b&&[4,10,16,22].includes(b)){const F={4:'You are over Nova City! The Nova Spire is as tall as a 45-floor building.',10:'That is the jungle temple! Rainforests are home to more than half of all kinds of animals and plants.',16:'The Titan Engine! Big engines like this one turn wheels called turbines to make electricity.',22:'Coral Harbor! In the real city of Venice, people ride boats on canals instead of driving cars.'};FACT(F[b])}return r},
+  goal:gatesGoal,status(a){return gatesStat(a,'Ring')}},
+ {id:'b2',grp:'w',form:4,name:'Canal Dash',desc:'Race the boat through the canals of Coral Harbor. Go under the bridges and through every ring!',xp:120,coins:260,time:210,
+  start(a){const L=LAND.coral,R=[[0,232],[0,176],[0,136],[52,117.5],[96,104],[117.5,56],[117.5,-52],[104,-98],[52,-117.5],[-52,-117.5],[-104,-98],[-117.5,-52],[-117.5,52],[-104,98],[-52,117.5],[-6,128],[0,186],[0,250]];gatesStart(a,R.map(([u,v])=>[L.x+u,1.2,L.z+v]),0x19d9b5,5.6,[L.x,1.2,L.z+262]);a.gr=8.4;for(const q of a.g){q.y=.7;q.n.p[1]=.7}},
+  tick(a){return gatesTick(a,4)},goal:gatesGoal,status(a){return gatesStat(a,'Water ring')},
+  fact:'The Panama Canal lets ships cut through land between two oceans, so they skip a trip of about 8,000 miles!'}])]})();
 const beaconTex={};
 function beaconSign(m,done){const k=m.id+(done?'d':'');return beaconTex[k]||(beaconTex[k]=signTex(done?[NAMES[m.form].toUpperCase(),'✓ DONE']:[NAMES[m.form].toUpperCase(),'MISSION'],done?'#2fb36a':FORM_COL[m.form]))}
 const bQuad=t=>texMesh(a=>quadUV(a,7,3.5,0,0,0),t);
@@ -13886,10 +13920,10 @@ const CORE7=['t1','t2','t3','t4','t5','f1','k1'];let REPLAY=null;
 function mainOpen(){return !!S.legacyUnlock||['t1','t2','t3','t4','t5','f1','k1'].every(id=>S.mdone&&S.mdone[id])}
 function tutDone(){return ['t1','t2','t3','t4','t5'].every(id=>S.mdone[id])}
 function mAvail(m){if(m.grp==='t'){const T=MISSIONS.filter(x=>x.grp==='t');return T.slice(0,T.indexOf(m)).every(x=>S.mdone[x.id])}if(m.grp==='c')return true;
- if(!mainOpen())return false;return MISSIONS.filter(x=>x.grp==='m'&&!S.mdone[x.id]).slice(0,3).includes(m)}
+ if(!mainOpen())return false;if(m.grp==='w')return true;return MISSIONS.filter(x=>x.grp==='m'&&!S.mdone[x.id]).slice(0,3).includes(m)}
 function mShow(m){return S.mdone[m.id]?REPLAY===m.id:mAvail(m)}
-function missionListHTML(){const G=[['t','Tutorial (5 quick ones)'],['c','First jobs'],['m','Adventures']];
- return G.map(([g,t])=>`<h3 style="margin:14px 0 6px;font-size:15px">${t}${g==='m'&&!mainOpen()?' 🔒 Level 2':''}</h3><div class="mlist">${MISSIONS.filter(m=>m.grp===g).map(m=>{const d=!!S.mdone[m.id],av=mAvail(m);
+function missionListHTML(){const G=[['t','Tutorial (5 quick ones)'],['c','First jobs'],['m','Adventures'],...(BIGW?[['w','The new lands']]:[])];
+ return G.map(([g,t])=>`<h3 style="margin:14px 0 6px;font-size:15px">${t}${(g==='m'||g==='w')&&!mainOpen()?' 🔒 Level 2':''}</h3><div class="mlist">${MISSIONS.filter(m=>m.grp===g).map(m=>{const d=!!S.mdone[m.id],av=mAvail(m);
   return`<div class="mi ${d?'done':''}" style="${!d&&!av?'opacity:.5':''}"><span class="dot" style="background:${FORM_COL[m.form]}"><svg><use href="#${FORM_ICON[m.form]}"/></svg></span><span><b>${d?'✓ ':''}${m.name}</b><small>${m.desc}</small></span>${d||av?`<button data-gps="${m.id}">${d?'Play again':'Guide me'}</button>`:'<button disabled>Later</button>'}</div>`}).join('')}</div>`).join('')}
 const TUTS=document.createElement('div');TUTS.id='tutside';TUTS.className='hide';document.body.appendChild(TUTS);
 (()=>{const st=document.createElement('style');st.textContent=`#tutside{position:fixed;left:calc(var(--sal,0px) + 12px);top:calc(var(--sat,0px) + 118px);width:210px;z-index:19;background:rgba(255,255,255,.92);border-radius:16px;padding:10px 12px;font:700 13px Nunito,system-ui,sans-serif;color:#0f172a;box-shadow:0 6px 18px rgba(0,40,60,.2);border-left:6px solid #1d4ed8}
@@ -14261,11 +14295,14 @@ if(BIGW)TEMPLE=(()=>{
   // doors slide up when their room is solved
   for(let i=0;i<3;i++){DO[i]=clamp(DO[i]+(K.solved[i]?dt*.42:-dt),0,1);pose(slabs[i],[0,-8,-8][i],sstep(0,1,DO[i])*8.4,[-9.4,-49.4,-85.4][i])}
   // the treasure
-  if(z<-93&&K.solved[2]){if(!K.solved[3]&&dist2(x,z,-8,-104)<8.6){K.solved[3]=true;gold=5;SFX.win();const first=!S.temple,cn=first?200:S.templeDay===S.dayN?25:60;S.temple=1;S.templeDay=S.dayN;banner('You found the treasure!',first?'The Emerald Guardian is proud of you, Bolt!':'The temple is happy to see you again!',`<div class="rew"><span class="pill">+${cn} coins</span></div>`,5);addCoins(cn);if(first)addXP(60);save()}}
+  if(z<-93&&K.solved[2]){if(!K.solved[3]&&dist2(x,z,-8,-104)<8.6){K.solved[3]=true;gold=5;SFX.win();const first=!S.temple,cn=first?200:S.templeDay===S.dayN?25:60;S.temple=1;S.templeN=(S.templeN||0)+1;S.templeDay=S.dayN;banner('You found the treasure!',first?'The Emerald Guardian is proud of you, Bolt!':'The temple is happy to see you again!',`<div class="rew"><span class="pill">+${cn} coins</span></div>`,5);addCoins(cn);if(first)addXP(60);save()}}
   if(gold>0){gold-=dt;if(Math.random()<dt*26){const p=at(-8+(Math.random()-.5)*4,4.6,-105.6);emit(p[0],p[1],p[2],2,GOLD,7,.45,1.6,11,8);if(Math.random()<.4)SFX.coin()}}
   open+=((K.solved[3]?1:0)-open)*Math.min(1,dt*2.6);pose(lid,-8,3.8,-108.1,0,-open*1.75,0);
   pose(outp,-15.4,K.solved[3]?0:-20,-101.6);pose(outg,-15.4,K.solved[3]?0:-20,-101.6);if(K.solved[3]&&open>.9){if(dist2(x,z,-15.4,-101.6)>4)near=1;if(near&&dist2(x,z,-15.4,-101.6)<1.7){near=0;leave()}}
  }
+ // where the yellow arrow points while the Temple Explorer mission is on
+ K.goal=()=>{if(!K.on)return at(0,3,37);const w=(x,z,y=3)=>at(x,y,z);if(!K.solved[0]){return seq[si]==null?w(0,-6):w(BX[seq[si]],1,2)}const[x,z]=me();if(!K.solved[1]){if(z>-14)return w(0,-14);const i=wheelOn.findIndex(v=>!v);return w(WX[Math.max(0,i)],-24.4,2)}if(!K.solved[2]){if(z>-54)return w(-8,z>-26?-28:-56);const b=blk.find(q=>!q.ok);return b?w(b.x,b.z,5):w(-8,-84)}return z>-88?w(-8,-88):w(-8,-104,7)};
+ K.status=()=>!K.on?'Go into the temple':!K.solved[0]?'Room 1 of 3: colors':!K.solved[1]?'Room 2 of 3: water':!K.solved[2]?'Room 3 of 3: stones':'Open the treasure!';
  K.reset=reset;K.dbg={seq:()=>seq.slice(si),blk,TG,go:(x,z,y)=>{[P.x,P.z]=loc(x,z);P.y=y0+(y||0)}};
  return K})();
 /*</LANDS-B8>*/
