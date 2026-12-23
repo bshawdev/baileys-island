@@ -2658,9 +2658,9 @@ const KIT=(()=>{
  function install(TH,scene,geo12,U,TOON,EXT){
   const cache={hi:'hi',lo:'lo'},V=TH.Vector3,fr=new TH.Frustum(),pm=new TH.Matrix4(),sp=new TH.Sphere();
   const UK={uK:{value:0},uKN:U.uNight,uUW:UWU};K.U=UK;
-  const VERT0=`attribute vec3 aCol;attribute float aTG;attribute vec2 aUv;attribute vec4 aTint;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vLy;uniform float uK;\n`;
+  const VERT0=`attribute vec3 aCol;attribute float aTG;attribute vec2 aUv;attribute vec4 aTint;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vSe;varying float vLy;uniform float uK;\n`;
   const wind=`if(vS>15.5&&vS<16.5){float ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3+position.x*.4;float k=aUv.y*aUv.y;transformed.x+=sin(uK*7.+ph+aUv.y*4.)*k*.2;transformed.z+=cos(uK*8.3+ph+aUv.y*3.)*k*.16;transformed.y+=sin(uK*11.+ph)*k*.14;}if(vS>7.5&&vS<8.5){vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float hh=max(0.,transformed.y);float ph=uK*1.25+o.x*.13+o.z*.17;transformed.x+=(sin(ph)+.5*sin(ph*2.3+transformed.z*.8))*hh*.012;transformed.z+=cos(ph*.83)*hh*.009;transformed.y+=sin(ph*1.7+transformed.x*1.3+transformed.z)*.03*min(hh,3.)*.33;}`;
-  const FRAG0=CNETG+`uniform float uUW;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vLy;uniform float uK,uKN;
+  const FRAG0=CNETG+`uniform float uUW;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vSe;varying float vLy;uniform float uK,uKN;
    float kh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1.,0.)),f.x),mix(kh(i+vec2(0.,1.)),kh(i+vec2(1.,1.)),f.x),f.y);}
    float kh3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -2740,15 +2740,15 @@ const KIT=(()=>{
    if(uUW>.5&&vKW.y<-.1)kEmi+=smoothstep(.10,.0,cnet(vKW.xz*.155+vKW.y*.05,uK*.8))*max(0.,wN.y)*vec3(.40,.24,.34)*(1.-smoothstep(20.,58.,length(vViewPosition)));
    diffuseColor.rgb*=kb;`;
   const patch=(sh,depth)=>{sh.uniforms.uK=UK.uK;sh.uniforms.uKN=UK.uKN;sh.uniforms.uUW=UWU;
-   sh.vertexShader=VERT0+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sT=floor(aTG*.5+.001);vS=sT;vG=aTG-sT*2.;vU=aUv;vC=pow(max(aCol,vec3(0.)),vec3(2.2));if(sT==1.)vC*=aTint.rgb;vSd=aTint.a;vLy=transformed.y;'+wind+'vKW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+   sh.vertexShader=VERT0+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat sT=floor(aTG*.5+.001);vS=sT;vG=aTG-sT*2.;vU=aUv;vC=pow(max(aCol,vec3(0.)),vec3(2.2));if(sT==1.)vC*=aTint.rgb;vSe=step(1.5,aTint.a);vSd=aTint.a-2.*vSe;vLy=transformed.y;'+wind+'vKW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
    if(depth)return;
    sh.uniforms.uSee=SEEU;sh.fragmentShader='uniform vec4 uSee;\n'+FRAG0+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-   if(vS>7.5&&vS<8.5||vS>16.5){if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv);if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}}}`).replace('#include <map_fragment>',PAINTG)
+   if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=kRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=kMe;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
     .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;if(vS>7.5&&vS<8.5||vS>16.5){float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.5*max(0.,pk-.55);}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit70'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit71'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
@@ -2786,7 +2786,7 @@ const KIT=(()=>{
      if(d2>f2||uw&&t.small&&dx*dx+dz*dz<19)continue;const hi=d2<n2;if(!hi&&!t.lo&&t.plant==null)continue;
      if(!split&&(d2>14400||t.small)){sp.center.set(it.x,it.y+t.h*.5*it.sy,it.z);sp.radius=Math.max(t.h*.55*it.sy,t.r*1.45*it.s);if(!fr.intersectsSphere(sp))continue}
      let use=hi;if(!t[hi?'mh':'ml']){if(spent>lim){t.dirty=true;if(hi&&t.ml)use=false;else continue}else{const t0=performance.now();mesh(t,hi?'hi':'lo');spent+=performance.now()-t0}}
-     const m=mesh(t,use?'hi':'lo'),k=use?nh++:nl++;m.instanceMatrix.array.set(it.M,k*16);if(t.plant!=null)continue;const a=m.geometry.attributes.aTint.array;if(it.tint){a[k*4]=Math.pow(it.tint[0],2.2);a[k*4+1]=Math.pow(it.tint[1],2.2);a[k*4+2]=Math.pow(it.tint[2],2.2)}else a[k*4]=a[k*4+1]=a[k*4+2]=1;a[k*4+3]=it.seed}
+     const m=mesh(t,use?'hi':'lo'),k=use?nh++:nl++;m.instanceMatrix.array.set(it.M,k*16);if(t.plant!=null)continue;const a=m.geometry.attributes.aTint.array;if(it.tint){a[k*4]=Math.pow(it.tint[0],2.2);a[k*4+1]=Math.pow(it.tint[1],2.2);a[k*4+2]=Math.pow(it.tint[2],2.2)}else a[k*4]=a[k*4+1]=a[k*4+2]=1;a[k*4+3]=it.seed+(t.see?2:0)}
     for(const[m,n]of [[t.mh,nh],[t.ml,nl]]){if(!m)continue;m.count=n;m.visible=n>0;if(n){const im=m.instanceMatrix,ti=m.geometry.attributes.aTint;im.clearUpdateRanges();im.addUpdateRange(0,n*16);im.needsUpdate=true;if(t.plant==null){ti.clearUpdateRanges();ti.addUpdateRange(0,n*4);ti.needsUpdate=true}}}
     K.seen+=nh+nl}
    still=state==='play'&&Math.abs(P.spd||0)>.5?0:still+1;if(!spent&&!off&&K.runs>150&&still>12&&!window.__allkit)ahead(cx,cz);
@@ -8787,7 +8787,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    compilePlant(sh);sh.uniforms.uSee=SEEU;
    // leaves between the camera and Bolt open up, so a tree never hides him
    sh.fragmentShader='uniform vec4 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-   if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv);if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}}`).replace('#include <opaque_fragment>',`
+   if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
     float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     outgoingLight+=uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
     // Bolt's own light must not burn white spots into leaves right above him
@@ -8795,7 +8795,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     #include <opaque_fragment>`);
    sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
   };
-  plantMat.customProgramCacheKey=()=>pine?'pine43':'grove40';
+  plantMat.customProgramCacheKey=()=>pine?'pine44':'grove41';
   return plantMat
  }
  SEEU.value=new TH.Vector4();
@@ -16657,6 +16657,8 @@ if(BIGW)TEMPLE=(()=>{
 /*</LANDS-B8>*/
 // ----- far versions taken from the real models, so nothing turns into plain boxes in the distance. The number is how big a corner may be before it is merged away. -----
 if(BIGW){const F={hub:2.2,hq_blos:.85,st_press:2.1,sh_upgrade:1.5,ap_term:1.8,hb_back:1.5,cs_station:1.1,lab:1.6,zoo_gate:1.3,zoo_hall:1.35,st_board:1.1,hb_side:1.35,zh_zebra:1.27,zh_hippo:1.27,sh_paint:1.3,fm_barn:1.3,ap_hangar:1.4,ap_hangar2:1.4,hq_bk:1.24,lm_blimp:1.2,tw_tower:2.2,hb_paint:1.12,hq_lb:.9,cot_n:1,cot_p:1,cot_t:1,zoo_tickets:.75,zoo_snacks:.75,ap_jet:.6,rf_cafe:.7,ap_tower:1.42,rf_garden:.7,lm_mill:.94,lm_boat:.63,rf_solar:.6,fm_silo:1.1,fm_pump:.7,st_light:1.4,rf_sky:.7,ow_wall:.85,ow_wall2:.6,fm_tractor:.42,tc_hatch:.42,tc_hatchr:.42,tc_hatchb:.42,tc_taxi:.42,tc_van:.42,tc_pickup:.42,tc_police:.42,tc_ice:.45,tc_bus:.42,tc_ambulance:.42,pk_planter:.6,pk_stallb:.5,pk_stallp:.5,st_wall:.4,watertaxi:.45,sailboat:.63,archbridge:1.6,ncar:.42,ftaxi:.45,mono_nose:.55,mono_car:.55,busstop:.5,sg_frame:.45,dock:.53,pk_dock:.4,dish:.6,tdock:1.1,stonebridge:1.1,ropeseg:.4,sh_pad:.9,sh_padp:.9,sh_pady:.9,fm_fan:.5,nv_fount:.7};
+ // slim things turn see-through when they stand between the camera and Bolt, like the leaves do
+ for(const n of ['nlamp','holo','signal','mono_pier','lantern','tlamp','jtree','jpalm','kapok','stonelamp','torch','brazier','pillar','sign_wood','ropepost','pk_lamp','pk_post','pk_sign','pk_flags','pk_dockpost','fm_mail','fm_scare','ap_sock','ow_tree','hq_blos','co_flow','broad','fern','vinerock','orchid','jrock','tv_pier','tv_a','tv_b','wturb','tcrop0','tcrop1','tcrop2']){const k=KIT.types.get(n);if(k)k.see=true}
  for(const n in F){const k=KIT.types.get(n);if(!k)continue;const hi=k.hi,c=F[n];k.lo=g=>{hi(g);g.merge(c,{min:.1})}}}
 window.__bi={REVX,MISSG,GLBR,GLBV,SHLD,MSCH,SHX,missShield,missShow:i=>{MSCH.on=i;MSCH.t=999},MISS,rePatch,makeVIsland,openVBuy,vBuy,bossDmg,stepDays,newDay,bossNow,ENVX:()=>ENV,closeModal,setTmode:m=>{S.tmode=m},erupt,cougarStart,bossFight,pressY,BOSS,HPS,GAL,YF,VSLOT,VOL,hurt,knockedOut,yLitNow,R3:()=>R3,buildForms:()=>buildForms(),cam:a=>{camOv=a},spawnFriends:()=>spawnFriends(),FRS:()=>FRS,HELP:()=>HELP,fireGuns:()=>fireGuns(),transformF:(m)=>transform(m,true),SHARKS,stepSharks,sharkSpawn,teleportTo,openTeleport,setState:v=>{state=v},jst:()=>[jOn,jI,!!AC],hookAction,buildForms,mapBase,fireCannon,BLOCKS,FRIENDS,spawnFriends,fr:()=>FRS[0],frs:()=>FRS,CREW,talkTo,setGPS,clearGPS,ANIMALS,MISS,openAnimals,getAnimalCore,ROOMS,ZC,BEAR,TIGER,fireTurrets,launchStart,enterSpace,exitSpace,openConsole,lookAt3,stopLook,BODIES,SPACE,WRECK,tryDive,omegaStart,toggleOmega,BEAMS,OM,buyItem,boxes,solids,hqQ,setCam:v=>{camOv=v},worldSet,destroyAt,digAt,flushDestruction,P,S,cores,rings,MISSIONS,startMission,endMission,goMission,targets,lifts,shots,transform,keys,state:()=>state,act:()=>act,nearM:()=>nearM,addXP,addCoins,openShop,openPanel,hookAction,placeItem,level,H,BEACONS,PLOTS,closePanel,closeModal,hud,curPlot:()=>curPlot,inp,FX,traffic,peds,applyGfx,ENV};
 })();
