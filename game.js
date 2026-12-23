@@ -4030,7 +4030,7 @@ if(BIGW){
   meteor:KM(g=>{rock(g,PUR,0,0,0,2.1,1.85,1.95,3);rock(g,PUR2,.7,.6,-.4,1.3,1.2,1.3,8);for(const[a,b,r]of [[.4,.5,.52],[2.2,-.2,.46],[3.7,.5,.5],[5.2,-.4,.44],[1.3,-.7,.4]]){const k=2.0*Math.cos(b);g.ball(PUR2,k*Math.cos(a),1.8*Math.sin(b),k*Math.sin(a),r,r,r*.7)}const crack=(P)=>g.tube(C(0xffb02e,1),P.map(([a,b])=>[2.12*Math.cos(b)*Math.cos(a),1.88*Math.sin(b),1.98*Math.cos(b)*Math.sin(a)]),P.map((_,i)=>i===0||i===P.length-1?.06:.15),{seg:6,sub:1});crack([[.1,-.5],[.5,-.2],[.7,.1],[1.1,.05],[1.4,.4],[1.8,.35],[2.1,.7]]);crack([[1.1,.05],[1.2,-.4],[1.5,-.7]]);crack([[3,-.6],[3.4,-.2],[3.7,-.3],[4.1,.2],[4.6,.3]]);crack([[4.1,.2],[4.2,-.3],[4.6,-.6]])}),
   fact:KM(g=>{const Y0=.5,R=[],K=[C(0xbff0ff,1),C(0x4fc6ff,.95),C(0x2f8df0,.86),C(0x86deff,1),C(0x3aa6f8,.9),C(0x5fd0ff,.96)];for(let i=0;i<6;i++){const a=i/6*T2;R.push([.78*Math.cos(a),1.1,.78*Math.sin(a)])}for(let i=0;i<6;i++){const a=R[i],b=R[(i+1)%6];facet(g,K[i],[[[0,2.0,0],a,b]],Y0);facet(g,K[(i+2)%6],[[[0,-1.1,0],a,b]],Y0)}g.add(torP(.16,36,10),LV,[0,-.7,0],[1.3,1.3,1.3],[H2,0,0]);g.add(torP(.17,36,9),NV,[0,-.92,0],[1.22,1.22,1.22],[H2,0,0]);for(let i=0;i<8;i++){const a=i/8*T2+.2;g.rb(i%4?CY:AM,1.44*Math.cos(a),-.9,1.44*Math.sin(a),.12,.16,.44,.05,[0,-a,0])}g.prism(ngon(.7,20),[[-1.3,.5],[-1.1,1]],NV,{bot:1});g.ball(CY,0,-1.34,0,.24)}),
   firework:KM(g=>{const O=ngon(1,22);for(let i=0;i<5;i++)g.prism(O,[[.5+i*.3,.42],[.8+i*.3,.42]],i%2?C(0xffffff,.6):RED,{cap:0});g.prism(O,[[.36,.46],[.54,.46]],GD,{bot:1});g.prism(O,[[1.98,.56],[2.1,.58],[2.9,.05]],GD,{bot:1});g.cyl(WD,.0,-.3,0,.1,1.4);for(let i=0;i<4;i++){const a=i*H2;g.rb(RED,.52*Math.cos(a),.62,.52*Math.sin(a),.34,.5,.1,.05,[0,-a,0])}}),
-  trash:KM(g=>{g.ball(C(0x2f3560,.3),0,.6,0,1,.8,.95);g.ball(C(0x3a4274,.3),.42,.42,.3,.6,.5,.55);g.ball(C(0x272c52,.3),-.4,.4,-.2,.66,.5,.6);g.add(CONE7,C(0x2f3560,.3),[0,1.42,0],[.4,.5,.4]);g.add(torP(.2,20,7),AM,[0,1.26,0],[.32,.32,.32],[H2,0,0]);g.rb(CY,.3,.7,.86,.34,.1,.06,.03,[0,.3,.3])})
+  trash:KM(g=>{const B1=C(0x6f7fe0,.62),B2=C(0x8796f2,.66),B3=C(0x5a69c8,.6);g.ball(B1,0,.6,0,1,.8,.95);g.ball(B2,.42,.42,.3,.6,.5,.55);g.ball(B3,-.4,.4,-.2,.66,.5,.6);g.add(CONE7,B1,[0,1.42,0],[.4,.5,.4]);g.add(torP(.07,30,7),CY,[0,.16,0],[1.36,1.36,1.36],[H2,0,0]);g.ball(AM,0,1.72,0,.17);g.add(torP(.2,20,7),AM,[0,1.26,0],[.32,.32,.32],[H2,0,0]);g.rb(CY,.3,.7,.86,.34,.1,.06,.03,[0,.3,.3])})
  });
 
  // ---- the sea floor ----
@@ -7432,10 +7432,10 @@ const MISSIONS=(()=>{
   tick(a){const p=a.p;if(!p.carried&&p.ground&&dist2(p.x,p.z,a.z[0],a.z[2])<11&&p.y<9)return'win'},
   goal(a){return P.carry?[a.z[0],a.z[1]+3,a.z[2]]:[a.p.x,a.p.y+3,a.p.z]},status(){return P.carry?'Take the puppy to the park':'Find the puppy'}},
  {id:'m13',grp:'m',form:0,name:'Beach Party Torches',desc:'Light the 4 beach torches with your Fire Cannon for the big party.',xp:100,coins:180,
-  start(a){let pts=beachRing(4,-.32,.32);if(pts.length<4)pts=[[-30,276],[-10,280],[10,280],[30,276]];a.t=pts.map(([x,z])=>{const y=gnd(x,z);return{x,y,z,n:sm(a,MM.torch,x,y,z),lit:false}});
-   sprayStart(a,a.t.map(t=>({x:t.x,y:t.y+3.3,z:t.z,r:2.8,rate:.12})),'flame');a.sp.forEach((q,i)=>q.onDone=()=>{a.t[i].lit=true;SFX.ring()});
+  start(a){let pts=beachRing(4,-.32,.32);if(pts.length<4)pts=[[-30,276],[-10,280],[10,280],[30,276]];a.tc=pts.map(([x,z])=>{const y=gnd(x,z);return{x,y,z,n:sm(a,MM.torch,x,y,z),lit:false}});
+   sprayStart(a,a.tc.map(t=>({x:t.x,y:t.y+3.3,z:t.z,r:2.8,rate:.12})),'flame');a.sp.forEach((q,i)=>q.onDone=()=>{a.tc[i].lit=true;SFX.ring()});
    equip('fire',touchUI()?'Fire Cannon ready! Aim at the torch tops and hold Fire.':'Fire Cannon ready! Aim at the torch tops and hold F.')},
-  tick(a){for(const t of a.t)if(t.lit&&Math.random()<.7)emit(t.x,t.y+3.6,t.z,1,FLAME,2,.6,.5,-4,3);return a.t.every(t=>t.lit)?'win':null},goal:sprayGoal,status(a){return sprayStat(a,'Torches')},
+  tick(a){for(const t of a.tc)if(t.lit&&Math.random()<.7)emit(t.x,t.y+3.6,t.z,1,FLAME,2,.6,.5,-4,3);return a.tc.every(t=>t.lit)?'win':null},goal:sprayGoal,status(a){return sprayStat(a,'Torches')},
   fact:'Real fire is only for grown-ups! Robots like Bolt are built to handle heat safely.'},
  {id:'m14',grp:'m',form:0,name:'Meteor Shower',desc:'Space rocks are falling! Blast 6 of them with your Missile Cannon before they land.',xp:100,coins:220,
   start(a){a.hit=0;a.mt=[];a.sp=0;a.fact=false;equip('missile',touchUI()?'Missile Cannon ready! Tap Fire, the missiles find the rocks.':'Missile Cannon ready! Press F, the missiles find the rocks.')},
