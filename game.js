@@ -2882,7 +2882,7 @@ function street(P,w,kind,y){
 }
 const GTOP=[]; // flat tops of the city blocks: their paving and lawns are painted by the ground shader
 if(BIGW){
- for(const r of LROADS){if(r.kind==='trail'||r.kind==='jungle'){{const RV=r.L.river,q=[];let c=[];for(const p of r.p){if(RV&&lineD(p[0]-r.L.x,p[1]-r.L.z,RV)<13.5){if(c.length>1)q.push(c);c=[]}else c.push(p)}if(c.length>1)q.push(c);for(const s of q)street(s,r.w,r.kind,s.map(p=>landH(r.L,p[0],p[1])+.07))}continue}street(r.p,r.w,r.kind,r.L.g+.06)}
+ for(const r of LROADS){if(r.kind==='trail'||r.kind==='jungle'){{const RV=r.L.river,q=[];let c=[];for(const p of r.p){if(RV&&lineD(p[0]-r.L.x,p[1]-r.L.z,RV)<13.5){if(c.length>1)q.push(c);c=[]}else c.push(p)}if(c.length>1)q.push(c);if(r.kind==='jungle')for(const s of q)street(s,r.w,r.kind,s.map(p=>landH(r.L,p[0],p[1])+.07))}continue}street(r.p,r.w,r.kind,r.L.g+.06)}
  // zebra crossings where Nova City's avenues meet
  {const N=LAND.nova;for(const u of [-105,105])for(const v of [-105,0,105])for(const[a,b]of [[u,v],[v,u]])for(const[dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){if(Math.abs(a+dx*20)>208||Math.abs(b+dz*20)>208)continue;for(let k=-3;k<=3;k++){const s=RD.a.length,x=N.x+a+dx*8+(dz?k*1.2:0),z=N.z+b+dz*8+(dx?k*1.2:0);RD.add(BOX,col(0xe8ecff,.34),[x,N.g+.09,z],[dx?2.6:.62,.02,dz?2.6:.62])}}}
  // ----- bridge decks -----
@@ -9024,11 +9024,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const cell=(2*G.S/n)**2,seen=new Uint8Array(n*n),st=[];for(let q=0;q<n*n;q++){if(seen[q]||V[q]>=0)continue;const part=[];let lo=0;st.push(q);seen[q]=1;while(st.length){const c=st.pop(),i=c%n,j=c/n|0;part.push(c);if(V[c]<lo)lo=V[c];if(i>0&&!seen[c-1]&&V[c-1]<0){seen[c-1]=1;st.push(c-1)}if(i<n-1&&!seen[c+1]&&V[c+1]<0){seen[c+1]=1;st.push(c+1)}if(j>0&&!seen[c-n]&&V[c-n]<0){seen[c-n]=1;st.push(c-n)}if(j<n-1&&!seen[c+n]&&V[c+n]<0){seen[c+n]=1;st.push(c+n)}}if(part.length*cell<16||lo>-1)for(const c of part)V[c]=2}
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=V[j*n+i];if(v>=0&&v<1){let near=false;for(let b=-2;b<=2&&!near;b++)for(let c=-2;c<=2;c++){const x=i+c,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&V[y*n+x]<0){near=true;break}}if(!near)v=2}a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(v,-16,16))}
   const t=LWNT[k]=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true}
+ // how far every spot of the jungle is from the edge of the nearest trail (below zero: on it), so the trails keep one even width
+ const TRLT=BIGW?(()=>{const W=LAND.wilds,n=400,S=350,a=new Uint16Array(n*n),A=LROADS.filter(q=>q.L===W).map(q=>{const p=q.p.map(([x,z])=>[x-W.x,z-W.z]);return{p,w:q.w/2+(q.kind==='trail'?0:.7),x0:Math.min(...p.map(v=>v[0]))-14,x1:Math.max(...p.map(v=>v[0]))+14,z0:Math.min(...p.map(v=>v[1]))-14,z1:Math.max(...p.map(v=>v[1]))+14}});
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
+  const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground63';
+ groundMat.customProgramCacheKey=()=>'ground68';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
-  if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC;\n'+HQGL())}
+  if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC,uTrl;\n'+HQGL())}
   // Keep blended slope vertices out of the road and pavement atlas slots.
   sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
    bool mountain=vWp.y>${BIGW?'9.':'27.'} && distance(vWp.xz,vec2(-200.))<116.${BIGW?`&&max(abs(vWp.x-(${STAD[0].toFixed(1)}))-44.,abs(vWp.z-(${STAD[1].toFixed(1)}))-66.)>3.`:''};
@@ -9079,7 +9083,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      }else t=vWp.y<2.6&&vCol.b>vCol.r*.42?4.:vWp.y>2.7&&vCol.r>vCol.g*1.12?12.:7.;
     }
     else if(LD==3)t=vWp.y<1.9?7.:4.;
-    else t=upf<.76&&vWp.y>.4?4.:vCol.r>vCol.g*1.25&&vWp.y>2.4?23.:7.;
+    else{ // jungle trails: trodden earth with a ragged edge, tufts of green reaching in from both sides
+     float td=textureLod(uTrl,(vWp.xz-vec2(${LAND.wilds.x.toFixed(1)},${LAND.wilds.z.toFixed(1)}))/700.+.5,0.).r+2.1*(vnz(vWp.xz*.42)*.5+vnz(vWp.xz*1.5)*.32+vnz(vWp.xz*4.3)*.18-.5);
+     t=upf<.76&&vWp.y>.4?4.:td<0.&&vWp.y>2.2?23.:7.;
+     if(t==7.&&vWp.y>3.){float pr=vCol.r/(vCol.g+.0005);gCol=mix(vCol,vec3(.030,.150,.013),max(smoothstep(.34,.75,pr),smoothstep(8.6,5.2,td)));gCol*=1.-.38*smoothstep(.7,0.,td);}
+    }
    }`).replace('vec4 raw=atl',`
    // Fade out the second grass layer before reusing its atlas read
    // for sand. The warm vertex tint distinguishes coasts from ponds.
@@ -9087,7 +9095,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float beach=0.;
    vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;')
    // on the steep turf of Y Mountain the pattern is laid on from three sides, so it never smears down the slope
-   .replace('vec4 avg=texture2D(uAv',`if(mtG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;vec3 mq=vWp/7.,mr=vec3(-mq.z,mq.x+mq.y*.37,mq.y)*.61+vec3(.37,.71,.13);float mk=smoothstep(.3,.7,vnz(vWp.xz*.08+vWp.y*.05+3.1));raw=mix(atl(tl,mq.zy)*wn.x+atl(tl,mq.xz)*wn.y+atl(tl,mq.xy)*wn.z,atl(tl,mr.yz)*wn.x+atl(tl,mr.xy)*wn.y+atl(tl,mr.xz)*wn.z,mk);}
+   .replace('vec4 avg=texture2D(uAv',`if(mtG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;vec3 mq=vWp/7.,mr=vec3(-mq.z,mq.x+mq.y*.37,mq.y)*.61+vec3(.37,.71,.13);float mk=smoothstep(.3,.7,vnz(vWp.xz*.08+vWp.y*.05+3.1));raw=mix(atl(tl,mq.zy)*wn.x+atl(tl,mq.xz)*wn.y+atl(tl,mq.xy)*wn.z,atl(tl,mr.xz)*wn.x+atl(tl,mr.xy)*wn.y+atl(tl,mr.yz)*wn.z,mk);}
      vec4 avg=texture2D(uAv`).replace('float em=vGlow',`
    if(t==7.)base*=mix(vec3(.68,.92,1.22),vec3(.59,.89,1.26),uNight);
    if(coast>=1.){
@@ -9164,7 +9172,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    }
    totalEmissiveRadiance+=base*em`);
   // grass and rock are matt: Bolt's own light must not leave a white spot on a slope next to him
-  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(t<10.||t>22.)reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.04)+reflectedLight.directSpecular*.08);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(t<10.||t>22.)reflectedLight.directSpecular=min(reflectedLight.directSpecular,(t==7.||t==4.||t==23.?diffuseColor.rgb*.3+.004:vec3(.04))+reflectedLight.directSpecular*(t==7.?.01:.08));');
   const cut=sh.fragmentShader.indexOf('vec3 gCol=vCol;')+15;if(cut>15)sh.fragmentShader=sh.fragmentShader.slice(0,cut)+sh.fragmentShader.slice(cut).replace(/\bvCol\b/g,'gCol');
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
