@@ -4373,7 +4373,16 @@ if(BIGW)LSTEP.push([null,()=>{
  if(Math.abs(P.x+757)<90&&Math.abs(P.z-120)<90){if(OLD.isle)KIT.pose(OLD.isle,OLD.isle.x,9.2+.08*Math.sin(time*1.3),OLD.isle.z,time*.3);if(OLD.globe)KIT.pose(OLD.globe,OLD.globe.x,OLD.globe.y,OLD.globe.z,time*.5,.35,0)}
  if(OLD.sock)KIT.pose(OLD.sock,OLD.sock.x,OLD.sock.y,OLD.sock.z,.8+.35*Math.sin(time*.6)+.1*Math.sin(time*3.1),.05*Math.sin(time*4),0)
 }]);
-function stepLands(dt){
+let MT0=0;
+function placeMover(m){
+ const q=pathAt(m.p,m.s),dx=Math.sin(q.yaw),dz=Math.cos(q.yaw),o=-(m.off||0),rev=m.sp<0||m.flip?Math.PI:0;
+ let y=(m.y||0)+q.y,pt=q.pitch*(rev?-1:1),rl=0;
+ if(m.kind==='air'){y+=Math.sin(MT0*1.1+m.y)*.5;rl=Math.sin(MT0*.9+m.y)*.05}
+ else if(m.kind==='boat'){y+=Math.sin(MT0*1.6+m.s*.05)*.09;rl=Math.sin(MT0*1.2+m.s*.03)*.03}
+ KIT.pose(m.it,q.x-dz*o,y,q.z+dx*o,q.yaw+rev,pt,rl);
+ if(m.sol){m.sol.x=m.it.x;m.sol.z=m.it.z;m.sol.top=m.it.y+m.solH}
+}
+function stepLands(dt){MT0=time;
  if(!BIGW||SPACE.on||TEMPLE_IN())return;
  for(const L of LANDL){const a=Math.max(Math.abs(eye[0]-L.x),Math.abs(eye[2]-L.z)),b=Math.max(Math.abs(P.x-L.x),Math.abs(P.z-L.z));L.d=Math.min(a,b)-300;L.act=L.d<(S.gfx==='low'?260:780);L.close=L.d<140}
  for(const m of MOVERS){
@@ -4384,21 +4393,17 @@ function stepLands(dt){
    if(m.L.close){if(Math.abs(P.y-it.y)<5&&ah(P.x,P.z,m.r*2+6)){stop=true;m.w=(m.w||0)+dt;if(m.w>1.6&&(m.h||0)<=0){m.h=5;if(m.kind==='car'){tone(430,430,.16,'square',.045);tone(430,430,.16,'square',.045,.24)}else tone(210,210,.5,'square',.04)}}else m.w=0;m.h=(m.h||0)-dt;
     if(!stop)for(const o of MOVERS)if(o!==m&&o.L===m.L&&o.kind===m.kind&&Math.abs(o.it.x-it.x)<22&&Math.abs(o.it.z-it.z)<22&&ah(o.it.x,o.it.z,m.r+(o.r||2)+4)&&(o.id||0)<(m.id||1)){stop=true;break}}
    m.v+=((stop?0:sp)-m.v)*Math.min(1,dt*(stop?5:1.6));sp=m.v}
-  m.s+=sp*dt;const q=pathAt(m.p,m.s),dx=Math.sin(q.yaw),dz=Math.cos(q.yaw),o=-(m.off||0),rev=m.sp<0||m.flip?Math.PI:0;
-  let y=(m.y||0)+q.y,pt=q.pitch*(rev?-1:1),rl=0;
-  if(m.kind==='air'){y+=Math.sin(time*1.1+m.y)*.5;rl=Math.sin(time*.9+m.y)*.05}
-  else if(m.kind==='boat'){y+=Math.sin(time*1.6+m.s*.05)*.09;rl=Math.sin(time*1.2+m.s*.03)*.03}
-  KIT.pose(m.it,q.x-dz*o,y,q.z+dx*o,q.yaw+rev,pt,rl);
-  if(m.sol){m.sol.x=m.it.x;m.sol.z=m.it.z;m.sol.top=m.it.y+m.solH}
+  m.s+=sp*dt;placeMover(m)
  }
  for(const[L,fn]of LSTEP)if(!L||L.act)fn(dt)
 }
-if(BIGW){MOVERS.forEach((m,i)=>m.id=i+1);
+if(BIGW){MOVERS.forEach((m,i)=>{m.id=i+1;placeMover(m)}); // on their roads from the start (they used to wait in the middle of town until someone came near)
  const N=LAND.nova;
  LSTEP.push([N,()=>{const r=N.ring;KIT.pose(r,r.x,N.g+113+Math.sin(time*.4)*1.2,r.z,time*.16,.06*Math.sin(time*.23),.05*Math.cos(time*.19));for(const s of N.signs)KIT.pose(s,s.x,s.y,s.z,time*.9+s.x)}]);
- const Q=LAND.coral;
+ const Q=LAND.coral;for(const f of Q.tank)f.it.hide=true;
  LSTEP.push([Q,()=>{const w=Q.wheel,a=time*.085,c=Math.cos(w.yaw),s=Math.sin(w.yaw);KIT.pose(w.rim,w.x,w.y+36,w.z,w.yaw,0,a);w.pods.forEach((p,i)=>{const b=a+i*Math.PI/6,u=w.R*Math.cos(b),v=w.R*Math.sin(b);KIT.pose(p,w.x+u*c,w.y+36+v,w.z-u*s,w.yaw,0,Math.sin(time*1.3+i)*.05)});
   for(const o of Q.moored)KIT.pose(o,o.x,Math.sin(time*1.4+o.x)*.1,o.z,o.yaw,0,Math.sin(time*.9+o.z)*.035);
+  for(const f of Q.tank)f.it.hide=!Q.close;
   if(Q.close)for(const f of Q.tank){const u=5+9.6*Math.sin(time*f.sp*.5+f.ph),d=Math.cos(time*f.sp*.5+f.ph)>0?1:-1,v=8.85,y=f.y+.8*Math.sin(time*.8+f.ph);KIT.pose(f.it,Q.x-166+u*f.c+v*f.s,Q.g+.26+y,Q.z-166-u*f.s+v*f.c,Math.PI/4+d*1.57,0,0,.9)}}])
  const T=LAND.titan;
  LSTEP.push([T,dt=>{const e=T.engine;e.tur.forEach((it,i)=>KIT.pose(it,it.x,it.y,it.z,Math.PI,0,time*e.T3[i][3]*2.2));e.pis.forEach((p,i)=>{const k=p.q.l*.62+1.9*p.k*Math.sin(time*2.1+i*2.1);KIT.pose(p.it,p.A[0]+p.q.d[0]*k,p.A[1]+p.q.d[1]*k,p.A[2]+p.q.d[2]*k,p.q.yaw,p.q.pitch,0)});
@@ -4515,6 +4520,7 @@ hqSign(['CEO OFFICE'],'#263d7d',-740,13,132,Math.PI/2,12,4);
 if(!BIGW)sign(['UPGRADE','SHOP'],'#d62828',SHOP[0],22,SHOP[1]+3.4,0,30,15);
 const plotSigns=PLOTS.map(p=>{const yaw=Math.atan2(-p.x,-p.z);return{p,x:p.x+Math.sin(yaw)*30,z:p.z+Math.cos(yaw)*30,yaw,n:null}});
 const coinStatue=addRoot(node(build(g=>{g.add(CYL20,col(0xffc93c,.25),Z3,[5,1.2,5],[Math.PI/2,0,0]);g.add(CYL20,col(0xfff1b8,.4),[0,0,.62],[3,.05,3],[Math.PI/2,0,0]);g.add(CYL20,col(0xfff1b8,.4),[0,0,-.62],[3,.05,3],[Math.PI/2,0,0])})));
+if(BIGW){coinStatue.mesh=OLD.coinM;coinStatue.s=[4.5,4.5,4.5]}
 coinStatue.p=BIGW?[SHOP[0],13,SHOP[1]+66]:[SHOP[0]-40,13,SHOP[1]+40];
 const pads=[];
 function pad(x,z,y,r,kind,extra){const n=addRoot(node(build(g=>{g.add(TORF,col(kind==='shop'?0x2fb36a:kind==='paint'?0x8b5cf6:0xffc93c,.9),Z3,[r,r,r],[Math.PI/2,0,0])})));n.p=[x,y+.3,z];
