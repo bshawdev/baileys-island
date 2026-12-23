@@ -889,7 +889,7 @@ function landColor(L,h,x,z,sl){
  const beach=()=>mix(mix(wet,sand,sstep(-1,.65,h)),turf,sstep(1.5+.6*n,3+.5*n,h));
  if(L.id==='nova'){if(q>c-46)return beach();if(Math.max(Math.abs(u),Math.abs(v))>216||GARD.nova.d(u,v)<0)return turf;return mix([.40,.43,.56],[.47,.50,.64],n)}
  if(L.id==='coral'){if(q>c-26)return mix(turf,mix(mix(wet,sand,sstep(-1,.65,h)),mix([.96,.80,.60],sand,.5),sstep(1,2,h)),h<1.4?1:sstep(c-13,c-8,q+5*n));if(h<3)return mix([.25,.55,.55],[.80,.68,.55],sstep(-3,3,h));if(Math.max(Math.abs(u),Math.abs(v))>228?L.sd(u,v,L.ring,40)>12:GARD.coral.d(u,v)<0)return LMAP?mix([.27,.53,.15],[.36,.62,.18],n):[.29,.55,.155];return mix([.90,.76,.60],[.97,.84,.68],n)}
- if(L.id==='titan'){const T0=[.88,.61,.41],g1=L.g+1.6;if(h<2.6)return mix(mix(wet,sand,sstep(-1,.65,h)),T0,sstep(1.2,2.6,h));
+ if(L.id==='titan'){const T0=[.88,.61,.41],g1=L.g+1.6;if(LMAP&&h>2.6)return h>8?[.66,.30,.18]:[.86,.46,.25];if(h<2.6)return mix(mix(wet,sand,sstep(-1,.65,h)),T0,sstep(1.2,2.6,h));
   const s=LMAP?.5:.5+.5*Math.sin(h*1.15+.8*Math.sin(u*.06)+.7*Math.sin(v*.05)),n2=LMAP?.5:.5+.5*Math.sin(u*.043+1.7*Math.sin(v*.031))*Math.cos(v*.052),a=mix(mix([.60,.34,.235],[.74,.46,.31],h>7?s:n),[.68,.40,.275],n2*.6),n3=.5+.5*Math.sin(u*.21+1.3*Math.sin(v*.13))*Math.sin(v*.17+1.1*Math.sin(u*.11)),k=LMAP?0:h>g1?.25*n3:Math.max(sstep(13,0,landRoadD(L,x,z)+9*n3)*.75,sstep(.62,.95,n3)*.45,sstep(c-34,c-14,q+8*n2)*.9);return sl>.8?mix(a,[.58,.31,.22],.8):mix(a,T0,k)}
  const rock=mix([.40,.37,.50],[.55,.50,.62],n),tr=Math.min(lineD(u,v,L.roads[0]),lineD(u,v,L.roads[1]));
  if(h<1.4)return q>c-L.bw-6?beach():mix([.20,.38,.36],[.42,.42,.40],sstep(-2,1.4,h));
@@ -932,7 +932,7 @@ function terrainColor(h,x,z,sl){
  {const L=landAt(x,z);if(L)return landColor(L,h,x,z,sl)}
  const sand=SBART?[1,.72,.49]:[.92,.84,.63],wet=SBART?[.93,.57,.45]:[.72,.67,.53],grass=SBART?[.31,.555,.155]:[.46,.68,.32],dark=SBART?[.205,.42,.105]:[.31,.54,.26],rock=SBART?[.55,.35,.72]:[.56,.54,.52],snow=[.97,.98,1],pave=SBART?[.80,.78,.73]:[.80,.78,.73];
  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
- if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return[.86,.78,.64];
+ if(inTown(x,z))return pave;if(hqQ(x,z)<149&&h>3.5)return[.50,.55,.61];if(dist2(x,z,SHOP[0],SHOP[1])<104&&h>3.5)return BIGW?[.30,.55,.155]:[.86,.78,.64];
  if(SBART&&h>-3&&dist2(x,z,...VOLC)<122){
   const a=Math.atan2(z-VOLC[1],x-VOLC[0]);
   const basalt=mix([.22,.145,.34],[.52,.34,.64],.5+.5*Math.cos(7*a-h*.08));
@@ -946,6 +946,7 @@ function terrainColor(h,x,z,sl){
  // Scallop the sand line on the outer islands, including newly risen ones.
  // Use existing elevations so the effect follows excavation and eruptions.
  if(SBART&&h<4.1&&(Math.abs(x)>500||Math.abs(z)>500||dist2(x,z,...ISLET)<50)&&pondDistance(x,z)>6){
+  if(BIGW)for(const p of PLOTS)if(dist2(x,z,p.x,p.z)<47)return grass; // the building plots are lawn right up to the beach
   const drift=.56*Math.sin(.17*x+.09*z)+.34*Math.cos(.29*z-.13*x);
   return mix(mix(wet,sand,sstep(-1,.65,h)),grass,sstep(1.64+drift,3.32+drift,h))
  }
@@ -8580,7 +8581,7 @@ function render(){
 const MAPW=BIGW?1720:1000,mapC=$('map'),mctx=mapC.getContext('2d'),MS=mapC.width;
 const mapBase=(()=>{const N=BIGW?1032:500,c=document.createElement('canvas');c.width=c.height=N;const x2=c.getContext('2d'),img=x2.createImageData(N,N);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const wx=-MAPW+(i+.5)/N*2*MAPW,wz=-MAPW+(j+.5)/N*2*MAPW,h=H(wx,wz);let c3;const LM=landAt(wx,wz);
-  if(LM)c3=landMap(LM,h,wx,wz);else if(h<0)c3=h<-6?[38,130,196]:[70,165,215];else if(inTown(wx,wz))c3=[214,208,196];else if(hqQ(wx,wz)<150)c3=[170,180,192];else if(dist2(wx,wz,SHOP[0],SHOP[1])<106)c3=[240,224,196];
+  if(LM)c3=landMap(LM,h,wx,wz);else if(h<0)c3=h<-6?[38,130,196]:[70,165,215];else if(inTown(wx,wz))c3=[214,208,196];else if(hqQ(wx,wz)<150)c3=[170,180,192];else if(BIGW&&dist2(wx,wz,SHOP[0],SHOP[1]+22)<64)c3=[158,152,214];else if(dist2(wx,wz,SHOP[0],SHOP[1])<106&&!BIGW)c3=[240,224,196];
   else if(dist2(wx,wz,VOLC[0],VOLC[1])<122)c3=h<2?[90,84,80]:[78,72,70];else if(h<2)c3=[236,220,165];else if(h<36)c3=[110,185,80];else if(h<125)c3=[140,136,130];else c3=[245,247,250];
   // the map wears the same night colours as the island
   const o=(j*N+i)*4,sea=h<0&&!LM||h<-.2&&LM&&c3[2]>c3[0]*1.6,lum=(c3[0]*.3+c3[1]*.59+c3[2]*.11);
