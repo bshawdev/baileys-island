@@ -3892,7 +3892,7 @@ if(BIGW){
  {const[x,z]=at(27.4,E0+Math.PI);KIT.put('zoo_hall',x,zy,z,OUT,{keep:1,s:.92});addSolid({x,z,r:9.6,top:zy+15,plane:true});for(const s of [-1,1]){const[a,b]=[x-s*12*sE*.92,z+s*12*cE*.92];addSolid({x:a,z:b,r:4.4,top:zy+7,plane:true})}}
  KIT.put('zoo_fount',ZC[0],zy,ZC[1],0,{keep:1});KIT.put('zoo_fount_fx',ZC[0],zy,ZC[1],0,{keep:1});
  {const[x,z]=al(80,-16.4);KIT.put('zoo_tickets',x,zy,z,Math.atan2(-sE,cE)+.5,{keep:1});const[a,b]=al(50,14.6);KIT.put('zoo_snacks',a,zy,b,Math.atan2(sE,-cE)-.35,{keep:1});const[c,d]=al(80,15);KIT.put('pk_stallp',c,zy,d,Math.atan2(sE,-cE),{keep:1});const[e,f]=al(72,14.6);KIT.put('pk_stallb',e,zy,f,Math.atan2(sE,-cE),{keep:1})}
- for(let k=0;k<7;k++){const e=ENCL[k],ice=e.kind==='penguin';for(const n of [ice?'zoo_ringice':'zoo_ring','zoo_glass','zh_'+e.kind])KIT.put(n,e.cx,zy,e.cz,e.yaw,{keep:1});OLD.rings.push({x:e.cx,z:e.cz,R:17.4,w:.9,top:zy+2.4});
+ for(let k=0;k<7;k++){const e=ENCL[k],ice=e.kind==='penguin';for(const n of [ice?'zoo_ringice':'zoo_ring','zoo_glass','zh_'+e.kind])KIT.put(n,e.cx,zy,e.cz,e.yaw,{keep:1});OLD.rings.push({x:e.cx,z:e.cz,R:17.4,w:.9,top:zy+2.4,yaw:e.yaw});
   const a=E0+(k+1)*Math.PI/4,c=Math.cos(a),q=Math.sin(a),T=(r,o)=>[ZC[0]+r*c-o*q,ZC[1]+r*q+o*c];
   {const[x,z]=T(41.4,5.4);KIT.put('zs_'+e.kind,x,zy,z,Math.atan2(-c,-q)-.25,{keep:1,s:1.12})}{const[x,z]=T(84,-5.6);KIT.put('zs_'+e.kind,x,zy,z,Math.atan2(c,q)+.25,{keep:1,s:1.12})}
   for(const[r,o]of [[88.4,4.6],[43,-4.9]])lampZ(...T(r,o));
@@ -8429,6 +8429,23 @@ function camDist(m){return m===5?(ANIM[S.animal]||ANIM.trex).cd:[SBART?7:9,SBART
 function camH(m){return m===5?(ANIM[S.animal]||ANIM.trex).ch:[SBART?3.1:4.2,SBART?4:4.6,S.own.twinHeli?8:6.5,6.2,P.sub?5.5:S.boatK==='battleship'?15:S.boatK==='bigBoat'?7.5:5.5][m]}
 function inBox(x,y,z){for(const b of boxesAt(x,z))if(!b.step&&!b.off&&y<b.top&&y>b.bot&&x>b.x0-.6&&x<b.x1+.6&&z>b.z0-.6&&z<b.z1+.6)return true;return false}
 let camOv=null;
+// Nothing solid may stand between Bolt and the camera. It looks over a low wall from higher up. In front of a house it
+// comes closer at once and goes back gently, and with hardly any room behind him it looks down over his shoulder.
+function camHid(x,y,z){
+ for(const b of landOf(x,z)?boxesAt(x,z):boxesNear(x,z)){if(b.step||b.off||y>=b.top+.1||y<=b.bot-.2||x<=b.x0-.35||x>=b.x1+.35||z<=b.z0-.35||z>=b.z1+.35)continue;
+  if(b.x1-b.x0<1.7&&b.z1-b.z0<1.7)continue;return true}
+ for(const s of solidsAt(x,z))if(s.r>1.9&&y<s.top&&Math.hypot(x-s.x,z-s.z)<s.r+.25)return true;
+ if(BIGW)for(const q of OLD.rings){const dx=x-q.x,dz=z-q.z;if(y<q.top+1.2&&Math.abs(Math.hypot(dx,dz)-q.R)<q.w+.2&&Math.abs(dx*Math.cos(q.yaw)-dz*Math.sin(q.yaw))>13.8)return true}
+ return false}
+const CAMUP=[2.7,4.4,5,0,6,4.2];
+function camRoom(dt,m,fx,fz){const cy=P.y+CTR(m),ax=cam.x-P.x,ay=cam.y-cy,az=cam.z-P.z,N=14;
+ const free=u=>{for(let i=2;i<=N;i++){const t=i/N;if(camHid(P.x+ax*t,cy+(ay+u)*t,P.z+az*t))return (i-1.15)/N}return 1};
+ let s=free(0),up=0;if(s<1)for(const u of [1.5,3,4.5]){const q=free(u);if(q>s+.12){s=q;up=u}if(q===1)break}
+ if(!(cam.k<=1)){cam.k=1;cam.u=0}
+ cam.k+=(s-cam.k)*(1-Math.exp(-dt*(s<cam.k?16:2.6)));cam.u+=(up-cam.u)*(1-Math.exp(-dt*7));if(s===1&&cam.k>.995&&cam.u<.01){cam.k=1;cam.u=0;return}
+ const put=k=>{const l=(1-sstep(.24,.62,k))*CAMUP[m];eye[0]=P.x+ax*k;eye[1]=cy+(ay+cam.u)*k+l;eye[2]=P.z+az*k;return inBox(eye[0],eye[1],eye[2])};
+ if(put(cam.k)&&cam.k>s){cam.k=s;put(s)}
+ const f=3*(.2+.8*sstep(.2,.62,cam.k));tgt[0]=P.x+fx*f;tgt[2]=P.z+fz*f}
 const SEEU={value:null}; // Bolt's place and size on screen for see-through leaves; w=0 switches it off
 function camera(dt){
  if(state==='title'){if(BIGW){/* the title: the lighthouse, the town and the sea */eye[0]=294+15*Math.sin(time*.08);eye[1]=11+1.5*Math.sin(time*.11);eye[2]=462+8*Math.cos(time*.06);tgt[0]=212;tgt[1]=29;tgt[2]=210;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}const a=time*.06;eye[0]=Math.cos(a)*190;eye[1]=85;eye[2]=Math.sin(a)*190;tgt[0]=0;tgt[1]=12;tgt[2]=0;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}
@@ -8439,7 +8456,8 @@ function camera(dt){
  cam.x+=(tx-cam.x)*kk;cam.z+=(tz-cam.z)*kk;cam.y+=(ty-cam.y)*(1-Math.exp(-dt*3.5));
  const UWP=pUnder();const fl=SPACE.on?-1e9:TEMPLE_IN()?TEMPLE.y0+1.2:UWP?H(cam.x,cam.z)+1.2:Math.max(H(cam.x,cam.z),0)+1.6;if(cam.y<fl)cam.y=fl;if(UWP&&cam.y>-.9)cam.y=-.9;
  tgt[0]=P.x+fx*3;tgt[1]=P.y+CTR(m)+.6;tgt[2]=P.z+fz*3;if(dragT>0||Math.abs(camYaw)>.05){cam.x=tx;cam.z=tz;cam.y=Math.max(ty,fl)}eye[0]=cam.x;eye[1]=cam.y;eye[2]=cam.z;
- if(inBox(eye[0],eye[1],eye[2])){for(let s=.9;s>=.15;s-=.075){const x=P.x+(cam.x-P.x)*s,y=P.y+CTR(m)+(cam.y-P.y-CTR(m))*s,z=P.z+(cam.z-P.z)*s;eye[0]=x;eye[1]=y;eye[2]=z;if(!inBox(x,y,z))break}}
+ if(m!==3&&!SPACE.on&&!UWP&&!TEMPLE_IN())camRoom(dt,m,fx,fz);
+ else if(inBox(eye[0],eye[1],eye[2])){for(let s=.9;s>=.15;s-=.075){const x=P.x+(cam.x-P.x)*s,y=P.y+CTR(m)+(cam.y-P.y-CTR(m))*s,z=P.z+(cam.z-P.z)*s;eye[0]=x;eye[1]=y;eye[2]=z;if(!inBox(x,y,z))break}}
  PLIGHT[0]=P.x;PLIGHT[1]=P.y+(P.mode===0?4.2:3.2);PLIGHT[2]=P.z;PLIGHT[3]=SPACE.on||state==='title'?0:ENV.night*1.15;
  if(CAMKICK>0){CAMKICK=Math.max(0,CAMKICK-dt);const k=CAMKICK*.5;eye[1]+=Math.sin(time*55)*k;eye[0]+=Math.sin(time*47)*k*.6}
  if(SPACE.on&&!camOv&&interior)interior.cameraClip();if(!camOv&&TEMPLE_IN())TEMPLE.clip();
@@ -8873,7 +8891,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=V[j*n+i];if(v>=0&&v<1){let near=false;for(let b=-2;b<=2&&!near;b++)for(let c=-2;c<=2;c++){const x=i+c,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&V[y*n+x]<0){near=true;break}}if(!near)v=2}a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(v,-16,16))}
   const t=LWNT[k]=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true}
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground53';
+ groundMat.customProgramCacheKey=()=>'ground54';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC;\n'+HQGL())}
@@ -8989,7 +9007,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    }
    totalEmissiveRadiance+=base*em`);
   // grass and rock are matt: Bolt's own light must not leave a white spot on a slope next to him
-  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','if(t<10.||t>22.)outgoingLight-=max(reflectedLight.directSpecular-vec3(.04),vec3(0.))*.92;\n#include <opaque_fragment>');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(t<10.||t>22.)reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.04)+reflectedLight.directSpecular*.08);');
   const cut=sh.fragmentShader.indexOf('vec3 gCol=vCol;')+15;if(cut>15)sh.fragmentShader=sh.fragmentShader.slice(0,cut)+sh.fragmentShader.slice(cut).replace(/\bvCol\b/g,'gCol');
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
