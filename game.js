@@ -561,6 +561,13 @@ function mountainShelf(x,z,h){
 }
 // flat building ground on the bumpy main island: x, z, half width, half depth, height, blend
 const FLATS=[[184,97,32,15,8.2,13],[146,-28,21,15,6.4,8],[0,212,70,22,5,15]];
+// The roads outside town run on a gentle, level bed (cut and fill) instead of riding every bump of the hills.
+let GRADE=null,GRADING=false;
+function roadBed(x,z,h,a,b){if(!BIGW||GRADING)return h;
+ if(!GRADE){GRADING=true;GRADE=[[[0,-112],[0,-278]],[[112,0],[268,0]],[[-112,0],[-160,0]],[[0,112],[0,160]],[[112,-112],[175,-175],[245,-245]]].map(p=>{const S=[];for(let i=1;i<p.length;i++){const L=dist2(p[i][0],p[i][1],p[i-1][0],p[i-1][1]),n=Math.ceil(L/3);for(let k=i>1?1:0;k<=n;k++)S.push([lerp(p[i-1][0],p[i][0],k/n),lerp(p[i-1][1],p[i][1],k/n)])}
+   let y=S.map(q=>mainH(q[0],q[1]));for(let k=0;k<90;k++)y=y.map((v,i)=>i&&i<y.length-1?(y[i-1]+2*v+y[i+1])/4:v);const X=S.map(q=>q[0]),Z=S.map(q=>q[1]);return{S,y,x0:Math.min(...X),x1:Math.max(...X),z0:Math.min(...Z),z1:Math.max(...Z)}});GRADING=false}
+ for(const g of GRADE){if(x<g.x0-b||x>g.x1+b||z<g.z0-b||z>g.z1+b)continue;let bd=1e9,by=0;for(let i=1;i<g.S.length;i++){const p=g.S[i-1],q=g.S[i],dx=q[0]-p[0],dz=q[1]-p[1],t=clamp(((x-p[0])*dx+(z-p[1])*dz)/(dx*dx+dz*dz),0,1),d=dist2(x,z,p[0]+dx*t,p[1]+dz*t);if(d<bd){bd=d;by=lerp(g.y[i-1],g.y[i],t)}}if(bd<b)h=lerp(by,h,sstep(a,b,bd))}
+ return h}
 function mainH(x,z){
  const r=Math.hypot(x,z),ang=Math.atan2(z,x);
  const coast=330+25*Math.sin(ang*3+1)+15*Math.sin(ang*7+2);
@@ -577,8 +584,9 @@ function mainH(x,z){
  const zr=Math.hypot(x-ZC[0],z-ZC[1]),zf=1-sstep(112,146,zr);
  const t=clamp(((x-150)*.7071-(z+150)*.7071)/260,0,1),bx=150+t*183.8,bz=-150-t*183.8,bd=Math.hypot(x-bx,z-bz),bf=(1-sstep(16,30,bd))*sstep(0,.05,t);
  const zl=Math.max(zf,bf);if(zl>0){const zh=6+.5*Math.sin(x*.05)*Math.cos(z*.04)*(1-zf);h=Math.max(h,h*(1-zl)+zh*zl);if(zf>.98)h=6}
+ h=roadBed(x,z,h,7.5,34);
  if(BIGW)for(const q of FLATS){const a=Math.max(Math.abs(x-q[0])-q[2],0),b=Math.max(Math.abs(z-q[1])-q[3],0);if(a<q[5]&&b<q[5])h+=(q[4]-h)*(1-sstep(0,q[5],Math.hypot(a,b)))}
- return h}
+ return roadBed(x,z,h,6.4,11)}
 const hqQ=(x,z)=>{const dx=Math.abs(x-HQ[0]),dz=Math.abs(z-HQ[1]);return Math.pow(dx**4+dz**4,.25)};
 // The gardens of the robot base (docs/art/ref/hq-island-plan.jpg): rounded lawns as [x, z, half width, half depth, corner radius].
 // The drawn ground, the kerbs, the grass and the planting all read this one list.
@@ -2746,9 +2754,9 @@ const KIT=(()=>{
    if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=kRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=kMe;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
-    .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;if(vS>7.5&&vS<8.5||vS>16.5){float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.5*max(0.,pk-.55);}\n#include <opaque_fragment>`);TOON(sh)};
+    .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.9)outgoingLight/=1.+1.6*max(0.,pk-.86);}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit71'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit72'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
@@ -8664,8 +8672,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     .replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=base*em*1.3+uwNet*mix(vec3(.98,.30,.13),vec3(.38,.46,.36),uDayW);
      float cur=step(14.5,t)*step(t,15.5),isF=step(.5,t)*step(t,3.5)+cur;vec2 cell=floor(vUv2*(1.+cur*2.));float hs=fract(sin(dot(cell+vec2(t*7.13,t*3.1),vec2(12.9898,78.233)))*43758.5453);
      float on=max(step(2.5,t)*step(t,3.5),step(.5,hs));totalEmissiveRadiance+=pow(mix(vec3(1.,.8,.55),vec3(.55,.78,1.),step(.62,hs)*(1.-step(2.5,t)*step(t,3.5))),vec3(2.2))*uNight*(isF*(1.-raw.a)*on*.8+step(23.5,t)*step(.6,hs)*${SBART?'.4':'1.15'});
-     totalEmissiveRadiance+=base*2.*uNight*step(16.5,t)*step(t,18.5)*(1.-raw.a);`+(SBART?'totalEmissiveRadiance+=vec3(.22,.75,1.)*'+SF.winDay.toFixed(2)+'*(1.-uNight)*(isF*(1.-raw.a)+step(23.5,t));':'')).replace('#include <opaque_fragment>',(SBART?RFS:'')+'#include <opaque_fragment>');TOON(sh)};
-  m.customProgramCacheKey=()=>(SBART?'bs20':'bi16')+(o&&o.polygonOffset?'r':'')+(mo?'m':'');return m}
+     totalEmissiveRadiance+=base*2.*uNight*step(16.5,t)*step(t,18.5)*(1.-raw.a);`+(SBART?'totalEmissiveRadiance+=vec3(.22,.75,1.)*'+SF.winDay.toFixed(2)+'*(1.-uNight)*(isF*(1.-raw.a)+step(23.5,t));':'')).replace('#include <opaque_fragment>',(SBART?RFS:'')+(BIGW?'if(t<.5||t>3.5&&t<4.5||t>11.5&&t<12.5){float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.7*(1.-min(em*1.5,1.))*max(0.,pk-.84);}\n':'')+'#include <opaque_fragment>');TOON(sh)};
+  m.customProgramCacheKey=()=>(SBART?'bs21':'bi16')+(o&&o.polygonOffset?'r':'')+(mo?'m':'');return m}
  const HULL=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3()},uPx:{value:new TH.Vector2(.004,.004)},uCol:{value:new TH.Color(0x303c49)}},side:TH.BackSide,toneMapped:false,
   vertexShader:'uniform vec3 uC;uniform vec2 uPx;void main(){vec3 rd=position-uC;vec3 d=normalize(mix(normal,rd/max(length(rd),1e-4),.7));vec4 pv=modelViewMatrix*vec4(position,1.);vec3 dv=mat3(modelViewMatrix)*d;vec4 cp=projectionMatrix*pv;vec2 sd=(projectionMatrix*vec4(dv,0.)).xy;float k=smoothstep(95.,30.,-pv.z);if(dot(sd,sd)>1e-10)cp.xy+=normalize(sd)*uPx*cp.w*k;gl_Position=cp;}',
   fragmentShader:'uniform vec3 uCol;void main(){gl_FragColor=vec4(uCol,1.);\n#include <colorspace_fragment>\n}'});
@@ -8726,7 +8734,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const explorerGlass=new TH.MeshStandardMaterial({color:0x126392,roughness:.14,metalness:.1,
   transparent:true,opacity:.55,depthWrite:false});
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
- const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero24';return m})():null;
+ const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero25';return m})():null;
  const matA=a=>{const k=Math.round(a*20);return MATA[k]||(MATA[k]=mkMat({transparent:true,opacity:k/20,depthWrite:false}))};
  // ---- geometry from the game's 12-float vertex arrays (shared, not copied) ----
  const GEO=new WeakMap();
@@ -8865,7 +8873,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){let v=V[j*n+i];if(v>=0&&v<1){let near=false;for(let b=-2;b<=2&&!near;b++)for(let c=-2;c<=2;c++){const x=i+c,y=j+b;if(x>=0&&y>=0&&x<n&&y<n&&V[y*n+x]<0){near=true;break}}if(!near)v=2}a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(v,-16,16))}
   const t=LWNT[k]=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true}
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground51';
+ groundMat.customProgramCacheKey=()=>'ground53';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC;\n'+HQGL())}
@@ -8980,6 +8988,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     totalEmissiveRadiance+=vec3(.004,.039,.032)*uNight*grass*mn*tx.g;
    }
    totalEmissiveRadiance+=base*em`);
+  // grass and rock are matt: Bolt's own light must not leave a white spot on a slope next to him
+  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','if(t<10.||t>22.)outgoingLight-=max(reflectedLight.directSpecular-vec3(.04),vec3(0.))*.92;\n#include <opaque_fragment>');
   const cut=sh.fragmentShader.indexOf('vec3 gCol=vCol;')+15;if(cut>15)sh.fragmentShader=sh.fragmentShader.slice(0,cut)+sh.fragmentShader.slice(cut).replace(/\bvCol\b/g,'gCol');
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
@@ -9214,12 +9224,12 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  const NEON=(()=>{if(!SBART)return null;
   const own=(x,z,r)=>{let k=0;for(const q of ROADS.concat([RUNWAY]))for(let i=0;i+1<q.length;i++){if(q===r)continue;if(segDist(x,z,q[i],q[i+1])<(q===RUNWAY?11.6:5.1))return true}return false};
   const P=[];const line=(r,w,flat,lift)=>{for(let i=0;i+1<r.length;i++){const[ax,az]=r[i],[bx,bz]=r[i+1],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/3)),dx=(bx-ax)/L,dz=(bz-az)/L,nx=-dz,nz=dx,yaw=Math.atan2(dx,dz);
-    for(const sd of [-1,1])for(let k=0;k<n;k++){const t=(k+.5)/n,x=ax+(bx-ax)*t+nx*w*sd,z=az+(bz-az)*t+nz*w*sd;if(own(x,z,r))continue;const y=(flat!=null?flat:H(x,z)+lift)+.05;P.push([x,y,z,L/n*.92,yaw])}}};
+    for(const sd of [-1,1])for(let k=0;k<n;k++){const t=(k+.5)/n,x=ax+(bx-ax)*t+nx*w*sd,z=az+(bz-az)*t+nz*w*sd;if(own(x,z,r))continue;const s=L/n/2,p=flat!=null?0:Math.atan2(H(x-dx*s,z-dz*s)-H(x+dx*s,z+dz*s),2*s),y=(flat!=null?flat:(H(x-dx*s,z-dz*s)+H(x+dx*s,z+dz*s))/2+lift)+.05;P.push([x,y,z,L/n*.96,yaw,p])}}};
   for(const r of ROADS){const town=inTown(r[0][0],r[0][1])&&inTown(r[1][0],r[1][1]);line(r,4.75,town?ROADY:null,town?.08:.24)}
   line(RUNWAY,11.2,null,.16);
   const sg=new TH.BoxGeometry(.22,.08,1),sm=new TH.MeshBasicMaterial({color:0xffffff,toneMapped:true});
   const S=new TH.InstancedMesh(sg,sm,P.length);const M=new TH.Matrix4(),Q=new TH.Quaternion(),V=new TH.Vector3(),SC=new TH.Vector3(),YA=new TH.Vector3(0,1,0);
-  P.forEach((q,i)=>{Q.setFromAxisAngle(YA,q[4]);V.set(q[0],q[1],q[2]);SC.set(1,1,q[3]);M.compose(V,Q,SC);S.setMatrixAt(i,M)});S.frustumCulled=false;worldG.add(S);
+  const EU=new TH.Euler();P.forEach((q,i)=>{Q.setFromEuler(EU.set(q[5]||0,q[4],0,'YXZ'));V.set(q[0],q[1],q[2]);SC.set(1,1,q[3]);M.compose(V,Q,SC);S.setMatrixAt(i,M)});S.frustumCulled=false;worldG.add(S);
   // roof trims: a thin glowing band around the top of every building
   const B=buildings.filter(b=>!BIGW&&b.top===towerTop||!inTown(b.cx,b.cz)),T=[],TC=[];B.forEach((b,i)=>{const y=b.top-.35,w=b.x1-b.x0,d=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,e=.06,pink=hsh(cx*.13,cz*.29)<.5;
    for(const[x,z,sx,sz]of [[cx,b.z0-e,w+2*e,.12],[cx,b.z1+e,w+2*e,.12],[b.x0-e,cz,.12,d+2*e],[b.x1+e,cz,.12,d+2*e]]){T.push([x,y,z,sx,sz]);TC.push(pink)}});
@@ -9243,13 +9253,13 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  const SET=(()=>{if(!SBART)return null;const V=new TH.Vector3(),Q=new TH.Quaternion(),SC=new TH.Vector3(),M=new TH.Matrix4(),YA=new TH.Vector3(0,1,0);
   const hzc=document.createElement('canvas');hzc.width=128;hzc.height=32;{const x=hzc.getContext('2d');x.fillStyle='#262b35';x.fillRect(0,0,128,32);x.fillStyle='#ffc629';for(let i=-1;i<5;i++){x.beginPath();x.moveTo(i*32,32);x.lineTo(i*32+16,0);x.lineTo(i*32+32,0);x.lineTo(i*32+16,32);x.closePath();x.fill()}}
   const hzT=new TH.CanvasTexture(hzc);hzT.colorSpace=TH.SRGBColorSpace;hzT.wrapS=TH.RepeatWrapping;hzT.anisotropy=4;
-  const cyan=new TH.MeshBasicMaterial({color:0x40e0ff}),curbM=new TH.MeshStandardMaterial({color:0x4a5366,roughness:.42,metalness:.35}),capM=new TH.MeshStandardMaterial({color:0x8a93a6,roughness:.3,metalness:.6}),hazM=new TH.MeshStandardMaterial({map:hzT,roughness:.5});
+  const cyan=new TH.MeshBasicMaterial({color:0x40e0ff}),curbM=new TH.MeshStandardMaterial({color:BIGW?0x8b84b4:0x4a5366,roughness:BIGW?.6:.42,metalness:BIGW?.06:.35}),capM=new TH.MeshStandardMaterial({color:0x8a93a6,roughness:.3,metalness:.6}),hazM=new TH.MeshStandardMaterial({map:hzT,roughness:.5});
   const L={curb:[],ins:[],haz:[],bol:[],ring:[],cap:[],slit:[]};
   const along=(r,step,cb)=>{for(let i=0;i+1<r.length;i++){const[ax,az]=r[i],[bx,bz]=r[i+1],Ln=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.floor(Ln/step)),dx=(bx-ax)/Ln,dz=(bz-az)/Ln;for(let k=0;k<n;k++){const t=(k+.5)/n;cb(ax+(bx-ax)*t,az+(bz-az)*t,dx,dz,Ln/n,Math.atan2(dx,dz))}}};
   const near=(x,z,r,lim)=>{for(const q of ROADS.concat([RUNWAY]))for(let i=0;i+1<q.length;i++){if(q===r)continue;if(segDist(x,z,q[i],q[i+1])<(q===RUNWAY?lim+6.5:lim))return true}return false};
   const curbs=(r,half)=>{along(r,6,(cx,cz,dx,dz,seg,yaw)=>{for(const sd of [-1,1]){const nx=-dz*sd,nz=dx*sd,x=cx+nx*(half+.75),z=cz+nz*(half+.75);if(near(x,z,r,8)||inTown(x,z))continue;const y=H(x,z);
-     L.curb.push([x,y+.3,z,yaw,1.2,.62,seg-.5]);const ix=cx+nx*(half+.13),iz=cz+nz*(half+.13);L.ins.push([ix,y+.34,iz,yaw,.06,.16,seg*.55]);
-     if(((cx*7+cz*3)|0)%3===0)L.haz.push([cx+nx*(half+.14),y+.34,cz+nz*(half+.14),yaw,.05,.34,1.4]);
+     const pt=Math.atan2(H(x-dx*seg/2,z-dz*seg/2)-H(x+dx*seg/2,z+dz*seg/2),seg),ym=(H(x-dx*seg/2,z-dz*seg/2)+H(x+dx*seg/2,z+dz*seg/2)+2*y)/4;L.curb.push([x,ym+.3,z,yaw,1.2,.62,seg-.3,pt]);const ix=cx+nx*(half+.13),iz=cz+nz*(half+.13);L.ins.push([ix,ym+.34,iz,yaw,.06,.16,seg*.55,pt]);
+     if(((cx*7+cz*3)|0)%3===0)L.haz.push([cx+nx*(half+.14),ym+.34,cz+nz*(half+.14),yaw,.05,.34,1.4,pt]);
      if(((cx*5+cz*11)|0)%2===0){const bx=cx+nx*(half+2.2)+dx*seg*.45,bz=cz+nz*(half+2.2)+dz*seg*.45,by=H(bx,bz);L.bol.push([bx,by+.45,bz]);L.ring.push([bx,by+.78,bz]);L.cap.push([bx,by+.98,bz])}}})};
   curbs(RUNWAY,11);for(const r of ROADS){if(inTown(r[0][0],r[0][1])&&inTown(r[1][0],r[1][1]))continue;curbs(r,4.5)}
   // runway: hazard centre line + rows of glowing slits
@@ -9257,9 +9267,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    const g=new TH.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const t2=hzT.clone();t2.needsUpdate=true;t2.repeat.set(len/3.2,1);const hm=new TH.MeshStandardMaterial({map:t2,roughness:.45,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
    const line=new TH.Mesh(g,hm);line.scale.set(len,1,1.05);line.rotation.y=yaw+Math.PI/2;line.position.set(cx,H(cx,cz)+.2,cz);line.receiveShadow=true;worldG.add(line);
    if(BIGW)worldG.remove(line);else along(RUNWAY,8,(x,z,dx,dz,seg,yw)=>{for(const o of [-7.5,-3.5,3.5,7.5]){const px=x-dz*o,pz=z+dx*o;L.slit.push([px,H(px,pz)+.19,pz,yw+Math.PI/2,.3,.05,2.2])}})}
-  for(const r of ROADS)along(r,10,(x,z,dx,dz,seg,yw)=>{for(const o of [-2.6,2.6]){const px=x-dz*o,pz=z+dx*o;if(near(px,pz,r,5))continue;const fl=inTown(r[0][0],r[0][1])&&inTown(r[1][0],r[1][1]);L.slit.push([px,(fl?ROADY:H(px,pz)+.24)+.06,pz,yw,.26,.05,1.8])}});
+  for(const r of ROADS)along(r,10,(x,z,dx,dz,seg,yw)=>{for(const o of [-2.6,2.6]){const px=x-dz*o,pz=z+dx*o;if(near(px,pz,r,5))continue;const fl=inTown(r[0][0],r[0][1])&&inTown(r[1][0],r[1][1]);L.slit.push([px,(fl?ROADY:H(px,pz)+.24)+.06,pz,yw,.26,.05,1.8,fl?0:Math.atan2(H(px-dx,pz-dz)-H(px+dx,pz+dz),2)])}});
   const box=new TH.BoxGeometry(1,1,1),cyl=new TH.CylinderGeometry(.5,.5,1,12);
-  const inst=(geo,mat,list,sc,shadow)=>{if(!list.length)return null;const m=new TH.InstancedMesh(geo,mat,list.length);list.forEach((q,i)=>{Q.setFromAxisAngle(YA,q[3]||0);V.set(q[0],q[1],q[2]);sc(SC,q);M.compose(V,Q,SC);m.setMatrixAt(i,M)});m.castShadow=!!shadow;m.receiveShadow=true;m.frustumCulled=false;worldG.add(m);return m};
+  const EU=new TH.Euler();const inst=(geo,mat,list,sc,shadow)=>{if(!list.length)return null;const m=new TH.InstancedMesh(geo,mat,list.length);list.forEach((q,i)=>{Q.setFromEuler(EU.set(q[7]||0,q[3]||0,0,'YXZ'));V.set(q[0],q[1],q[2]);sc(SC,q);M.compose(V,Q,SC);m.setMatrixAt(i,M)});m.castShadow=!!shadow;m.receiveShadow=true;m.frustumCulled=false;worldG.add(m);return m};
   inst(box,curbM,L.curb,(v,q)=>v.set(q[4],q[5],q[6]),true);const INS=inst(box,cyan,L.ins,(v,q)=>v.set(q[4],q[5],q[6]));inst(box,hazM,L.haz,(v,q)=>v.set(q[4],q[5],q[6]));
   inst(cyl,curbM,L.bol,v=>v.set(.7,.9,.7),true);inst(cyl,cyan,L.ring,v=>v.set(.76,.14,.76));inst(new TH.SphereGeometry(.38,12,8,0,Math.PI*2,0,Math.PI/2),capM,L.cap,v=>v.set(1,1,1));
   inst(box,cyan,L.slit,(v,q)=>v.set(q[4],q[5],q[6]));
