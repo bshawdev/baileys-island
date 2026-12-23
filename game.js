@@ -614,7 +614,7 @@ function hqSurface(x,z,y){
  }
  if(x< -835&&z>125&&z<215){
   const r=Math.hypot(x+850,z-140);
-  if(x>=-844.6&&x<=-837&&Math.abs(z-140)<1.69)return stairFloor(x+850);
+  if(x>=-844.6&&x<=-837&&Math.abs(z-140)<1.45)return stairFloor(x+850);
   if(r<=15)return r<=13?5.1:r<=14.4?4.93:4.46;
   if(x>=-924&&x<=-888&&Math.abs(z-208)<=6.5)return lerp(-2,4.13,(x+924)/36);
   if(x>=-911&&x<=-891&&Math.abs(z-198)<=2.5)return lerp(1.5,4.13,(x+911)/20);
@@ -4422,11 +4422,11 @@ function roadSurf(x,z){let best=-1e9;
 function groundAt(x,z,y){if(SPACE.on&&y>SP[1]-30&&interior)return interior.ground(x,z);let g=Math.max(H(x,z),roadSurf(x,z),hqSurface(x,z,y));for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>=b.top-1.4&&b.top>g)g=b.top;return g}
 function collide(r,h,isPlane){if(SPACE.on&&interior)return interior.collideBolt(r);let hit=false;
  // The two rails separate side approaches from the walkable treads.
- if(P.x> -844.6&&P.x< -837.25&&Math.abs(P.z-140)<1.76+r&&P.y<stairFloor(P.x+850)+1.85){
+ if(P.x> -844.6&&P.x< -837.25&&Math.abs(P.z-140)<1.51+r&&P.y<stairFloor(P.x+850)+1.85){
   const side=Math.sign(P.z-140)||1;
-  const limit=Math.max(0,1.6-r);
+  const limit=Math.max(0,1.39-r);
   if(Math.abs(P.z-140)>limit){
-   P.z=140+side*(Math.abs(P.z-140)<1.68?limit:1.76+r);hit=true
+   P.z=140+side*(Math.abs(P.z-140)<1.44?limit:1.51+r);hit=true
   }
  }
  // Only the visible deck rail catches ground traffic. Water and air stay open.
@@ -5506,20 +5506,31 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    #include <opaque_fragment>`);
  };
  // Broad hangar reflections, independent of local light count.
- const enamel=new TH.MeshPhysicalMaterial({roughness:.29,metalness:.16,clearcoat:.82,clearcoatRoughness:.15});
- enamel.defaultAttributeValues={aSocket:[1]};
+ const enamel=new TH.MeshPhysicalMaterial({clearcoat:.72,clearcoatRoughness:.16,envMapIntensity:.88});
+ // The untextured ship uses its UV channel for roughness and metalness.
+ // Use the scene environment and omit the zoo joint and outline shaders.
  enamel.onBeforeCompile=sh=>{
-  zooPlastic.onBeforeCompile(sh);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`
-   vec3 R66=reflect(-normalize(vViewPosition),normal);
-   float edge66=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
-   float key66=pow(max(0.,dot(normal,normalize(vec3(-.32,.49,.8)))),2.);
-   float strip66=exp(-100.*pow(abs(R66.x+.77),2.))*(1.-abs(R66.y));
-   float rim66=exp(-68.*pow(abs(R66.x-.89),2.));
-   outgoingLight+=diffuseColor.rgb*(.15+.48*key66+.18*normal.y)
-    +vec3(.86,.93,1.)*(.16*edge66+.17*strip66+.075*rim66);
-   #include <opaque_fragment>`);
+  const vary='varying vec4 vPaint; varying vec2 vFinish;\n';
+  sh.vertexShader=vary+'attribute vec3 aCol; attribute float aTG; attribute vec2 aUv;\n'+
+   sh.vertexShader.replace('#include <begin_vertex>',`
+    vPaint=vec4(pow(aCol,vec3(2.2)),aTG);vFinish=aUv;
+    #include <begin_vertex>`);
+  sh.fragmentShader=vary+sh.fragmentShader
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
+   .replace('#include <color_fragment>','diffuseColor.rgb*=vPaint.rgb;')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(vPaint.rgb*1.85+vec3(.14))*vPaint.a;')
+   .replace('#include <opaque_fragment>',`
+    vec3 R66=reflect(-normalize(vViewPosition),normal);
+    float key66=max(0.,dot(normal,vec3(-.32,.49,.8)));
+    float strip66=exp(-90.*pow(abs(R66.x+.77),2.))*(1.-abs(R66.y));
+    float rim66=exp(-68.*pow(abs(R66.x-.89),2.));
+    outgoingLight+=vPaint.rgb*(.23+.48*key66*key66+.18*normal.y)
+     +vec3(.86,.93,1.)*(.21*strip66+.13*rim66);
+    #include <opaque_fragment>`);
  };
+ const explorerGlass=new TH.MeshStandardMaterial({color:0x126392,roughness:.14,metalness:.1,
+  transparent:true,opacity:.46,depthWrite:false});
  const MAT=mkMat(),MATR=mkMat({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),MATA={};
  const MATH=SBART?(()=>{const m=mkMat(),ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','{vec3 vdH=normalize(vViewPosition);float rm=pow(1.-clamp(dot(normal,vdH),0.,1.),2.4);outgoingLight+=mix(vec3(1.,.3,.85),vec3(.25,.9,1.),step(0.,normal.x))*rm*uHR+diffuseColor.rgb*uHF;}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'hero24';return m})():null;
  const matA=a=>{const k=Math.round(a*20);return MATA[k]||(MATA[k]=mkMat({transparent:true,opacity:k/20,depthWrite:false}))};
@@ -6081,7 +6092,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     o=new TH.Mesh(g,n.mesh.tex?texMat(n.mesh.tex):MAT);o.matrixAutoUpdate=false;o.userData.m=n.mesh;n.o3=o;scene.add(o);OBJS.push(o);o.castShadow=!n.noShadow&&!n.mesh.tex;o.receiveShadow=true}
    o.matrix.fromArray(n.W);o.matrixWorldNeedsUpdate=true;o.visible=true;o.userData.st=stamp;const mo=n.mo;o.userData.noAO=!!mo;
    if(mo&&!n.mesh.tex){const mm=mo.mat||(mo.mat=mkMat(null,true));mm.userData.uMo.value.set(mo.k,mo.H,mo.base,mo.dir);mm.userData.uMc.value.set(mo.c[0],mo.c[1],mo.c[2],mo.seed);o.material=mm;o.castShadow=false}
-   else{if(!n.mesh.tex)o.material=alpha<1?matA(alpha):n.enamel&&S.gfx==='fancy'?enamel:n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
+   else{if(!n.mesh.tex)o.material=n.enamel&&alpha<1&&S.gfx==='fancy'?explorerGlass:alpha<1?matA(alpha):n.enamel&&S.gfx==='fancy'?enamel:n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
    if(SBART){let h=o.userData.hull;if(n.olF===stamp&&!mo&&!n.mesh.tex&&alpha>=1&&SBK.ol){if(!h){h=new TH.Mesh(o.geometry,HULL);h.matrixAutoUpdate=false;h.castShadow=h.receiveShadow=false;h.onBeforeRender=hullBR;scene.add(h);o.userData.hull=h}
      h.geometry=o.geometry;h.matrix.copy(o.matrix);h.matrixWorldNeedsUpdate=true;h.visible=true;h.userData.st=stamp}else if(h)h.visible=false}};
   for(const n of opq)put(n,1);for(const n of trn)put(n,n.alpha);
@@ -6342,19 +6353,20 @@ const port=(()=>{
   }
  });
  solids.push({x:-862.45,z:140,r:2.5,top:33,plane:true},
-  {x:-850,z:140,r:4.73,top:36.1,plane:true},
+  {x:-850,z:140,r:4.88,top:36.1,plane:true},
   {x:-857.79,z:140,r:2.1,top:7,plane:true});
  for(const s of [-1,1]){
-  solids.push({x:-847.32,z:140+s*7.32,r:2.07,top:7,plane:true},
-   {x:-850,z:140+s*8.95,r:3.2,bot:12.2,top:31.1,plane:true},
-   {x:-850+s*1.45,z:140,r:5.25,bot:17.25,top:33,plane:true})
+  solids.push({x:-847.21,z:140+s*7.63,r:2.24,top:7,plane:true},
+   {x:-850,z:140+s*8.95,r:3.27,bot:12.38,top:20,plane:true},
+   {x:-850,z:140+s*8.47,r:2.68,bot:20,top:31.1,plane:true},
+   {x:-850+s*1.45,z:140,r:5.82,bot:24.7,top:33,plane:true})
  }
  addBox(-858.3,147,5,1.6,9.6);
  const arm=model(-862.45,24,140,(g,b,d)=>{
-  b(blue,2.65,0,0,5.52,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
+  b(blue,2.39,0,0,5.0,1,2.3,.32);d(silver,0,0,0,1.35,2.5);
   for(const s of [-1,1]){
-   b(white,2.89,1,s,5.09,1.4,.24,.1);b(ice,2.94,1,s*1.14,4.76,.21,.1);
-   for(let i=1;i<5;i++)b(blue,i*1.12,1,s*1.15,.24,1.4,.18)
+   b(white,2.62,1,s,4.56,1.4,.24,.1);b(ice,2.65,1,s*1.14,4.18,.21,.1);
+   for(let i=1;i<5;i++)b(blue,i*1.05,1,s*1.15,.24,1.4,.18)
   }
  });
  // Explorer coordinates: +Z is the windscreen, X runs between nacelles.
@@ -6366,8 +6378,17 @@ const port=(()=>{
  const pairs=new Map();
  function batch(parent,fn,p,r){
   const make=fast=>build(g=>{
+   const add=g.add.bind(g);
+   g.add=(prim,c,...args)=>{
+    const start=g.a.length;
+    add(prim,c,...args);
+    if(fast)return;
+    const [rough,metal]=c===steel?[.30,.80]:c===ruby||c===wine?[.26,.10]:
+     c===ink?[.40,.75]:c===navy||c===blue||c===trim?[.35,.15]:[.32,.05];
+    for(let i=start;i<g.a.length;i+=FL){g.a[i+10]=rough;g.a[i+11]=metal}
+   };
    const box=(c,x,y,z,w,h,d,rot)=>g.add(BOX,c,[x,y,z],[w,h,d],rot);
-   const disc=(c,x,y,z,w,h,t=w,rot,n=24)=>g.add(cylP(t,w,fast?Math.max(6,n>>1):n),c,[x,y,z],[1,h,1],rot);
+   const disc=(c,x,y,z,w,h,t=w,rot,n=24)=>g.add(cylP(t,w,fast?Math.max(5,Math.floor(n*.42)):n),c,[x,y,z],[1,h,1],rot);
    fn(g,box,disc,fast)
   });
   const hi=make(false),lo=make(true),n=kid(parent,hi,p,r);
@@ -6378,13 +6399,25 @@ const port=(()=>{
   for(const n of root.kids)quality(n)
  }
  // Radii at each bulkhead (height, half-width, half-depth).
- const hull=[[4.6,4,5],[6,4.64,5.8],[12,4.74,6],[16,5,6.25],[21,5.42,6.68],
-  [23,5.68,6.85],[25,5.42,6.52],[27,4.96,5.76],[28.4,4.43,4.85],[29.6,3.32,3.51],[30.6,1.64,1.77],[31,.15,.17]];
- const pod=[[9,2.48],[10,2.93],[12,3.13],[14,3],[20.6,2.81],[22,2.55],[24,1.75],[25.35,.98],[25.92,.35],[26,.07]];
+ const visor=col(0x1688b4,.09);
+ const hull=[[4.6,4.24,4.7],[5.6,4.47,5.18],[9.8,5.18,6.04],[12,5,5.87],
+  [16.8,4.42,5.26],[19,4.9,6.1],[22.5,5.83,6.94],[24.3,5.64,7.01],
+  [26.7,4.96,5.84],[28.3,4.18,4.75],[29.8,2.93,3.36],[30.77,1.36,1.69],[31,.7,.8]];
+ const pod=[[9.6,2.09],[10.56,2.32],[11.5,2.77],[12.8,2.91],[14,2.78],
+  [15.6,2.48],[17.3,2.42],[20,2.59],[21,2.45],[22.5,1.88],[24,1.51],[25.33,.91],[25.86,.43],[26,.001]];
+ // Shape-preserving Hermite splines keep a continuous tangent at each station.
  function radius(rows,y,i){
-  let j=1;while(j<rows.length-1&&rows[j][0]<y)j++;
-  const a=rows[j-1],b=rows[j];
-  return lerp(a[i]||a[1],b[i]||b[1],clamp((y-a[0])/(b[0]-a[0]),0,1))
+  const at=k=>rows[k][i]??rows[k][1];
+  const slope=k=>(at(k+1)-at(k))/(rows[k+1][0]-rows[k][0]);
+  function tangent(k){
+   if(!k)return slope(0);
+   if(k===rows.length-1)return slope(k-1);
+   const a=slope(k-1),b=slope(k);
+   return a*b<=0?0:2*a*b/(a+b)
+  }
+  let j=0;while(j<rows.length-2&&rows[j+1][0]<y)j++;
+  const h=rows[j+1][0]-rows[j][0],t=clamp((y-rows[j][0])/h,0,1);
+  return lerp(at(j),at(j+1),t*t*(3-2*t))+h*t*(1-t)*((1-t)*tangent(j)-t*tangent(j+1))
  }
  // A curved plate is a grid in azimuth and height. Return the perimeter
  // into the under-hull with a sloped chamfer, leaving a dark reveal.
@@ -6392,9 +6425,20 @@ const port=(()=>{
   const rows=offset?pod:hull;
   return (c,left,right,low,high,lift=0,nu=8,nv=2,bevel=.09)=>{
    const val=(f,t)=>typeof f==='function'?f(t):f;
+   const shell=bevel>=.08&&(c===pearl||c===shade||c===ruby);
+   const loop=left===-pi&&right===pi;
+   if(shell)bevel=Math.max(.125,bevel);
    function pt(u,v,d=0){
     const a=lerp(val(left,v),val(right,v),u),y=lerp(val(low,u),val(high,u),v);
-    return [offset+(radius(rows,y,1)+lift+d)*Math.sin(a),y,(radius(rows,y,2)+lift+d)*Math.cos(a)]
+    const crown=shell?.072*Math.sin(v*pi)*(loop?1:Math.sin(u*pi)):0;
+    const X=Math.sin(a),Z=Math.cos(a);
+    const D=lift+d+crown+(c===visor?.44*Math.sin(pi*v)*Z*Z:0);
+    if(offset){
+     const lean=.8*sstep(10,26,y),r=radius(pod,y,1);
+     return [offset+Math.sign(offset)*(.065*r*X*X-lean)+(r+D)*X,y,(r+D)*Z]
+    }
+    const spine=.64*Math.max(0,-Z)**3*sstep(6,13,y)*(1-sstep(23,28,y));
+    return [(radius(hull,y,1)+D)*X,y,(radius(hull,y,2)+D+spine)*Z]
    }
    const diff=(a,b)=>a.map((v,i)=>v-b[i]);
    const norm=([x,y,z],[a,b,c])=>nrm([y*c-z*b,z*a-x*c,x*b-y*a]);
@@ -6402,7 +6446,7 @@ const port=(()=>{
     if(!A)A=B=C=D=norm(diff(b,a),diff(d,a));
     pushT(p,n,[a,b,c],[A,B,C]);pushT(p,n,[a,c,d],[A,C,D])
    };
-   const U=fast?Math.ceil(nu*.55):nu,V=fast?Math.ceil(nv*.65):nv;
+   const U=fast?Math.max(1,Math.round(nu*.44)):nu,V=fast?Math.max(1,Math.round(nv*.6)):nv;
    let prev=[];
    for(let j=0;j<=V;j++){
     const row=[];
@@ -6416,16 +6460,19 @@ const port=(()=>{
    }
    // Recessed sidewalls receive less sky light than the rolled perimeter.
    const sides={p:[],n:[]};
-   if(bevel)for(let k=0;k<4;k++){
+   if(bevel&&(shell||bevel>.05||!fast&&bevel>.035))for(let k=0;k<4;k++){
+    if(loop&&(k%2||high===26&&k===2))continue;
     const m=k%2?V:U;
     const edge=(t,s)=>[ [t,-s],[1+s,t],[1-t,1+s],[-s,1-t] ][k];
     for(let j=0;j<m;j++){
      const a=edge(j/m,0),b=edge((j+1)/m,0);
      const w=Math.hypot(...diff(pt(...a),pt(...edge(j/m,.01))))*100;
-     const e=Math.min(.24,bevel*.52/Math.max(w,.01)),l=edge(j/m,e),r=edge((j+1)/m,e);
-     quad(pt(...b),pt(...a),pt(...l,-bevel),pt(...r,-bevel));
-     if(!fast){
-      const A=pt(...r,-bevel),B=pt(...l,-bevel),C=pt(...l,-bevel-.32),D=pt(...r,-bevel-.32);
+     const e=Math.min(.24,bevel*.78/Math.max(w,.01)),l=edge(j/m,e),r=edge((j+1)/m,e);
+     const bevelNormal=uv=>norm(diff(pt(uv[0]+.01,uv[1]),pt(uv[0]-.01,uv[1])),diff(pt(uv[0],uv[1]+.01),pt(uv[0],uv[1]-.01)));
+     const wall=norm(diff(pt(...a),pt(...b)),diff(pt(...a,-.1),pt(...a)));
+     quad(pt(...b),pt(...a),pt(...l,-bevel),pt(...r,-bevel),bevelNormal(b),bevelNormal(a),wall,wall);
+     if(!fast&&shell){
+      const A=pt(...r,-bevel),B=pt(...l,-bevel),C=pt(...l,-bevel-.23),D=pt(...r,-bevel-.23);
       const N=norm(diff(B,A),diff(D,A));
       pushT(sides.p,sides.n,[A,B,C],[N,N,N]);pushT(sides.p,sides.n,[A,C,D],[N,N,N])
      }
@@ -6434,25 +6481,25 @@ const port=(()=>{
    g.add({p,n},c);if(sides.p.length)g.add(sides,ink)
   }
  }
- const engines=[[-2.35,3.43,1.62,1.53],[2.35,3.43,1.62,1.53],[0,2.5,-1.83,1.72],[-8.95,7.3,0,1.95],[8.95,7.3,0,1.95]];
+ const engines=[[-2.13,3.3,-.93,1.65],[2.13,3.3,-.93,1.65],[0,2.5,2.12,1.65],[-8.95,7.3,0,2.15],[8.95,7.3,0,2.15]];
  batch(ship,(g,b,d,fast)=>{
   const panel=skin(g,fast);
   // Cut away the pressure shell behind the cockpit and boarding tunnel.
-  panel(ink,.43,2*pi-.43,4.6,22.9,-.32,36,6,0);
+  panel(ink,.43,2*pi-.43,5.24,22.9,-.16,36,12,0);
   panel(ink,-.44,.44,12.16,22.9,-.32,9,3,0);
   panel(navy,1.32,2*pi-1.32,22.8,27.1,-.31,24,4,0);
   panel(ink,0,2*pi,27,31,-.26,32,6,0);
-  d(navy,0,4.86,0,4.13,.55);
-  panel(navy,-pi,pi,4.75,5.57,.05,40,2);
+  d(navy,0,5.5,0,4.13,.32);
+  panel(navy,-pi,pi,5.21,5.57,.05,40,2);
   for(const a of [-1.58,1.58]){
    panel(ink,a-.24,a+.24,10.71,21.67,.13,6,4);
    for(let i=0;i<5;i++)panel(trim,a-.16,a+.16,13.1+i,13.51+i,.26,4,1,.04)
   }
   // Compound breastplate, tapering into the red airlock surround.
-  const taper=v=>.35+.205*v;
-  panel(pearl,v=>-taper(v),taper,16.72,u=>23.16+.33*Math.cos((u-.5)*pi),.13,12,5);
-  panel(shade,v=>-.185-.216*v,v=>.185+.216*v,20.95,23.21,.22,8,2,.045);
-  panel(pearl,v=>-.54+.193*v,v=>.54-.193*v,14.24,16.57,.11,10);
+  const taper=v=>.505+.125*v*v;
+  panel(pearl,v=>-taper(v),taper,16.72,u=>23.1+.42*Math.cos((u-.5)*pi),.355,18,9);
+  panel(shade,v=>-.185-.216*v,v=>.185+.216*v,20.95,23.21,.49,10,4,.045);
+  panel(pearl,v=>-.58+.075*v,v=>.58-.075*v,14.24,16.55,.3,12,4);
   for(const s of [-1,1]){
    const mirror=(paint,L,R,lo,hi,h,N,M,E)=>{
     const neg=f=>typeof f==='function'?v=>-f(v):-f;
@@ -6460,20 +6507,23 @@ const port=(()=>{
     if(s>0)panel(paint,L,R,lo,hi,h,N,M,E);
     else panel(paint,neg(R),neg(L),rev(lo),rev(hi),h,N,M,E)
    };
-   for(const y of [18,19.04])mirror(ruby,0,.182,u=>y+.72*u,u=>y+.46+.72*u,.215,4,1,.022);
-   mirror(ruby,v=>.438+.093*v,1.85,u=>21.05+1.04*Math.sin(u*2.8),22.98,.19,12,2);
-   mirror(pearl,v=>.377+.135*v,1.49,u=>16.5+3.11*Math.sin(1.8*u),u=>20.82+Math.sin(2.33*u),.025,10,4);
-   mirror(wine,.49,1.39,12.6,u=>16.97+2.68*u,.06,8,4);
-   mirror(ruby,v=>.472+.054*v,1.28,u=>13.15+.42*Math.pow(u,4),u=>16.65+2.24*u,.21,8,4);
-   mirror(ink,v=>.56+.026*v,1.147,u=>13.73+Math.pow(u,6)*.54,u=>16.29+1.7*u-.5*Math.pow(u,6),.32,8,4,.08);
-   for(let j=0;j<5;j++)mirror(trim,.601,1.095,u=>14+j*.46+.13*u,u=>14.19+j*.46+.13*u,.405,4,1,.035);
+   for(const y of [18,19.04])mirror(ruby,0,.182,u=>y+.72*u,u=>y+.46+.72*u,.51,6,2,.022);
+   mirror(pearl,v=>.52+.118*v,1.61,u=>16.5+3.11*Math.sin(1.8*u),u=>20.75+1.12*Math.sin(2.0*u),.085,12,6);
+   mirror(wine,.49,1.39,12.6,u=>16.97+2.68*u,-.18,8,4);
+   // Four raised lips surround the louver well rather than covering it.
+   mirror(ruby,.468,.565,13.26,16.76,.34,3,4,.105);
+   mirror(ruby,1.13,1.28,13.37,18.78,.34,3,4,.105);
+   mirror(ruby,.48,1.23,13.14,13.72,.34,8,2,.1);
+   mirror(ruby,.48,1.23,u=>16.05+2.06*u,u=>16.72+2.26*u,.34,8,2,.1);
+   mirror(ink,.557,1.15,13.71,u=>16.39+1.74*u,.08,7,4,.05);
+   for(let j=0;j<5;j++)mirror(trim,.592,1.115,u=>14+j*.46+.13*u,u=>14.19+j*.46+.13*u,.185,5,1,.035);
    mirror(ink,.528,1.65,u=>20.68+1.11*Math.sin(u*2.28),u=>21.01+1.04*Math.sin(u*2.28),.093,10,1,.025);
    mirror(ruby,.47,.54,12.63,14.22,.29,2,1,.034);
    if(!fast)for(const [a,y,l] of [[.52,6,.3],[.52,9.27,.3],[.51,13,.38],[.488,20.39,.18],[.42,21.83,.21],[2.05,9.75,.15],[2.41,16,.24],[2.52,18,.16],[2.98,16.16,.43],[2.95,20.2,.46]]){
     const pos=[s*(radius(hull,y,1)+l)*Math.sin(a),y,(radius(hull,y,2)+l)*Math.cos(a)];
     g.add(cylP(.076,.11,6),trim,pos,[1,.09,1],[half,s*a,0])
    }
-   mirror(pearl,v=>.445-.015*v,v=>1.28-.54*v,5.44,14.08,.19,8,5);
+   mirror(pearl,v=>.456-.04*v,v=>1.38-.62*v,5.44,14.08,.19,8,5);
    mirror(ink,.61,v=>1.055-.16*v,6.34,9.1,.28,5,2);
    for(let j=0;j<4;j++)mirror(steel,.647,.97-.03*j,6.66+j*.57,6.86+j*.57,.38,3,1,.022);
    mirror(ruby,1.04,1.89,6.51,10.77,.03);
@@ -6507,22 +6557,25 @@ const port=(()=>{
   for(let j=0;j<3;j++)panel(trim,pi-.205,pi+.205,7.8+j*.57,8.05+j*.57,.67,5,1,.05);
   panel(ruby,pi-.18,pi+.18,27.1,30.79,.25,6,5);
   // Canopy brow, porcelain crown, recessed slit windows and red keel.
-  panel(ruby,-pi,pi,u=>26.16+.62*Math.cos(2*pi*u)**2,u=>27.15+.51*Math.cos(2*pi*u)**2,.23,44,2,.14);
+  panel(ruby,-pi,pi,u=>26.06+.49*Math.cos(2*pi*u)**2,u=>27.28+.34*Math.cos(2*pi*u)**2,.24,44,3,.18);
   for(const s of [-1,1]){
    const a=s<0?-pi:0;
-   panel(pearl,a+.034,a+pi-.034,27.72,30.93,.04,22,7);
+   panel(pearl,a+.015,a+pi-.015,27.54,28.83,.035,24,3);
+   panel(pearl,a+.015,a+pi-.015,29.06,30.93,.04,24,6);
    const f=s<0?-1.36:.45;
-   panel(ink,f,f+.91,27.94,28.62,.17,9,1,.045);
-   panel(led,f+.08,f+.83,28.15,28.41,.23,8,1,.024);
-   panel(ruby,s*1.405-.067,s*1.405+.067,22.8,26.66,.12,3,3)
+   panel(ink,f,f+.91,27.87,28.64,.15,10,2,.06);
+   panel(led,f+.08,f+.83,28.1,28.39,.18,9,1,.024);
+   for(const y of [27.86,28.58])panel(pearl,f,f+.91,y,y+.045,.29,9,1,.08);
+   panel(ruby,s*1.405-.085,s*1.405+.085,22.8,26.66,.18,3,4)
   }
-  panel(ruby,v=>-.259-.37*v,v=>.259+.37*v,27.35,30.99,.28,9,7);
-  panel(wine,-.242,.242,26.87,27.55,.33,7,1,.06);
-  panel(ink,-.147,.147,27.66,28.12,.4,5,1);
-  d(ruby,0,30.93,0,.81,.24,.5);
+  const crest=v=>Math.asin(Math.min(.92,1.21/radius(hull,27.24+3.74*v,1)));
+  panel(ruby,v=>-crest(v),crest,27.24,30.98,.32,10,11,.16);
+  panel(wine,-.242,.242,26.87,27.55,.36,7,1,.06);
+  panel(ink,-.163,.163,27.69,28.21,.43,6,2);
+  d(ruby,0,30.93,0,.98,.24,.68);
   // Cockpit tub, flight seat, consoles and illuminated windscreen posts.
   panel(navy,-1.43,1.43,22.73,23.16,-.05,18,1,.04);
-  panel(ruby,-1.44,1.44,22.88,23.15,.12,19,1,.04);
+  panel(ruby,-1.96,1.96,u=>20.58+1.46*sstep(.36,1.46,Math.abs(u-.5)*3.92),23.04,.206,46,5,.14);
   d(navy,0,22.91,0,5.49,.42);
   b(ink,0,25,-.4,10,4.23,.5);
   b(trim,0,24.2,2.36,3.2,2.18,.72,[-.16,0,0]);
@@ -6562,19 +6615,20 @@ const port=(()=>{
   for(let j=0;j<4;j++)b(led,0,12.26,2.6+j,1.62,.15,.14);
   for(const x of [-8.95,8.95]){
    const wrap=skin(g,fast,x),s=Math.sign(x);
-   wrap(navy,-pi,pi,9.22,25.89,-.22,24,5,0);
-   for(const [c,y,t,l,N] of [[shade,9.31,10.72,0,1],[ruby,10.87,14.12,.1,2],[pearl,14.25,17.51,0,2],[pearl,17.64,21.06,0,2],[ruby,21.19,22.67,.22,2],[pearl,22.8,24.48,.03,2],[ruby,24.61,26,.09,4]]){
-    const arch=u=>Math.pow(Math.cos(2*pi*u),4);
-    const edge=(k,u)=>k>20&&k<24?1.38*arch(u)-.89:k>13&&k<18?.67*arch(u)-.54:0;
-    wrap(c,-pi,pi,u=>y+edge(y,u),u=>t+edge(t,u),l,36,N,.118)
+   wrap(navy,-pi,pi,9.6,25.95,-.13,20,10,0);
+   for(const [c,y,t,l,N] of [[shade,9.72,10.85,0,3],[ruby,11.09,14.42,.33,5],
+    [pearl,14.67,17.46,0,4],[pearl,17.72,20.64,0,3],[ruby,20.91,22.52,.33,4],
+    [pearl,22.78,24.32,.02,3],[ruby,24.56,26,0,9]]){
+    const edge=(k,u)=>k>20&&k<24?.61*Math.cos(4*pi*u):k>13&&k<18?.32*Math.cos(4*pi*u):0;
+    wrap(c,-pi,pi,u=>y+edge(y,u),t===26?26:u=>t+edge(t,u),l,32,N,.15)
    }
    for(const a of [0,pi]){
-    wrap(ink,v=>a-.29-.113*v,v=>a+.29+.113*v,u=>17.13+.29*Math.pow(2*u-1,6),21.23,.12,7,4);
+    wrap(ink,v=>a-.29-.113*v,v=>a+.29+.113*v,u=>17.13+.29*Math.pow(2*u-1,6),21.23,.14,7,5);
     for(const k of [-1,1])wrap(ink,a+k*.644-.012,a+k*.644+.012,14,17.12,.052,1,1,0);
-    for(let i=0;i<3;i++)wrap(led,a-.211,a+.211,18.14+i*.71,18.46+i*.71,.21,4,1,.035);
+    for(let i=0;i<3;i++)wrap(led,a-.235,a+.235,18.14+i*.71,18.46+i*.71,.21,4,1,.035);
     for(const sign of [-1,1])for(const h of [11.86,12.62]){
      const y=u=>h+.58*(sign>0?u:1-u);
-     wrap(pearl,a+Math.min(0,.32*sign),a+Math.max(0,.32*sign),y,u=>y(u)+.35,.19,3,1,.02)
+     wrap(pearl,a+Math.min(0,.32*sign),a+Math.max(0,.32*sign),y,u=>y(u)+.35,.49,4,2,.02)
     }
     if(!fast)for(const h of [10,14.39,20.41]){
      const left=a-.55;
@@ -6585,32 +6639,38 @@ const port=(()=>{
    for(const y of [12,20]){
     // The sockets sit proud of the curved side walls.
     for(const sign of [-1,1]){
-     const joint=(u,r,h,c)=>d(c,s*u,y,sign*1.69,r,h,r,[0,0,half],16);
-     joint(5.48,1.14,3.31,ink);
-     for(const u of [4.46,6.39]){
-      joint(u,1.41,.58,steel);joint(u,1.44,.12,trim);
+     const joint=(u,r,h,c)=>d(c,s*u,y,sign*1.47,r,h,r,[0,0,half],16);
+     joint(5.48,1.14,2.89,ink);
+     for(const u of [4.94,6.36]){
+      joint(u,1.49,.7,steel);joint(u,1.515,.07,trim);
       joint(lerp(u,5.54,.29),1.26,.16,navy)
      }
      joint(5.54,1.07,1.34,trim);joint(5.54,1.09,.83,steel);
-     b(led,s*5.54,y,sign*2.79,1.19,.35,.11)
+     b(led,s*5.65,y,sign*2.57,.86,.35,.11)
     }
    }
   }
   for(const [x,y,z,r] of engines){
-   d(ink,x,y+1.16,z,r*.93,2.21,r*.86);
-   d(trim,x,y+2.04,z,r*.89,.46,r*1.05);
-   d(steel,x,y+.02,z,r*.99,.13,r*.99);
-   if(!fast)for(let j=1;j<4;j++)d(trim,x,y+.47*j,z,r*(1.04-j*.044),.085,r*(1-j*.044));
-   for(let i=0;i<4;i++)d(i?steel:trim,x,y+.17+i*.47,z,r*(1-i*.044),.35,r*(.96-i*.044));
-   d(navy,x,y+.04,z,r*.91,.17);d(led,x,y-.06,z,r*.71,.1);
-   d(col(0xc8ffff,1),x,y-.13,z,r*.44,.07);
-   if(!fast)for(let j=0;j<10;j++){
-    const a=j*pi/5;
-    b(trim,x+r*.838*Math.sin(a),y+1.49,z+r*.838*Math.cos(a),.13,1,.13,[0,a,0])
+   // Lathe the open bell, including the inner wall and recessed emitter.
+   // Each row connects to its predecessor without hidden end caps.
+   const rings=[[1.62,.8],[1.36,.85,trim],[1.32,.91,steel],[1.13,.91,steel],[1.07,.83,trim],
+    [.83,.84,navy],[.78,.92,steel],[.61,.92,steel],[.57,.86,trim],[.34,.9,navy],
+    [.3,.99,steel],[.08,1,steel],[0,.95,trim],[0,.79,steel],[.09,.75,ink],
+    [.16,.71,ink],[.22,.66,led],[.22,.39,led],[.22,0,col(0xc8ffff,1)]];
+   const seg=fast?10:24;
+   for(let j=1;j<rings.length;j++){
+    const [h,w]=rings[j-1],[H,W,C]=rings[j],p=[],n=[];
+    for(let i=0;i<seg;i++){
+     const vertex=(k,u,v)=>[x+r*v*Math.sin(k*2*pi/seg),y+r*u,z+r*v*Math.cos(k*2*pi/seg)];
+     const normal=k=>nrm([(h-H)*Math.sin(k*2*pi/seg),W-w,(h-H)*Math.cos(k*2*pi/seg)]);
+     const A=vertex(i,h,w),B=vertex(i+1,h,w),D=vertex(i,H,W),E=vertex(i+1,H,W),a=normal(i),b=normal(i+1);
+     pushT(p,n,[A,D,B],[a,a,b]);if(W)pushT(p,n,[B,D,E],[b,a,b])
+    }
+    g.add({p,n},C)
    }
   }
  });
- const canopy=batch(ship,(g,b,d,f)=>skin(g,f)(col(0x1688b4,.09),-1.38,1.38,23,26.62,.02,32,6,0));
+ const canopy=batch(ship,(g,b,d,f)=>skin(g,f)(visor,-1.42,1.42,22.88,26.73,.02,36,8,0));
  canopy.alpha=.35;canopy.noShadow=true;
  const door=batch(ship,(g,b)=>{
   b(navy,0,2.6,0,3.58,5.2,.37);
@@ -6627,18 +6687,22 @@ const port=(()=>{
   b(trim,0,-7.16,6.48,3.48,.28,.52);
   for(const s of [-1,1]){
    b(navy,1.68*s,-3.82,3.27,.27,.59,9.85,[.836,0,0]);
-   b(yellow,1.67*s,-1.82,3.32,.18,.19,9.89,[.836,0,0]);
-   for(let j=0;j<4;j++)d(yellow,s*1.67,.76-2.39*j,.12+j*2.16,.115,2,.115,null,8)
+   b(yellow,1.67*s,-1.82,3.32,.115,.114,9.89,[.836,0,0]);
+   for(let j=0;j<4;j++)d(yellow,s*1.67,.76-2.39*j,.12+j*2.16,.069,2,.069,null,8)
   }
  },[0,7.3,6.25]);
  const legs=[];
  for(const a of [1.22,-1.22,pi]){
   const pivot=kid(ship,null,[4.56*Math.sin(a),6.82,4.56*Math.cos(a)],[0,a,0]);
-  const leg=batch(pivot,(g,b,d)=>{
+  const leg=batch(pivot,(g,b,d,fast)=>{
    for(const [y,z,tilt,len] of [[-1.54,1,.575,3.88],[-4.47,2.55,.38,3.51]]){
-    b(navy,0,y,z,1.63,len,1.49,[-tilt,0,0]);
-    for(const s of [-1,1])b(trim,s*.66,y,z+.19,.34,len,1.42,[-tilt,0,0]);
-    b(y===-1.54?shade:trim,0,y,z+.51,.87,len,.74,[-tilt,0,0])
+    const rot=[-tilt,0,0];
+    d(navy,0,y,z,.86,len,.99,rot,12);
+    for(const s of [-1,1]){
+     const arm=cylP(.97,.64,fast?6:12);
+     g.add(arm,steel,[s*.65,y,z+.1],[.38,len*.92,.88],rot)
+    }
+    g.add(cylP(.86,.69,8),y===-1.54?steel:trim,[0,y,z+.53],[.71,len,.57],rot)
    }
    for(const [y,z] of [[0,0],[-3,2]]){
     d(steel,0,y,z,1.05,2.11,1.05,[0,0,half],16);
@@ -6647,7 +6711,7 @@ const port=(()=>{
      d(steel,0,0,1.16,.69,.21,.69,[half,0,0],16);
      d(led,0,0,1.3,.42,.14,.42,[half,0,0],16)
     }
-    for(const s of [-1,1])for(const [u,r,c] of [[1.1,.81,ink],[1.21,.54,trim],[1.32,.36,led]])
+    for(const s of [-1,1])for(const [u,r,c] of [[1.08,.86,trim],[1.21,.67,steel],[1.31,.5,ink],[1.42,.35,led]])
      d(c,u*s,y,z,r,.14,r,[0,0,half],12)
    }
    d(ink,0,-6.65,3.23,2.13,.34,2.13,null,8);
@@ -6655,12 +6719,13 @@ const port=(()=>{
    for(const s of [-1,1])for(const t of [-1,1])
     b(yellow,s*1.71,-6.05,3.23+t*.38,.21,.99,.44,[.28,0,s*.47])
   });
+  if(a!==pi)leg.s[2]=1.105;
   legs.push(leg)
  }
  // The moving assemblies slide inside their bays. The struts rotate in
  // their local radial planes before disappearing behind the skirts.
  function pose(stow,shut,fold){
-  stairs.vis=stow<1;stairs.s[1]=stairs.s[2]=1-.99*stow;stairs.p[2]=6.25-2*stow;
+  stairs.s[0]=.86;stairs.vis=stow<1;stairs.s[1]=stairs.s[2]=1-.99*stow;stairs.p[2]=6.25-2*stow;
   door.vis=shut>0;door.p[1]=12.48-5.18*shut;door.s[1]=Math.max(.001,shut);
   for(const leg of legs){
    leg.vis=fold<1;leg.r[0]=fold*1.18;leg.p[1]=fold*2;leg.p[2]=-fold*1.7;leg.s[1]=1-.74*fold
@@ -6668,12 +6733,12 @@ const port=(()=>{
  }
  const fire=kid(ship);
  // One flame batch per nozzle height keeps the roots fixed at low throttle.
- for(const base of [2.5,3.43,7.3]){
+ for(const base of [2.5,3.3,7.3]){
   const jet=batch(fire,(g,b,d,fast)=>{
    for(const [x,y,z,r] of engines)if(y===base){
     const rows=[[0,.64,0x3acbff],[.78,.71,0x7aeaff],[1.62,.63,0xffffff],[2.81,.56,0xffebad],[4.23,.41,0xff9d38],[6.42,.2,0xff5511],[8.75,.002,0xec2812]];
     for(let j=1;j<rows.length;j++){
-     const [a,w,c]=rows[j-1],[b,t,k]=rows[j],pr=cylP(w*r,t*r,fast?8:16);
+     const [a,w,c]=rows[j-1],[b,t,k]=rows[j],pr=cylP(w*r,t*r,fast?6:16);
      const start=g.a.length;
      g.add(pr,col(c,1),[x,y-base-(a+b)/2,z],[1,b-a,1]);
      const bottom=col(k,1);
