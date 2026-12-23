@@ -1729,8 +1729,8 @@ const inZone=(x,z,pad)=>ZONES.some(([a,b,c,d])=>x>a-(pad||0)&&x<c+(pad||0)&&z>b-
 const COWS=[],flock=[],farmTypes=new Map(),farmRandom=rng(57023);
 function farmShape(id,far){
  const cow=id==='cow',pig=id==='pig',wool=id==='sheep',hen=id==='hen';
- const white=0xfff8ef,ink=0x29252c,rose=0xff9fab,pink=0xf77585,cream=0xf3e6da,
-  gold=0xffb51b,red=0xe81e35,face=0x3d4048,cyan=0x19faff,
+ const white=0xfff8ef,ink=0x29252c,rose=0xff9fab,pink=0xf77585,cream=0xf7dfc2,
+  gold=0xffb51b,red=0xe81e35,face=0x5b5353,cyan=0x19faff,
   coat=pig?rose:wool?0xffefd8:white,skin=wool?face:coat;
  const parts=[],both=[-1,1],fine=sphP(24,16);
  let g,spots=0;
@@ -4574,7 +4574,6 @@ float r=e*smoothstep(1.-uW*2.4,1.-uW*.35,d);float inner=e*.16*smoothstep(.25,1.,
  F.galaxy=(t,f,time)=>{if(!F.ok())return;const x=t[0],y=t[1],z=t[2],px=-f[2],pz=f[0];glow(x,y,z,4.5,C(0xc79bff,2.6),.05,.9);
   for(let i=0;i<9;i++){const s=rn(4,300),a=time*6+s*.05+rn(0,6.3),r=rn(4,12);
    P({x:x+f[0]*s+px*Math.cos(a)*r,y:y+Math.sin(a)*r,z:z+f[2]*s+pz*Math.cos(a)*r,vx:f[0]*rn(4,10),vy:rn(-1,1),vz:f[2]*rn(4,10),L:rn(.45,.9),s0:rn(.7,1.9),s1:.2,c0:GCOL[i&3],f:4,r:rn(0,6.3),vr:rn(-3,3),fi:.06})}
-  if(Math.random()<.12)F.ring(x+f[0]*2,y,z+f[2]*2,f[0],0,f[2],.5,5,.35,C(0xc79bff,2.4),.8,.1);
   if(Math.random()<.22){const s=rn(40,280),bx=x+f[0]*s,bz=z+f[2]*s,G=gnd(bx,y,bz),by=Math.max(G.g+1,y-6);
    glow(bx,by,bz,7,C(0xffffff,3.5),.18);glow(bx,by,bz,13,C(0x9b6bff,2.4),.4,.7);
    for(let i=0;i<14;i++){const a=i/14*6.283,r=rn(1,3);P({x:bx+Math.cos(a)*r,y:by+rn(-1,1),z:bz+Math.sin(a)*r,vx:-Math.sin(a)*9+Math.cos(a)*4,vy:rn(0,3),vz:Math.cos(a)*9+Math.sin(a)*4,L:rn(.5,.9),s0:rn(.8,1.6),s1:.2,c0:GCOL[i&3],f:4,r:rn(0,6.3),vr:rn(-4,4),d:1.5})}
@@ -8437,6 +8436,92 @@ function planetTex(kind){
  else fill('#888')})}
 function texSphere(kind,r,seg){return texMesh(a=>sphereUV(a,r,seg||36),planetTex(kind))}
 // Orbit is lazy and shares a single set of maps across visits and the console.
+/*<LANDS-B12>*/
+// ===== the planets of the space lesson, painted on the graphics card (docs/art/ref/lab-galaxy-planets.jpg) =====
+// Each one is made the first time it is looked at. Light always comes from the upper left, the way the sheet shows them.
+function lessonPlanets(T,group){
+ const NOISE=`
+ float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fb(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<7;i++){if(i>=o)break;s+=a*n3(p);t+=a;p=p*2.03+vec3(7.1,3.7,1.9);a*=.5;}return s/t;}
+ vec3 hx(float r,float g,float b){return pow(vec3(r,g,b)/255.,vec3(2.2));}
+ float crat(vec3 o,float n,float sz,float sd){float h=0.;for(float i=0.;i<26.;i+=1.){if(i>=n)break;float a=fract(sin(i*12.9898+sd*4.1)*43758.5453)*6.2832,y=fract(sin(i*78.233+sd*9.7)*24634.634)*1.8-.9,r=sqrt(1.-y*y),q=fract(i*.7548+sd);float R=sz*(.35+q*q*1.3);float e=distance(o,vec3(r*cos(a),y,r*sin(a)))/R;h+=(e<1.?(e*e-.8):.2*exp(-(e-1.)*7.))*R*step(e,1.8);}return h;}`;
+ const SURF={
+  mars:{tilt:.12,lean:.1,start:0,rim:[1,.52,.3],code:`
+   float hgt(vec3 o){return fb(o*4.2+3.,6)*.09+crat(o,24.,.085,1.7)*.55;}
+   vec3 paint(vec3 o){
+    float a=fb(o*2.2+vec3(4.,0.,2.),5),b=fb(o*7.+9.,5),d=fb(o*22.,3);
+    vec3 c=mix(hx(142.,72.,42.),hx(208.,122.,72.),smoothstep(.3,.62,a*.6+b*.4));c=mix(c,hx(228.,164.,114.),smoothstep(.56,.76,b)*.55);
+    float k=fb(o*1.55+vec3(11.,3.,5.6),5)+.10*(b-.5);c=mix(c,hx(84.,38.,28.),smoothstep(.53,.66,k)*.82);
+    c*=.80+.42*d;float lo=atan(o.x,o.z),la=asin(clamp(o.y,-1.,1.));
+    float u=lo/.62,w=(b-.5)*.10+(d-.5)*.03,y=la+.02+lo*.20+.025*sin(lo*9.);float t=1.-smoothstep(.55,1.05,abs(u));
+    float s1=smoothstep(.050*t+.004,.006,abs(y+w)),s2=smoothstep(.022*t+.002,.002,abs(y-.062+w*.8+.02*sin(lo*13.)))*step(-.3,u),s3=smoothstep(.02*t+.002,.002,abs(y+.066-w*.9))*step(u,.45);
+    c=mix(c,hx(58.,24.,20.),max(s1,max(s2,s3)*.8)*t*.92);c=mix(c,hx(214.,120.,74.),smoothstep(.085,.05,abs(y+w))*t*(1.-s1)*.35);
+    float cp=abs(o.y)-(.935+.05*(fb(o*5.+2.,4)-.5)*2.+.012*sin(lo*11.));return mix(c,vec3(.93,.94,.97),smoothstep(0.,.012,cp));}`,bump:1.5},
+  jupiter:{tilt:.05,lean:.08,start:-.42,rim:[1,.82,.62],code:`
+   vec3 paint(vec3 o){
+    float lo=atan(o.x,o.z),la=asin(clamp(o.y,-1.,1.));vec2 g=vec2((lo-.0)/.27,(la+.36)/.135);float e=length(g);
+    vec3 q=vec3(o.x*3.2,o.y*11.,o.z*3.2);float w1=fb(q+vec3(uT*.01,0.,0.),4),w2=fb(q*2.3+w1*3.2,5),st=fb(vec3(o.x*2.5,o.y*46.,o.z*2.5)+w2*2.2,4);
+    float wrap=exp(-e*e*.32);float t=la+(w1-.5)*.10+(w2-.5)*.11+wrap*.07*sin(g.x*2.2)*(1.-wrap*.5);
+    vec3 cream=hx(246.,236.,220.),tan1=hx(214.,176.,136.),or=hx(204.,112.,58.),br=hx(158.,84.,50.),pol=hx(176.,140.,112.),c;
+    c=mix(cream,pol,smoothstep(.86,1.2,abs(t)));
+    float b1=smoothstep(.12,.17,t)*(1.-smoothstep(.33,.39,t)),b2=smoothstep(-.56,-.50,t)*(1.-smoothstep(-.24,-.18,t)),b3=smoothstep(.55,.60,t)*(1.-smoothstep(.66,.72,t)),b4=smoothstep(-.88,-.82,t)*(1.-smoothstep(-.74,-.68,t));
+    vec3 belt=mix(or,br,smoothstep(.35,.7,w2));belt=mix(belt,cream,smoothstep(.60,.74,st)*.55);
+    c=mix(c,belt,max(b1,b2*.95));c=mix(c,mix(tan1,or,.35),max(b3,b4)*.8);c=mix(c,tan1,smoothstep(.45,.75,st)*.38);c*=.86+.28*st;
+    float ring=smoothstep(1.7,1.12,e);c=mix(c,hx(250.,240.,226.)*(.9+.2*st),ring*.92);float sp=smoothstep(1.05,.9,e);float sw=.5+.5*sin(e*15.+atan(g.y,g.x)*2.+w2*5.);
+    c=mix(c,mix(hx(226.,120.,66.),hx(196.,70.,34.),smoothstep(.9,.2,e))*(.88+.2*sw),sp);return c;}`},
+  saturn:{tilt:.36,lean:.32,start:0,rim:[1,.85,.6],ring:true,code:`
+   vec3 paint(vec3 o){float la=asin(clamp(o.y,-1.,1.)),w=fb(vec3(o.x*2.,o.y*9.,o.z*2.),4),st=fb(vec3(o.x*1.6,o.y*52.,o.z*1.6)+w*1.4,4);float t=la+(w-.5)*.03;
+    vec3 a=hx(236.,208.,150.),b=hx(206.,166.,108.),d=hx(248.,230.,186.);float k=.5+.5*sin(t*15.+.6),m=.5+.5*sin(t*37.+1.4);vec3 c=mix(b,a,k*.75+m*.25);c=mix(c,d,exp(-pow((t-.10)/.16,2.))*.8);c=mix(c,hx(170.,138.,96.),smoothstep(1.,1.4,abs(t))*.7);return c*(.9+.2*st);}`},
+  mercury:{tilt:0,lean:0,start:0,rim:[.8,.8,.85],code:`
+   float hgt(vec3 o){return fb(o*5.,6)*.07+crat(o,26.,.11,.4)*.55+crat(o,26.,.055,3.1)*.6;}
+   vec3 paint(vec3 o){float a=fb(o*3.+2.,5),b=fb(o*14.,4);vec3 c=mix(hx(112.,104.,98.),hx(186.,176.,166.),smoothstep(.3,.7,a*.6+b*.4));return c*(.85+.3*b);}`,bump:1.7},
+  venus:{tilt:.05,lean:.05,start:0,rim:[1,.9,.6],code:`
+   vec3 paint(vec3 o){float s=o.y*o.y*1.8;vec3 q=vec3(o.x*2.2,o.y*6.+sign(o.y)*s,o.z*2.2);float w=fb(q+uT*.02,5),v=fb(q*2.+w*3.,5);vec3 c=mix(hx(212.,172.,112.),hx(244.,222.,172.),smoothstep(.2,.75,v));c=mix(c,hx(252.,242.,214.),smoothstep(.42,.72,w)*.65);return c*(.93+.1*v);}`},
+  uranus:{tilt:1.35,lean:.2,start:0,rim:[.6,.95,1],thin:true,code:`
+   vec3 paint(vec3 o){float w=fb(vec3(o.x*2.,o.y*8.,o.z*2.),4);vec3 c=mix(hx(132.,206.,216.),hx(196.,240.,240.),smoothstep(-.6,.9,o.y+(w-.5)*.3));return c*(.94+.12*w);}`},
+  neptune:{tilt:.4,lean:.1,start:.2,rim:[.35,.6,1],code:`
+   vec3 paint(vec3 o){float lo=atan(o.x,o.z),la=asin(clamp(o.y,-1.,1.));float w=fb(vec3(o.x*2.6,o.y*13.,o.z*2.6),5),v=fb(vec3(o.x*3.,o.y*30.,o.z*3.)+w*2.,4);vec3 c=mix(hx(30.,64.,178.),hx(72.,128.,236.),smoothstep(.3,.7,w));
+    c=mix(c,hx(22.,40.,120.),smoothstep(1.1,.6,length(vec2(lo/.24,(la-.28)/.11)))*.85);c=mix(c,hx(222.,236.,255.),smoothstep(.62,.76,v)*smoothstep(.12,.0,abs(abs(la+.05)-.33))*.8);c=mix(c,hx(230.,240.,255.),smoothstep(.09,.03,abs(la-.16+.02*sin(lo*9.)))*smoothstep(.4,.05,abs(lo))*v*1.1);return c;}`},
+  sun:{tilt:0,lean:0,start:0,rim:[1,.6,.2],sun:true,code:`
+   vec3 paint(vec3 o){float w=fb(o*6.+vec3(0.,uT*.06,0.),5),v=fb(o*24.+w*5.-uT*.05,5),s=fb(o*2.3+4.,4);vec3 c=mix(hx(238.,116.,12.),hx(255.,176.,34.),smoothstep(.22,.62,v));c=mix(c,hx(255.,222.,110.),smoothstep(.48,.74,w*.6+v*.4)*.8);return c*(.84+.24*smoothstep(.4,.75,s));}`}};
+ const made={},V=new T.Vector3(),q=new T.Matrix3();
+ const VS=`varying vec3 O,N,W;void main(){O=normalize(position);N=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);W=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+ const RIN=1.26,ROUT=2.24,BAND=`
+  float band(float r){float q=(r-${RIN.toFixed(2)})/${(ROUT-RIN).toFixed(2)};if(q<0.||q>1.)return 0.;float a=smoothstep(0.,.06,q)*(.42+.4*smoothstep(.05,.3,q))+.0;a*=1.-.96*smoothstep(.565,.58,q)*(1.-smoothstep(.635,.65,q));a*=1.-.7*smoothstep(.862,.868,q)*(1.-smoothstep(.884,.89,q));a*=.80+.20*sin(r*150.)*sin(r*61.);a*=1.-smoothstep(.97,1.,q);return min(1.,a*1.22);}`;
+ function make(id){const b=BODIES.find(x=>x.id===id),s=SURF[id];if(!b||!s)return null;
+  const A=new T.Group(),B=new T.Group(),u={uT:{value:0},uL:{value:new T.Vector3(0,0,1)},uK:{value:new T.Vector3(0,0,1)}};A.position.fromArray(b.pos);group.add(A);A.add(B);B.rotation.set(s.lean,0,s.tilt);
+  const ball=new T.Mesh(new T.SphereGeometry(b.r,128,80),new T.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:`uniform float uT;uniform vec3 uL,uK;varying vec3 O,N,W;${NOISE}${s.ring?BAND:''}${s.code}
+   void main(){vec3 o=normalize(O),n=normalize(N),v=normalize(cameraPosition-W);
+    ${s.bump?`vec3 t=normalize(cross(o,vec3(.13,1.,.07))),bt=cross(o,t);float e=.004,h0=hgt(o);float dx=(hgt(normalize(o+t*e))-h0)/e,dy=(hgt(normalize(o+bt*e))-h0)/e;vec3 wt=normalize(cross(n,vec3(.13,1.,.07))),wb=cross(n,wt);vec3 nb=normalize(n-(wt*dx+wb*dy)*${s.bump.toFixed(2)}*.55);`:'vec3 nb=n;'}
+    float f=clamp(dot(n,v),0.,1.);vec3 c=paint(o);
+    ${s.sun?`c*=.62+.62*pow(f,.55);c+=vec3(1.,.42,.08)*pow(1.-f,3.)*1.4;`:`float d=dot(nb,uL),dg=dot(n,uL);float day=smoothstep(-.18,.95,d)*smoothstep(-.32,.12,dg);
+    ${s.ring?`vec3 p=normalize(uK),x=o;float tt=-o.y/p.y;if(tt>0.){float r=length((o+p*tt).xz);day*=1.-.62*band(r);}`:''}
+    c*=.045+1.22*day;c*=.74+.26*pow(f,.6);c+=vec3(${s.rim.map(x=>x.toFixed(2)).join(',')})*pow(1.-f,3.4)*(.05+.42*smoothstep(-.2,.8,dg));`}
+    gl_FragColor=vec4(c,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`}));B.add(ball);
+  if(s.ring||s.thin){const thin=!!s.thin,g=new T.RingGeometry(thin?1.72:RIN,thin?1.80:ROUT,180,4);g.rotateX(-Math.PI/2);g.scale(b.r,1,b.r);const rg=new T.Mesh(g,new T.ShaderMaterial({uniforms:u,transparent:true,side:T.DoubleSide,depthWrite:false,vertexShader:`varying vec3 P;void main(){P=position/${b.r.toFixed(1)};gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uK;varying vec3 P;${NOISE}${BAND}void main(){float r=length(P.xz);${thin?'float a=.34;vec3 c=vec3(.7,.9,.95)*.5;':`float a=band(r);vec3 c=mix(hx(168.,138.,98.),hx(244.,226.,188.),.35+.65*n3(vec3(r*38.,1.,2.)));c=mix(c,hx(120.,98.,74.),smoothstep(.5,.75,n3(vec3(r*21.,7.,3.)))*.5);`}
+     vec3 k=normalize(uK);float s=dot(P,k);float sh=s<0.?smoothstep(.96,1.03,length(P-k*s)):1.;gl_FragColor=vec4(c*(.10+.95*sh),a);
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+    }`}));B.add(rg)}
+  // a soft glow of air just outside the edge (a wide corona for the Sun)
+  const halo=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({uniforms:Object.assign({uC:{value:new T.Vector3(...s.rim)},uL2:{value:new T.Vector2(-.6,.6)}},u),transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:`varying vec2 P;void main(){P=position.xy*2.;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*${(b.r*(s.sun?4.4:2.6)).toFixed(1)};gl_Position=projectionMatrix*c;}`,
+   fragmentShader:`uniform vec3 uC;uniform float uT;uniform vec2 uL2;varying vec2 P;${NOISE}void main(){float r=length(P)*${(s.sun?2.2:1.3).toFixed(2)};${s.sun?`float a=atan(P.y,P.x);float f=fb(vec3(cos(a)*2.2,sin(a)*2.2,r*.9-uT*.09),5);float g=smoothstep(.96,1.0,r)*(exp(-(r-1.)*3.2)*(.55+1.1*f)+pow(f,3.)*exp(-(r-1.)*1.5)*1.3)*smoothstep(2.2,1.5,r);vec3 c=mix(vec3(1.,.22,.03),vec3(1.,.72,.3),exp(-(r-1.)*5.))*g*1.5;`:`float g=smoothstep(.97,1.0,r)*exp(-(r-1.)*26.)*smoothstep(1.28,1.1,r);vec3 c=uC*g*(.06+.5*smoothstep(-.3,.8,dot(normalize(P),normalize(uL2))));`}gl_FragColor=vec4(c,1.);
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+    }`}));A.add(halo);halo.renderOrder=-1;
+  return made[id]={A,B,ball,u,s,b,t0:0}}
+ let cur='';
+ return id=>{const hit=id&&SURF[id]?id:'';if(hit!==cur){if(made[cur])made[cur].A.visible=false;cur=hit;if(hit){const m=made[hit]||make(hit);if(!m)return;m.A.visible=true;m.t0=time}}
+  const m=made[cur];if(!m||!cur)return;const cam=[SP[0],SP[1]+5,SP[2]-17],p=m.b.pos,yaw=Math.atan2(cam[0]-p[0],cam[2]-p[2]),pit=Math.atan2(cam[1]-p[1],Math.hypot(cam[0]-p[0],cam[2]-p[2]));
+  m.A.rotation.set(-pit,yaw,0,'YXZ');m.ball.rotation.y=m.s.start+(time-m.t0)*(cur==='sun'?.03:.07);m.A.updateMatrixWorld(true);
+  m.u.uT.value=time;V.set(-.52,.50,.70).normalize();m.u.uL.value.copy(V).applyQuaternion(m.A.quaternion);m.u.uK.value.copy(m.u.uL.value).applyMatrix3(q.setFromMatrix4(m.B.matrixWorld).transpose()).normalize()}
+}
+/*</LANDS-B12>*/
 function orbitalSky(T,scene){
  const group=new T.Group(),loader=new T.TextureLoader();
  scene.add(group);
@@ -8541,10 +8626,11 @@ function orbitalSky(T,scene){
    return vec4(c,1.);
   }`,{side:T.BackSide,depthWrite:false});
  stars.renderOrder=-2;
+ const lesson=lessonPlanets(T,group);
  return ()=>{
   group.visible=SPACE.on;
   if(!SPACE.on)return;
-  const id=SPACE.exterior?null:SPACE.look?.id;
+  const id=SPACE.exterior?null:SPACE.look?.id;lesson(id);
   // Lift the horizon for the lower observation windows only.
   surface.position.y=air.position.y=clouds.position.y=center[1]+(!id&&!SPACE.exterior?590:0);
   surface.visible=clouds.visible=air.visible=!id||id==='earth';
@@ -9036,7 +9122,7 @@ function stationInterior(){
  for(const b of BODIES){
   if(b.id==='moon'){b.pos=SPACE.moon;b.rr=90;continue}
   if(b.id==='earth'){b.pos=earthPos;b.rr=2600;b.here=true;continue}
-  const p=[SSX0+b.au*AUK,SSY,SSZ];b.pos=p;b.rr=b.r;
+  const p=[SSX0+b.au*AUK,SSY,SSZ];b.pos=p;b.rr=b.r;if(R3)continue;
   const n=spaceNode(texSphere(b.id,b.r,96),p);
   (b.id==='sun'?hqLitSigns:planetMaps).add(n.mesh.tex);
   n.spin=.23;n.lesson=b;n.vis=false;
@@ -9308,9 +9394,9 @@ function openConsole(){if(state!=='play')return;state='panel';panelKind='console
  $('panelC').querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{const bd=BODIES.find(x=>x.id===b.dataset.look);closePanel();lookAt3(bd)}));
  $('panelC').querySelector('[data-station]').onclick=inspectStation;
 }
-function lookAt3(b){SPACE.look=b;const e=[SP[0],SP[1]+5,SP[2]-17],d=Math.hypot(b.pos[0]-e[0],b.pos[1]-e[1],b.pos[2]-e[2]);SPACE.fov=clamp(2*Math.atan(b.rr*(b.id==='saturn'?1.87:1.33)/d),.004,1);
+function lookAt3(b){SPACE.look=b;const e=[SP[0],SP[1]+5,SP[2]-17],d=Math.hypot(b.pos[0]-e[0],b.pos[1]-e[1],b.pos[2]-e[2]);SPACE.fov=clamp(2*Math.atan(b.rr*(b.id==='saturn'?1.72:b.id==='sun'?1.75:1.33)/d),.004,1);
  if(b.id==='earth')SPACE.fov=1.68;
- if(b.id==='jupiter')spaceNodes.find(n=>n.lesson===b).r[1]=Math.atan2(e[0]-b.pos[0],e[2]-b.pos[2])+.26*Math.PI;
+ if(b.id==='jupiter'&&!R3)spaceNodes.find(n=>n.lesson===b).r[1]=Math.atan2(e[0]-b.pos[0],e[2]-b.pos[2])+.26*Math.PI;
  camOv=[e[0],e[1],e[2],b.pos[0],b.pos[1],b.pos[2]];$('obj').classList.remove('hide');$('objT').textContent=`${b.name}: ${b.au==null?b.km:b.au===0?'the star at the center':b.au+' AU from the Sun'}. Move or tap to look away.`;lookT=.6}
 let lookT=0;
 function stopLook(){if(!SPACE.look)return;if(SPACE.exterior)player.vis=true;SPACE.exterior=false;SPACE.look=null;SPACE.fov=0;camOv=null;$('obj').classList.add('hide')}
@@ -14166,17 +14252,19 @@ const GALFX=(()=>{
  const init=()=>{if(ok||!R3||!window.__r3||S.gfx==='low')return ok;TH=window.THREE;const add={transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false};
   grp=new TH.Group();grp.frustumCulled=false;uni={uT:{value:0},uK:{value:0},uO:{value:new TH.Vector3()},uF:{value:new TH.Vector3()},uX:{value:new TH.Vector3()},uL:{value:340},uAs:{value:1.6}};
   // core: a soft tube, white in the middle and violet at the rim
-  const cg=new TH.CylinderGeometry(1,1,1,24,40,true);cg.rotateX(Math.PI/2);cg.translate(0,0,.5);
-  const cm=new TH.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:`uniform vec3 uO,uF,uX;uniform float uL,uK,uT;varying float vR,vZ;void main(){float z=position.z;float r=(1.05+.12*sin(z*90.-uT*26.))*uK*smoothstep(0.,.012,z+.004);vec3 u=vec3(0.,1.,0.);vec3 p=uO+uF*z*uL+(uX*position.x+u*position.y)*r;vec3 n=normalize(uX*position.x+u*position.y);vR=abs(dot(n,normalize(cameraPosition-p)));vZ=z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-   fragmentShader:`uniform float uT,uK;varying float vR,vZ;void main(){float q=pow(vR,1.6);vec3 c=mix(vec3(.55,.16,1.6),vec3(2.6,2.2,3.),q);float s=.8+.2*sin(vZ*240.-uT*40.);gl_FragColor=vec4(c*s*uK*(.35+q)*(1.-smoothstep(.55,1.,vZ)),1.);}`},add));
-  grp.add(new TH.Mesh(cg,cm));
+  const cg=new TH.CylinderGeometry(1,1,1,24,60,true);cg.rotateX(Math.PI/2);cg.translate(0,0,.5);
+  const tube=(R,rim,mid,pw,gain,wob)=>{const m=new TH.Mesh(cg,new TH.ShaderMaterial(Object.assign({uniforms:Object.assign({uR:{value:R},uA:{value:new TH.Vector3(...rim)},uB:{value:new TH.Vector3(...mid)},uP:{value:pw},uG:{value:gain},uW:{value:wob}},uni),vertexShader:`uniform vec3 uO,uF,uX;uniform float uL,uK,uT,uR,uW;varying float vR,vZ;void main(){float z=position.z*position.z;float a=atan(position.y,position.x);float r=uR*(1.+uW*sin(z*uL*.42-uT*22.)+uW*.8*sin(z*uL*.17-uT*13.+a*2.))*uK*smoothstep(-.4,3.,z*uL)*(1.+z*1.6);vec3 u=vec3(0.,1.,0.);vec3 n=normalize(uX*position.x+u*position.y);vec3 p=uO+uF*z*uL+n*r;vec3 e=cameraPosition-p;e-=uF*dot(e,uF);vR=abs(dot(n,normalize(e+1e-4)));vZ=z;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   fragmentShader:`uniform float uT,uK,uP,uG,uL;uniform vec3 uA,uB;varying float vR,vZ;void main(){float q=pow(vR,uP);float s=.78+.22*sin(vZ*uL*.9-uT*38.)*sin(vZ*uL*.23-uT*11.);gl_FragColor=vec4(mix(uA,uB,q)*q*s*uK*uG*(1.-smoothstep(.72,1.,vZ)),1.);}`},add)));grp.add(m);return m};
+  tube(2.1,[.20,.02,.8],[.42,.07,1.0],2.6,.34,.16);tube(.95,[.55,.06,1.3],[.9,.22,1.7],1.8,.5,.12);tube(.34,[1.6,.7,2.4],[3.2,2.9,3.4],.9,1.,.08);
   // ribbons: thick lines that wind around the core, wide at first and tighter far away
-  const pos=[],at=[],ix=[],NK=9,NS=230;for(let k=0;k<NK;k++)for(let i=0;i<=NS;i++)for(const s of [-1,1]){pos.push(0,0,0);at.push(i/NS,s,k)}for(let k=0;k<NK;k++)for(let i=0;i<NS;i++){const a=(k*(NS+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}
+  const pos=[],at=[],ix=[],NK=14,NS=260;for(let k=0;k<NK;k++)for(let i=0;i<=NS;i++)for(const s of [-1,1]){pos.push(0,0,0);at.push(i/NS,s,k)}for(let k=0;k<NK;k++)for(let i=0;i<NS;i++){const a=(k*(NS+1)+i)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}
   const rg=new TH.BufferGeometry();rg.setAttribute('position',new TH.Float32BufferAttribute(pos,3));rg.setAttribute('aA',new TH.Float32BufferAttribute(at,3));rg.setIndex(ix);
   const rm=new TH.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:`attribute vec3 aA;uniform vec3 uO,uF,uX;uniform float uL,uK,uT,uAs;varying vec2 vU;varying float vKd;
-    vec3 pt(float t){float k=aA.z,z=t*t*uL,d=mod(k,2.)<.5?1.:-1.;float r=(1.2+3.6*smoothstep(0.,.10,t)*(1.-.35*t)+1.5*sin(t*17.+k*2.1-uT*3.))*(.55+.12*k)*.62;float a=k*.698+d*(z*.105+6.*t)-uT*(3.4+.5*k)*d;return uO+uF*z+uX*cos(a)*r+vec3(0.,1.,0.)*sin(a)*r;}
-    void main(){float t=aA.x;vec4 a=projectionMatrix*viewMatrix*vec4(pt(t),1.),b=projectionMatrix*viewMatrix*vec4(pt(t+.004),1.);vec2 d=normalize((b.xy/b.w-a.xy/a.w)*vec2(uAs,1.)+1e-6);vec2 n=vec2(-d.y,d.x);float w=(aA.z<3.?.30:aA.z<6.?.17:.09)*uK;a.xy+=n*aA.y*w*vec2(1./uAs,1.)*1.7;vU=vec2(t,aA.y);vKd=aA.z;gl_Position=a;}`,
-   fragmentShader:`uniform float uT,uK;varying vec2 vU;varying float vKd;void main(){float e=1.-abs(vU.y);float g=pow(e,1.5);float m=mod(vKd,3.);vec3 c=m<.5?vec3(.62,.16,1.9):m<1.5?vec3(1.9,.26,1.35):vec3(.25,1.1,1.9);c=mix(c,vec3(2.2,2.,2.4),pow(e,7.)*.8);float f=.45+.75*pow(.5+.5*sin(vU.x*34.-uT*(9.+vKd)+vKd*2.),2.);gl_FragColor=vec4(c*g*f*uK*smoothstep(0.,.02,vU.x)*(1.-smoothstep(.6,.98,vU.x)),1.);}`},add));
+    vec3 pt(float t){float k=aA.z,z=t*t*uL,d=mod(k,2.)<.5?1.:-1.;bool o=k>8.5;float g=smoothstep(0.,.07,t);
+     float r=o?(.5+(2.1+.5*mod(k,3.))*pow(abs(sin(t*(8.+.7*k)-uT*1.7+k*1.9)),1.4))*g*(1.+1.1*t):(.5+.17*k+.42*sin(z*.29+k*2.1-uT*7.))*g*(1.+1.5*t);
+     float a=k*.898+d*z*(o?.10:.30-.012*k)-uT*(o?3.2:8.+.5*k)*d;return uO+uF*z+uX*cos(a)*r+vec3(0.,1.,0.)*sin(a)*r;}
+    void main(){float t=aA.x;vec4 a=projectionMatrix*viewMatrix*vec4(pt(t),1.),b=projectionMatrix*viewMatrix*vec4(pt(t+.004),1.);vec2 d=normalize((b.xy/b.w-a.xy/a.w)*vec2(uAs,1.)+1e-6);vec2 n=vec2(-d.y,d.x);float w=(aA.z>8.5?.15:aA.z<4.?.30:.21)*uK*(.55+.45*sin(t*41.+aA.z*3.-uT*9.));a.xy+=n*aA.y*w*vec2(1./uAs,1.)*1.7;vU=vec2(t,aA.y);vKd=aA.z;gl_Position=a;}`,
+   fragmentShader:`uniform float uT,uK;varying vec2 vU;varying float vKd;void main(){float e=max(0.,1.-abs(vU.y));float g=pow(e,1.5);float m=mod(vKd,3.);vec3 c=m<.5?vec3(.62,.16,1.9):m<1.5?vec3(1.9,.26,1.35):vec3(.25,1.1,1.9);c=mix(c,vec3(2.6,2.2,2.8),pow(e,6.)*.85);float f=.45+.75*pow(.5+.5*sin(vU.x*34.-uT*(9.+vKd)+vKd*2.),2.);gl_FragColor=vec4(c*g*f*uK*smoothstep(0.,.02,vU.x)*(1.-smoothstep(.72,1.,vU.x)),1.);}`},add));
   grp.add(new TH.Mesh(rg,rm));
   // small spiral galaxies drifting around the beam
   const NG=12,qg=new TH.PlaneGeometry(1,1),gm=new TH.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:`attribute vec4 aG;uniform vec3 uO,uF,uX;uniform float uT,uK;varying vec2 vU;varying float vH;void main(){float z=mod(aG.x+uT*aG.w*3.,170.)+6.,a=aG.y+uT*.35*sign(aG.w-1.5);float r=6.+aG.z*2.2;vec3 c=uO+uF*z+uX*cos(a)*r+vec3(0.,1.,0.)*sin(a)*r*.8;vec4 v=viewMatrix*vec4(c,1.);float s=(1.6+aG.z*1.4)*uK*smoothstep(4.,16.,z)*(1.-smoothstep(120.,170.,z));float q=aG.y*3.;vec2 p=position.xy*vec2(1.,.46);p=mat2(cos(q),-sin(q),sin(q),cos(q))*p;v.xy+=p*s*2.2;vU=position.xy*2.;vH=aG.y;gl_Position=projectionMatrix*v;}`,
@@ -14184,10 +14272,10 @@ const GALFX=(()=>{
   gals=new TH.InstancedMesh(qg,gm,NG);const ga=new Float32Array(NG*4);for(let i=0;i<NG;i++)ga.set([i*14.6,i*2.4,.3+.9*((i*.618)%1),1+(i%4)*.5],i*4);qg.setAttribute('aG',new TH.InstancedBufferAttribute(ga,4));gals.frustumCulled=false;grp.add(gals);
   // starburst at the far end and a flare at the muzzle
   const bm=new TH.ShaderMaterial(Object.assign({uniforms:Object.assign({uS:{value:1},uC:{value:new TH.Vector3()}},uni),vertexShader:`uniform vec3 uC;uniform float uS;varying vec2 vU;void main(){vec4 v=viewMatrix*vec4(uC,1.);v.xy+=position.xy*uS;vU=position.xy*2.;gl_Position=projectionMatrix*v;}`,
-   fragmentShader:`uniform float uT,uK;varying vec2 vU;void main(){float r=length(vU),a=atan(vU.y,vU.x);float ray=pow(abs(cos(a*4.+.4*sin(uT*3.))),28.)*.9+pow(abs(cos(a*7.-uT*.8)),40.)*.55;float g=exp(-r*7.)*2.6+ray*exp(-r*3.6)*1.5;g*=smoothstep(1.,.55,r);vec3 c=mix(vec3(1.5,.45,2.2),vec3(2.6,2.3,2.8),exp(-r*5.));gl_FragColor=vec4(c*g*uK,1.);}`},add));
+   fragmentShader:`uniform float uT,uK;varying vec2 vU;void main(){float r=length(vU),a=atan(vU.y,vU.x);float ray=pow(abs(cos(a*2.)),90.)*1.6+pow(abs(cos(a*4.+.785)),70.)*.9+pow(abs(cos(a*7.-uT*.8)),40.)*.5;float g=exp(-r*9.)*4.+exp(-r*3.4)*.5+ray*exp(-r*2.7)*1.7;g*=smoothstep(1.,.55,r);vec3 c=mix(vec3(1.5,.45,2.2),vec3(3.,2.7,3.2),exp(-r*4.));gl_FragColor=vec4(c*g*uK,1.);}`},add));
   burst=new TH.Mesh(new TH.PlaneGeometry(1,1),bm);const flare=new TH.Mesh(burst.geometry,bm.clone());flare.material.uniforms=Object.assign({},bm.uniforms,{uS:{value:9},uC:{value:new TH.Vector3()}});grp.add(burst,flare);A.flare=flare;
   for(const m of grp.children){m.frustumCulled=false;m.renderOrder=30;m.layers.set(1)}window.__r3.scene.add(grp);return ok=true};
- A.set=(tip,f,k,hit)=>{if(!init())return false;grp.visible=true;uni.uT.value=time;uni.uK.value=k;uni.uO.value.set(tip[0],tip[1],tip[2]);uni.uF.value.set(f[0],f[1]||0,f[2]);uni.uX.value.set(-f[2],0,f[0]);uni.uAs.value=W_/H_;const b=burst.material.uniforms,d=hit;b.uC.value.set(tip[0]+f[0]*d,tip[1],tip[2]+f[2]*d);b.uS.value=(22+3*Math.sin(time*17))*k*(.4+d/110);A.flare.material.uniforms.uC.value.set(tip[0]+f[0]*.4,tip[1],tip[2]+f[2]*.4);A.flare.material.uniforms.uS.value=(7+1.2*Math.sin(time*23))*k;return true};
+ A.set=(tip,f,k,hit)=>{if(!init())return false;grp.visible=true;uni.uT.value=time;uni.uK.value=k;uni.uO.value.set(tip[0],tip[1],tip[2]);uni.uF.value.set(f[0],f[1]||0,f[2]);uni.uX.value.set(-f[2],0,f[0]);uni.uAs.value=W_/H_;const b=burst.material.uniforms,d=hit;b.uC.value.set(tip[0]+f[0]*d,tip[1],tip[2]+f[2]*d);b.uS.value=(26+3*Math.sin(time*17))*k*(.4+d/90);A.flare.material.uniforms.uC.value.set(tip[0]+f[0]*.4,tip[1],tip[2]+f[2]*.4);A.flare.material.uniforms.uS.value=(4.6+.8*Math.sin(time*23))*k;return true};
  A.hide=()=>{if(grp)grp.visible=false};
  // how far the beam travels before it meets a wall or a hill (the burst sits there)
  A.reach=(tip,f)=>{for(let s=14;s<230;s+=6){const x=tip[0]+f[0]*s,z=tip[2]+f[2]*s;if(groundAt(x,z,tip[1]+40)>tip[1]+.6)return s}return 230};
