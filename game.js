@@ -1128,7 +1128,9 @@ function tree(x,z,s,kind){grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/k
  plant(kind===0?0:kind===4?4:1,x,y,z,s,hsh(x,z)*6.28)
  }else treeGeo(W,x,y,z,s,kind);const t={x,z,r:.7*s,top:y+7*s};trees.push(t);W.cur.tr.push(t);ungrp()}
 // --- town: sidewalks, buildings, park ---
-let towerTop=0;
+let towerTop=0;const OLD_T={tower:null,fount:null,rocks:[]}; // old shapes that the kit redraws later (LANDS-B26)
+// forget what was just drawn into the world, but keep its walls and its group
+function unDraw(a0,p0){for(const q of W.pieces.slice(p0))if(q.g){const i=q.g.pieces.indexOf(q);if(i>=0)q.g.pieces.splice(i,1)}W.pieces.length=p0;W.a.length=a0}
 const BLOCKS=[];for(const bx of [-75,-25,25,75])for(const bz of [-75,-25,25,75])BLOCKS.push([bx,bz]);
 for(const[bx,bz]of BLOCKS)for(let i=0;i<4;i++)for(let j=0;j<4;j++){const tx=bx-15.525+i*10.35,tz=bz-15.525+j*10.35;grp(tx,tz,5,'walk');W.add(BOX,lilac,[tx,GROUND+.15,tz],[10.25+(i===0||i===3?-.1:0),.32,10.25+(j===0||j===3?-.1:0)],0);W.add(BOX,iris,[tx,GROUND+.12,tz],[10.35,.24,10.35],0,{t:T.concrete,r:3});if(i===0||i===3||j===0||j===3){
   for(const k of [-1,1]){
@@ -1143,12 +1145,12 @@ for(const[bx,bz]of BLOCKS)for(let i=0;i<4;i++)for(let j=0;j<4;j++){const tx=bx-1
  addBox(tx,tz,10.35,10.35,WALK,0,true);ungrp()}
 for(const[bx,bz]of BLOCKS){
  if(bx===25&&bz===-25){W.add(BOX,col(0x63b34a),[bx,WALK+.04,bz],[34,.1,34],0,{t:T.grass,r:7});W.add(BOX,col(0xc9b38c),[bx,WALK+.07,bz],[34,.1,3],0,{t:T.dirt,r:3});W.add(BOX,col(0xc9b38c),[bx,WALK+.07,bz],[3,.1,34],0,{t:T.dirt,r:3});
-  grp(bx,bz,6,'fountain');W.add(CYL20,col(0xd8dde2),[bx,WALK+.5,bz],[6,1,6],0,{t:T.concrete,r:3});W.add(CYL20,col(0x4fc3ff,.55),[bx,WALK+.95,bz],[5.3,.2,5.3]);W.add(CYL,col(0xd8dde2),[bx,WALK+2,bz],[.8,3,.8],0,{t:T.concrete,r:2});
-  W.add(CYL,col(0xd8dde2),[bx,WALK+3.5,bz],[2.2,.4,2.2],0,{t:T.concrete,r:2});W.add(SPHL,col(0x8fe0ff,.7),[bx,WALK+4.2,bz],[1.1,.8,1.1]);addSolid({x:bx,z:bz,r:6.3,top:WALK+1.2,plane:false});ungrp();
+  const a1=W.a.length,p1=W.pieces.length;grp(bx,bz,6,'fountain');OLD_T.fount=W.cur;W.add(CYL20,col(0xd8dde2),[bx,WALK+.5,bz],[6,1,6],0,{t:T.concrete,r:3});W.add(CYL20,col(0x4fc3ff,.55),[bx,WALK+.95,bz],[5.3,.2,5.3]);W.add(CYL,col(0xd8dde2),[bx,WALK+2,bz],[.8,3,.8],0,{t:T.concrete,r:2});
+  W.add(CYL,col(0xd8dde2),[bx,WALK+3.5,bz],[2.2,.4,2.2],0,{t:T.concrete,r:2});W.add(SPHL,col(0x8fe0ff,.7),[bx,WALK+4.2,bz],[1.1,.8,1.1]);if(BIGW)unDraw(a1,p1);addSolid({x:bx,z:bz,r:6.3,top:WALK+1.2,plane:false});ungrp();
   for(const[ox,oz]of [[-11,-11],[11,-11],[-11,11],[11,11],[-12,4],[12,-4]])tree(bx+ox,bz+oz,.9,1);
-  for(const[ox,oz,yw]of [[-6,9,0],[6,-9,Math.PI],[9,6,Math.PI/2],[-9,-6,-Math.PI/2]]){W.add(BOX,col(0x8a5a33),[bx+ox,WALK+.55,bz+oz],[2.6,.14,.7],[0,yw,0],{t:T.wood,r:1});W.add(BOX,col(0x8a5a33),[bx+ox-Math.sin(yw)*.3,WALK+.95,bz+oz-Math.cos(yw)*.3],[2.6,.6,.1],[0,yw,0],{t:T.wood,r:1})}continue}
- if(bx===-25&&bz===25){const b=building(bx,bz,22,22,60,0xe9edf1,WALK,T.curtain);towerTop=b.top;W.add(CYL7,col(0xff8a1f),[bx,towerTop+3,bz],[.25,6,.25]);
-  W.add(CYL,col(0xffd166,.4),[bx-6,towerTop+.05,bz+6],[4.5,.1,4.5]);continue}
+  if(!BIGW)for(const[ox,oz,yw]of [[-6,9,0],[6,-9,Math.PI],[9,6,Math.PI/2],[-9,-6,-Math.PI/2]]){W.add(BOX,col(0x8a5a33),[bx+ox,WALK+.55,bz+oz],[2.6,.14,.7],[0,yw,0],{t:T.wood,r:1});W.add(BOX,col(0x8a5a33),[bx+ox-Math.sin(yw)*.3,WALK+.95,bz+oz-Math.cos(yw)*.3],[2.6,.6,.1],[0,yw,0],{t:T.wood,r:1})}continue}
+ if(bx===-25&&bz===25){const a1=W.a.length,p1=W.pieces.length,b=building(bx,bz,22,22,60,0xe9edf1,WALK,T.curtain);OLD_T.tower=b.g||(W.pieces[p1]&&W.pieces[p1].g);towerTop=b.top;W.add(CYL7,col(0xff8a1f),[bx,towerTop+3,bz],[.25,6,.25]);
+  W.add(CYL,col(0xffd166,.4),[bx-6,towerTop+.05,bz+6],[4.5,.1,4.5]);if(BIGW)unDraw(a1,p1);continue}
  const pc=()=>PAL[(R()*PAL.length)|0];
  if(R()<.45){const alongX=R()<.5;for(const o of [-9,9]){const h=10+R()*22;alongX?building(bx+o,bz,16,35,h,pc()):building(bx,bz+o,35,16,h,pc())}}
  else for(const ox of [-9,9])for(const oz of [-9,9])building(bx+ox,bz+oz,15,15,8+R()*24,pc())}
@@ -2291,6 +2293,7 @@ const ENCL=[],ROOMS=[];
  for(let i=0;i<46;i++){const a=R()*Math.PI*2,r=12+R()*46,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<1.5||dist2(x,z,BEAR[0]+8,BEAR[1]-6)<14)continue;tree(x,z,(.8+R()*.6)*(SBART?1.23:1),0)}
  for(let i=0;i<14;i++){const a=R()*Math.PI*2,r=8+R()*50,x=BEAR[0]+Math.cos(a)*r,z=BEAR[1]+Math.sin(a)*r,h=H(x,z);if(h<.5)continue;const s=1+R()*2.2,yaw=R()*3;
   if(bearPool&&dist2(x,z,-562,-446)<8)continue;
+  if(BIGW){OLD_T.rocks.push([x,z,s,yaw]);continue}
   W.add(crag,col([0x8761ac,0x564786,0xa884b9][i%3]),[x,h+s*.3,z],[s*1.3,s*.8,s],[0,yaw,0]);
   if(i%3)W.add(crownLeaf,col(0x669939,.38),[x,h+s*.95,z],[s*.88,s*.26,s*.69],[0,yaw,0])}
  if(BIGW)LATEB.push(()=>OLD.board(['BEAR ISLAND','Alaskan brown bears'],'paw',BEAR[0]+50,BEAR[1]+30,Math.PI*.35));else sign(['Bear Island','Alaskan brown bears'],'#7c4a1e',BEAR[0]+52,H(BEAR[0]+52,BEAR[1]+30)+3,BEAR[1]+30,Math.PI*.35,7,3.5);
@@ -4085,6 +4088,36 @@ if(BIGW){
   LSTEP.push([null,()=>{for(const c of traffic){const r=c.root;c.k.hide=!r.vis;if(r.vis)KIT.pose(c.k,r.p[0],r.p[1],r.p[2],r.r[1],r.r[0],r.r[2])}}])};
 }
 /*</LANDS-B25>*/
+/*<LANDS-B26>*/
+// ===== Town tower, town park, island rocks and the big Y =====
+if(BIGW){
+ const {C,H2,WH,WH2,NV,ND,AM,CY,PN,GR,GD,FR,GL,LF,TT,PW,WG,win,arc,awin,puff,bed}=OLD.P,{within}=OLD,T2=Math.PI*2,LV=C(0xd3caee,.42),LV2=C(0xaaa0d6,.36);
+ // ---- the tallest tower in town: same warm windows and light lines as its neighbours, with a landing roof ----
+ const HT=towerTop-WALK;
+ KIT.def('tw_tower',{h:HT+9,r:16,near:260,far:2600,two:true,hi:g=>{const O=rrect2(20.4,20.4,4.6,7),B=rrect2(22,22,5,7);g.prism(B,[[-.6,1],[.5,1],[.7,.985]],LV2,GL);g.prism(B,[[.6,.97],[6.6,.97]],NV,GL);g.prism(B,[[6.3,1],[6.7,1.03],[7.5,1.03],[7.9,.98]],LV,Object.assign({bot:1},GL));g.prism(B,[[6.9,1.035],[7.2,1.035]],CY,{cap:0});g.prism(O,[[7.7,1],[HT-2.2,1]],FR,ST(14,{bay:2.7,fl:3.7,cap:0}));
+   for(let q=0;q<4;q++){const a=q*H2,s=Math.sin(a),k=Math.cos(a),P=(u,w)=>[u*k+w*s,-u*s+w*k];
+    {const[x,z]=P(0,10.7);g.wall===0;const A=arc(5.2,5.4,12);g.pane(LV,arc(6.8,6.1,12),x+.16*s,.6,z+.16*k,a,GL);g.pane(FR,A,x+.26*s,.62,z+.26*k,a);g.pane(FR,arc(4.6,5,12),x+.32*s,.66,z+.32*k,a,WG(2,3))}for(const u of [-6.3,6.3]){const[x,z]=P(u,10.68);win(g,x,1.8,z,4,3.6,a,2,2)}
+    for(const u of [-3.6,3.6]){const[x,z]=P(u,10.3);g.tube(LV,[[x,7.4,z],[x,HT-1.4,z]],[.62,.62],{seg:10,sub:1,m:[.24,.05]});const[x2,z2]=P(u,10.98);g.tube(u*(q%2?1:-1)>0?CY:PN,[[x2,8.4,z2],[x2,HT-3,z2]],.14,{seg:6,sub:1})}
+    {const c=9.3,[x,z]=P(c,c);g.tube(LV,[[x*.985,7.4,z*.985],[x*.985,HT-1.4,z*.985]],[1.15,1.15],{seg:12,sub:1,m:[.24,.05]})}}
+   for(const[y,c]of [[22,PN],[37,CY],[51,PN]]){if(y<HT-6){g.prism(O,[[y,1.0],[y+.2,1.045],[y+1.1,1.045],[y+1.3,1.0]],LV,Object.assign({cap:0},GL));g.prism(O,[[y+.5,1.052],[y+.8,1.052]],c,{cap:0})}}
+   g.prism(O,[[HT-2.6,1],[HT-2.2,1.07],[HT-.5,1.07],[HT-.16,1.04]],LV,Object.assign({cap:0,bot:1},GL));g.prism(O,[[HT-1.6,1.078],[HT-1.1,1.078]],CY,{cap:0});g.prism(O,[[HT-.4,1.0],[HT,1.0]],C(0x3a4180,.2),ST(13));
+   {const X=-6,Z=6;for(const[r,w,c]of [[4.4,.3,CY],[2.9,.2,AM]]){const p=[];for(let i=0;i<=40;i++){const a=i/40*T2;p.push([X+r*Math.cos(a),HT+.08,Z+r*Math.sin(a)])}g.tube(c,p,p.map(()=>[w,.05]),{seg:6,sub:1})}for(const s of [-1,1])g.box(WH,X+s*.8,HT+.07,Z,.4,.06,2.4);g.box(WH,X,HT+.07,Z,1.4,.06,.4)}
+   g.prism(rrect2(5,5,1.2),[[HT-.1,1,6.2,-6.2],[HT+2.4,1,6.2,-6.2],[HT+2.8,.9,6.2,-6.2]],NV,GL);g.prism(rrect2(5,5,1.2),[[HT+1.6,1.03,6.2,-6.2],[HT+1.9,1.03,6.2,-6.2]],AM,{cap:0});g.prism(ngon(.5,14),[[HT+2.7,1,6.2,-6.2],[HT+8.4,.3,6.2,-6.2]],WH,GL);g.ball(CY,6.2,HT+8.7,-6.2,.5);for(const y of [4,5.6])g.add(torP(.16,24,7),PN,[6.2,HT+y,-6.2],[.9,.9,.9],[H2,0,0]);for(const[x,z]of [[-8.6,-8.6],[8.6,8.6]]){g.prism(ngon(.4,12),[[HT,1,x,z],[HT+1.1,.8,x,z]],NV);g.ball(AM,x,HT+1.4,z,.42)}},
+  lo:g=>{const O=rrect2(20.4,20.4,4.6,1);g.prism(O,[[-.6,1.06],[7.6,1.06]],LV2);g.box(AM,0,3.4,0,21.8,3.4,14);g.prism(O,[[7.6,1],[HT-2,1]],FR,ST(14,{bay:2.7,fl:3.7,cap:0}));for(const[y,c]of [[22,PN],[37,CY],[51,PN]])if(y<HT-6)g.prism(O,[[y,1.05],[y+1,1.05]],c);for(const s of [-1,1])for(const t of [-1,1])g.box(LV,s*9.2,HT/2+3,t*9.2,2.2,HT-8,2.2);g.prism(O,[[HT-2.4,1.06],[HT-.1,1.06]],LV);g.prism(O,[[HT-1.6,1.07],[HT-1.1,1.07]],CY);g.box(NV,6.2,HT+1.3,-6.2,5,2.8,5);g.box(WH,6.2,HT+5.4,-6.2,.6,6,.6)}});
+ if(OLD_T.tower)within(OLD_T.tower,()=>KIT.put('tw_tower',-25,WALK,25,0,{keep:1}));
+ // ---- the town park ----
+ KIT.def('tw_park',{h:2,r:26,near:260,far:900,shadow:false,hi:g=>{const PV=C(0x4a4688,.14);g.prism(ngon(9.6,48),[[-.2,1],[.12,1]],PV,ST(13));for(const[w,d]of [[3.6,34],[34,3.6]])g.box(PV,0,.05,0,w,.12,d,0,ST(13));const ring=(r,c,w)=>{const p=[];for(let i=0;i<=56;i++){const a=i/56*T2;p.push([r*Math.cos(a),.16,r*Math.sin(a)])}g.tube(c,p,p.map(()=>[w,.05]),{seg:6,sub:1})};ring(9.6,WH2,.26);ring(9.1,CY,.09);for(let q=0;q<4;q++){const a=q*H2,s=Math.sin(a),k=Math.cos(a);for(const e of [-1,1]){g.rb(CY,(e*1.86)*k+13.2*s,.13,-(e*1.86)*s+13.2*k,.14,.1,7.4,.04,[0,a,0])}}}});
+ {const X=25,Z=-25,y=WALK;KIT.put('tw_park',X,y+.06,Z,0,{keep:1});if(OLD_T.fount)within(OLD_T.fount,()=>KIT.put('fountain',X,y+.1,Z,0,{keep:1,nobox:1,s:.86}));KIT.put('fountain_fx',X,y+.1,Z,0,{dyn:1,s:.86});
+  for(const[ox,oz,yw]of [[-6.4,10.6,Math.PI],[6.4,-10.6,0],[10.6,6.4,-H2],[-10.6,-6.4,H2]])KIT.put('pk_bench',X+ox,y+.1,Z+oz,yw+Math.PI);for(const a of [-1,1])for(const b of [-1,1]){KIT.put('pk_lamp',X+a*7.6,y+.1,Z+b*7.6,0);LAMPS.push([X+a*7.6,Z+b*7.6,y+.1])}for(const[a,b]of [[13.4,-8],[-13.4,8]])KIT.put('pk_planter',X+a,y+.05,Z+b,H2);for(const s of [-1,1])KIT.put('pk_sign',X+s*4.4,y+.08,Z+s*15.4,s>0?0:Math.PI);
+  OLD.bare.push(['c',X,Z,9.8],['b',X-1.9,Z-17,X+1.9,Z+17],['b',X-17,Z-1.9,X+17,Z+1.9])}
+ // ---- rocks on Bear Island ----
+ for(const[x,z,s,a]of OLD_T.rocks)KIT.put('jrock',x,H(x,z)-.25,z,a,{s:.45+s*.34});
+ // ---- height of the drawn hill (not the smooth formula), so things painted on it never sink in ----
+ OLD.hillY=(x,z)=>{let y=H(x,z);for(const t of terrains){const pa=t.pa;if(x<pa.x0||z<pa.z0||x>=pa.x0+pa.size||z>=pa.z0+pa.size)continue;const u=(x-pa.x0)/pa.cell,v=(z-pa.z0)/pa.cell,i=u|0,j=v|0,f=u-i,g=v-j,h=(a,b)=>pa.g[b*pa.nv+a];const q=Math.max((h(i,j)*(1-f)+h(i+1,j)*f)*(1-g)+(h(i,j+1)*(1-f)+h(i+1,j+1)*f)*g,f+g<1?h(i,j)+(h(i+1,j)-h(i,j))*f+(h(i,j+1)-h(i,j))*g:h(i+1,j+1)+(h(i,j+1)-h(i+1,j+1))*(1-f)+(h(i+1,j)-h(i+1,j+1))*(1-g));if(q>y)y=q}return y};
+ // the big Y as one smooth glowing letter
+ OLD.bigY=lit=>OLD.mesh(g=>{const S=[[0,-18,0,-1.5],[0,-2.5,-11.5,18],[0,-2.5,11.5,18]],draw=(R,off,c)=>{for(const[a0,s0,a1,s1]of S){const dx=a1-a0,dy=s1-s0,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,n=Math.ceil((L+2*R)/.8),m=8,P=(i,j)=>{const t=-R+(L+2*R)*i/n,e=t<0?-t:t>L?t-L:0,w=Math.sqrt(Math.max(0,R*R-e*e)),v=w*(2*j/m-1),a=a0+ux*t-uy*v,s=s0+uy*t+ux*v,[x,z]=YF.pt(a,s),q=1.2,N=nrm([OLD.hillY(x-q,z)-OLD.hillY(x+q,z),2*q,OLD.hillY(x,z-q)-OLD.hillY(x,z+q)]);return[x+N[0]*off,OLD.hillY(x,z)+N[1]*off,z+N[2]*off,N]},V=p=>g.a.push(p[0],p[1],p[2],p[3][0],p[3][1],p[3][2],c[0],c[1],c[2],Math.min(c[3],1),0,0);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const A=P(i,j),B=P(i+1,j),D=P(i+1,j+1),E=P(i,j+1);for(const q of [A,D,B,A,E,D])V(q)}}};draw(4.5,.5,C(0x35d8ff,lit?1:.62));draw(3.4,.8,lit?C(0xffffff,1):C(0xece6fb,.6))});
+}
+/*</LANDS-B26>*/
 /*<LANDS-B6>*/
 // ===== life on the new lands: everything that moves, stepped only when someone can see it =====
 const LSTEP=[]; // extra per-land steps: [land, fn(dt)]
@@ -8041,7 +8074,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const S=new TH.InstancedMesh(sg,sm,P.length);const M=new TH.Matrix4(),Q=new TH.Quaternion(),V=new TH.Vector3(),SC=new TH.Vector3(),YA=new TH.Vector3(0,1,0);
   P.forEach((q,i)=>{Q.setFromAxisAngle(YA,q[4]);V.set(q[0],q[1],q[2]);SC.set(1,1,q[3]);M.compose(V,Q,SC);S.setMatrixAt(i,M)});S.frustumCulled=false;worldG.add(S);
   // roof trims: a thin glowing band around the top of every building
-  const B=buildings.filter(b=>b.top===towerTop||!inTown(b.cx,b.cz)),T=[],TC=[];B.forEach((b,i)=>{const y=b.top-.35,w=b.x1-b.x0,d=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,e=.06,pink=hsh(cx*.13,cz*.29)<.5;
+  const B=buildings.filter(b=>!BIGW&&b.top===towerTop||!inTown(b.cx,b.cz)),T=[],TC=[];B.forEach((b,i)=>{const y=b.top-.35,w=b.x1-b.x0,d=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,e=.06,pink=hsh(cx*.13,cz*.29)<.5;
    for(const[x,z,sx,sz]of [[cx,b.z0-e,w+2*e,.12],[cx,b.z1+e,w+2*e,.12],[b.x0-e,cz,.12,d+2*e],[b.x1+e,cz,.12,d+2*e]]){T.push([x,y,z,sx,sz]);TC.push(pink)}});
   const tg=new TH.BoxGeometry(1,.22,1),tm=new TH.MeshBasicMaterial({color:0xffffff,toneMapped:true});const TR=new TH.InstancedMesh(tg,tm,T.length);
   T.forEach((q,i)=>{V.set(q[0],q[1],q[2]);SC.set(q[3],1,q[4]);M.compose(V,new TH.Quaternion(),SC);TR.setMatrixAt(i,M);TR.setColorAt(i,new TH.Color(1,1,1))});TR.frustumCulled=false;worldG.add(TR);
@@ -14230,7 +14263,7 @@ const YBASE=[],YGLOW=[];
 (()=>{const cs=1.5;for(let a=-16;a<=16;a+=cs)for(let s=-18+cs/2;s<=18;s+=cs){if(!inY(a,s))continue;const[x,z]=YF.pt(a,s),y=H(x,z),n=nrm([H(x-1,z)-H(x+1,z),2,H(x,z-1)-H(x,z+1)]),r=[Math.acos(clamp(n[1],-1,1)),Math.atan2(n[0],n[2]),0];
   YBASE.push([x+n[0]*.15,y+n[1]*.15,z+n[2]*.15,r]);YGLOW.push([x+n[0]*.5,y+n[1]*.5,z+n[2]*.5,r])}})();
 const YB=addRoot(node(build(g=>{for(const[x,y,z,r]of YBASE)g.add(BOX,col(0xf3f1ea),[x,y,z],[1.62,.6,1.62],r,{t:T.concrete,r:3})}))),
- YG=addRoot(node(build(g=>{for(const[x,y,z,r]of YGLOW)g.add(BOX,col(0xe4eeff,.72),[x,y,z],[1.66,.22,1.66],r)})));YG.vis=false;YG.noShadow=true;
+ YG=addRoot(node(build(g=>{for(const[x,y,z,r]of YGLOW)g.add(BOX,col(0xe4eeff,.72),[x,y,z],[1.66,.22,1.66],r)})));YG.vis=false;YG.noShadow=true;if(BIGW){YB.mesh=OLD.bigY(false);YG.mesh=OLD.bigY(true)}
 const litNight=n=>n%3===0;
 function yLitNow(){if(ENV.night<.42||SPACE.on)return false;const n=S.dayN||0;if(S.yWon===n)return false;return!!window.BI_UNLOCK||/ylit/.test(location.hash)||litNight(n)}
 function nearY(){return Math.hypot(P.x-YF.c[0],P.y-YF.c[1],P.z-YF.c[2])<55}
