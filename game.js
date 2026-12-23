@@ -4268,6 +4268,7 @@ const SFX={jump:()=>tone(300,620,.16,'square',.07),hop:()=>tone(220,480,.16,'squ
  ring:()=>{tone(660,990,.22,'triangle',.2);tone(990,1320,.25,'triangle',.14,.1)},
  mag:()=>{tone(60,150,.75,'sawtooth',.03);tone(240,520,.6,'sine',.025,.05);for(let i=0;i<6;i++)noise(.03,6000,3000,.05,.04+i*.07+Math.random()*.03);tone(900,1500,.25,'sine',.02,.3)},
  magClick:()=>{tone(1500+Math.random()*700,800,.04,'square',.03);noise(.02,5200,3200,.035)},
+ stairs:out=>{const T=out?0:.1;tone(out?70:130,out?140:65,1.5,'sawtooth',.03,T);tone(out?300:560,out?560:290,1.3,'sine',.02,T);noise(.4,1500,5200,.045,T);for(let i=0;i<14;i++)noise(.025,5200,3000,.05,(out?1.35:.5)+i*.045);noise(.5,1300,5000,.045,out?1.55:.2)},
  magLock:()=>{tone(170,85,.16,'square',.08);noise(.08,1800,600,.05);tone(1046,1046,.12,'sine',.05,.05);tone(1568,1568,.2,'sine',.04,.12)},
  tf:()=>{if(window.TFX&&TFX.style===3&&state==='play')return SFX.mag();// servo whine, ratchet clicks, hydraulic hiss, heavy locking clunks
   tone(420,160,.4,'sawtooth',.035);noise(.35,900,300,.06,.05);
@@ -6770,23 +6771,132 @@ const port=(()=>{
   for(let j=0;j<3;j++)b(led,0,2.56+j*.72,.21,1.61,.3,.1);
   b(arch,0,.48,.21,3.46,.87,.34)
  },[0,7.3,5.56]);
- const stairs=batch(ship,(g,b,d)=>{
-  // The lower flight is narrower, so it slides up inside the top one.
-  for(let i=0;i<15;i++){
-   const h=i*7.3/15,w=i<8?3.08:2.7;
-   b(trim,0,-h-.16,.22+i*.44,w-.12,.32,.42);
-   b(steel,0,-h-.05,.22+i*.44,w,.1,.47);
-   b(i%3?shade:led,0,-h-.09,.47+i*.44,w-.44,.07,.05)
+ // ----- Boarding stairs (docs/art/ref/ship-stairs.jpg): a landing platform slides out, two telescoping beams swing
+ // down like a drawbridge, the treads flip level one by one, the handrails fold up and the feet touch down. -----
+ const STEP=9.84/15,TILT=Math.atan2(7.3,6.6);
+ const stairs=(()=>{
+  const rig=kid(ship,null,[0,7.3,6.25]);
+  const tube=col(0xa9ecff,.62),rot=[half,0,0];
+  // Every part is drawn once and shared, in hi and lo versions, by the repeated pieces.
+  const part=(parent,fn,p,r)=>{const n=batch(parent,fn,p,r);n.noShadow=false;return n};
+  const twin=(parent,src,p,r)=>{const n=kid(parent,src.mesh,p,r);n.enamel=true;return n};
+  const slide=kid(rig);
+  part(slide,(g,b)=>{
+   g.add(RB(3.52,.24,1.16,.09),steel,[0,-.14,-.12]);g.add(RB(3.1,.2,.98,.07),trim,[0,-.33,-.14]);
+   for(let k=0;k<4;k++)b(ink,0,-.012,-.44+k*.2,2.7,.02,.05);
+   b(led,0,-.14,.47,2.2,.07,.03);
+   for(const s of [-1,1]){
+    g.add(RB(.42,.72,1.02,.13),ruby,[s*1.78,-.3,-.05]);g.add(RB(.2,.36,.6,.07),pearl,[s*1.98,-.2,-.05]);
+    b(yellow,s*2,-.52,-.05,.14,.1,.5);
+    g.add(RB(.34,.34,2.6,.08),gun,[s*1.12,-.56,-1.3]) // slide rails that stay in the hull
+   }
+  });
+  const swing=kid(slide,null,[0,-.28,.2]);
+  // upper beams
+  part(swing,(g,b,d)=>{
+   for(const s of [-1,1]){
+    const x=s*1.66;
+    g.add(RB(.24,.36,5,.07),trim,[x,-.05,2.5]);
+    g.add(RB(.4,.58,3.3,.12),pearl,[x,0,2.35]);
+    for(const z of [1.6,3.1])b(shade,x+s*.202,0,z,.012,.5,.05);
+    d(ruby,x,0,0,.52,.5,.52,[0,0,half],20);d(steel,x,0,0,.27,.58,.27,[0,0,half],14);d(ink,x,0,0,.13,.62,.13,[0,0,half],8);
+    g.add(RB(.44,.66,.86,.13),ruby,[x,0,.62]);b(yellow,x+s*.225,.02,.66,.02,.2,.42);
+    g.add(RB(.46,.68,.8,.13),ruby,[x,0,4.62]);d(steel,x,0,4.62,.19,.52,.19,[0,0,half],12);
+    b(led,x+s*.206,-.02,2.35,.02,.09,2.3)
+   }
+   for(const z of [1.2,3.4])d(gun,0,-.16,z,.08,3.2,.08,[0,0,half],10)
+  });
+  // lower beams slide out of the upper ones
+  const reach=kid(swing);
+  part(reach,(g,b,d)=>{
+   for(const s of [-1,1]){
+    const x=s*1.6;
+    g.add(RB(.3,.44,4.2,.09),pearl,[x,-.02,2.05]);
+    for(let k=0;k<3;k++)b(shade,x+s*.152,-.02,.9+k*.85,.012,.38,.05);
+    b(led,x+s*.156,-.04,2.05,.02,.07,2.3);
+    g.add(RB(.44,.62,.84,.13),ruby,[x,.02,3.9]);d(steel,x,0,4.05,.21,.54,.21,[0,0,half],12)
+   }
+   for(const z of [1,3])d(gun,0,-.14,z,.07,3,.07,[0,0,half],10)
+  });
+  // feet: hazard-striped shoes, folded forward they become the hatch cover in the hull
+  const shoe=kid(reach,null,[0,0,4.1]);
+  part(shoe,(g,b)=>{
+   for(const s of [-1,1]){
+    const x=s*1.6;
+    g.add(TBX(.94,.66,1.2,.72,.4,-.08),pearl,[x,-.12,.02]);g.add(RB(1.02,.12,1.3,.05),gun,[x,-.35,.02]);
+    for(let k=0;k<3;k++)b(k%2?ink:yellow,x+(k-1)*.26,-.17,.57,.24,.2,.05,[-.52,0,.32]);
+    b(led,x,-.02,.47,.42,.05,.04)
+   }
+   g.add(RB(2.36,.2,.44,.07),steel,[0,-.24,.12]);b(led,0,-.22,.35,1.5,.06,.02)
+  });
+  // treads
+  const treads=[],tread=(par,w)=>part(par,(g,b,d)=>{
+   g.add(RB(w,.15,.5,.06),steel);b(trim,0,-.09,-.02,w-.3,.08,.38);
+   d(shade,0,0,.23,.085,w-.04,.085,[0,0,half],8);
+   for(const z of [-.12,.03])b(ink,0,.077,z,w-.5,.012,.05);
+   b(led,0,-.01,.315,Math.min(1.7,w*.55),.055,.03)
+  });
+  let wide=null,slim=null;
+  for(let i=1;i<=14;i++){
+   const low=i>7,par=low?reach:swing,z=STEP*i-.194-(low?4.9:0);
+   let n;if(low){n=slim?twin(par,slim):slim=tread(par,2.86)}else n=wide?twin(par,wide):wide=tread(par,2.94);
+   n.p=[0,.2,z];treads.push({n,i,low})
   }
-  b(trim,0,-7.18,6.48,2.76,.24,.5);
-  for(const s of [-1,1]){
-   const run=(c,x,y,z,w,h,len)=>b(c,s*x,y,z,w,h,len,[.836,0,0]);
-   run(navy,1.6,-1.95,1.68,.17,.5,5.2);run(navy,1.41,-5.5,4.92,.15,.42,4.9);
-   run(yellow,1.6,-.02,1.76,.072,.072,5.1);run(yellow,1.41,-3.6,5,.066,.066,4.8);
-   for(const [x,y,z] of [[1.6,.72,.16],[1.6,-1.06,1.76],[1.6,-2.82,3.36],[1.41,-3.72,4.12],[1.41,-5.45,5.64]])
-    d(yellow,s*x,y+.02,z,.043,1.95,.043,null,8)
+  // handrails: posts fold back along the beams, the tube follows them
+  const rails=[];let post=null;
+  for(const low of [false,true]){
+   const par=low?reach:swing,zs=low?[.42,3.75]:[.05,2.35,4.55],x=low?1.6:1.66;
+   const bar=part(par,(g,b,d)=>{for(const s of [-1,1]){
+    d(tube,s*x,0,(zs[0]+zs[zs.length-1])/2,.062,zs[zs.length-1]-zs[0]+.5,.062,rot,8);
+    for(const z of zs)d(steel,s*x,0,z,.095,.24,.095,rot,8)}});
+   rails.push({n:bar,x,bar:1});
+   for(const z of zs){const mk=(g,b,d)=>{for(const s of [-1,1]){
+     d(steel,s*1.63,.62,0,.055,1.24,.055,null,8);g.add(RB(.24,.26,.34,.07),ruby,[s*1.63,.06,0]);b(shade,s*1.63,.42,0,.15,.1,.15)}};
+    const n=post?twin(par,post):post=part(par,mk);n.p=[0,.3,z];rails.push({n,x})}
   }
- },[0,7.3,6.25]);
+  // two hydraulic rams push the beams down
+  const rams=[-1,1].map(s=>{const barrel=part(rig,(g,b,d)=>{d(gun,0,0,.62,.15,1.24,.15,rot,10);d(ruby,0,0,1.2,.18,.16,.18,rot,10)}),
+   rod=part(rig,(g,b,d)=>{d(steel,0,0,-.85,.082,1.7,.082,rot,8);d(gun,0,0,0,.15,.34,.15,[0,0,half],8)});return{s,barrel,rod}});
+  const ease=(a,b,u)=>sstep(a,b,u);
+  // u = 0 packed inside the hull, 1 ready to walk on
+  function set(u){
+   const out=ease(0,.24,u),down=ease(.2,.6,u),long=ease(.3,.66,u),q=u-.6,settle=q>0&&q<.16?Math.sin(q/.16*Math.PI*2)*.018*(1-q/.16):0;
+   slide.p[2]=-1.05+1.05*ease(0,.16,u);
+   swing.p[2]=.2-4.55*(1-out);swing.r[0]=(TILT+settle)*down;
+   reach.p[2]=.12+4.78*long;reach.p[1]=-.1*(1-long);
+   shoe.r[0]=-TILT*ease(.42,.66,u);
+   for(const {n,i,low} of treads){const k=ease(.52+i*.0165,.6+i*.0165,u);n.r[0]=-swing.r[0]*k;n.p[1]=.2-(low?.13:0)*(1-long);n.vis=out>.02}
+   const up=ease(.74,.93,u),phi=lerp(-half+.03,-TILT,up);
+   for(const {n,bar} of rails){if(bar){n.p[1]=.3+1.24*Math.cos(phi);n.p[2]=1.24*Math.sin(phi)}else n.r[0]=phi}
+   // rams: from the hull under the door to a lug on the upper beams
+   const a=swing.r[0],z0=-.2,y0=-1.72,zl=swing.p[2]+slide.p[2]+1.9*Math.cos(a),yl=swing.p[1]-1.9*Math.sin(a)-.18;
+   const L=Math.hypot(zl-z0,yl-y0),r=-Math.atan2(yl-y0,zl-z0);
+   for(const {s,barrel,rod} of rams){barrel.vis=rod.vis=out>.55;barrel.p=[s*1.18,y0,z0];barrel.r=[r,0,0];rod.p=[s*1.18,yl,zl];rod.r=[r,0,0];rod.s[2]=clamp((L-.6)/1.7,.2,1.25)}
+  }
+  // The finished pose is baked into one piece, so it costs a single draw while the ship waits on the pad.
+  const still=kid(ship,null,[0,7.3,6.25]);still.enamel=true;
+  function bake(which){
+   set(1);const out=[],M=m4();
+   (function go(n,W){const L=m4();compose(L,n.p[0],n.p[1],n.p[2],...n.r,...n.s);const m=mul(m4(),W,L);
+    if(n.mesh&&n.vis){const f=BUFSRC.get(pairs.get(n.mesh)[which].buf);
+     for(let i=0;i<f.length;i+=FL){const x=f[i],y=f[i+1],z=f[i+2],a=f[i+3],b=f[i+4],c=f[i+5];
+      const nx=m[0]*a+m[4]*b+m[8]*c,ny=m[1]*a+m[5]*b+m[9]*c,nz=m[2]*a+m[6]*b+m[10]*c,l=Math.hypot(nx,ny,nz)||1;
+      out.push(m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14],nx/l,ny/l,nz/l,f[i+6],f[i+7],f[i+8],f[i+9],f[i+10],f[i+11])}}
+    for(const k of n.kids)go(k,m)})(rig,compose(M,0,-7.3,-6.25,0,0,0,1,1,1));
+   return meshOf({a:out})
+  }
+  const full=bake(1),lite=bake(0);still.mesh=full;pairs.set(full,[lite,full]);pairs.set(lite,pairs.get(full));
+  let was=1;
+  return{rig,still,move(u){still.vis=u>=1;rig.vis=u<1&&u>0;if(rig.vis)set(u);
+   // sound and steam at the moments that matter
+   const hit=(k,up)=>up?was<k&&u>=k:was>=k&&u<k;
+   if(state==='cutscene'&&u!==was){
+    if(hit(.02,true)||hit(.985,false))SFX.stairs(u>was);
+    if(hit(.655,true)||hit(.66,false)){const[x,y,z]=PAD;SFX.magLock();
+     for(const s of [-1,1])for(let i=0;i<7;i++)emit(x+13.4+Math.random()*.6,y+1.4,z+s*1.7,1,[[.93,.96,1],[.78,.85,.95]],2.4,.75,.8,-1.2,.6)}
+    if(hit(.98,true)){SFX.ring()}}
+   was=u}}
+ })();
  const legs=[];
  for(const a of [1.22,-1.22,pi]){
   const pivot=kid(ship,null,[4.56*Math.sin(a),6.82,4.56*Math.cos(a)],[0,a,0]);
@@ -6821,7 +6931,7 @@ const port=(()=>{
  // The moving assemblies slide inside their bays. The struts rotate in
  // their local radial planes before disappearing behind the skirts.
  function pose(stow,shut,fold){
-  stairs.s[0]=.86;stairs.vis=stow<1;stairs.s[1]=stairs.s[2]=1-.99*stow;stairs.p[2]=6.25-2*stow;
+  stairs.move(1-stow);
   door.vis=shut>0;door.p[1]=12.48-5.18*shut;door.s[1]=Math.max(.001,shut);
   for(const leg of legs){
    leg.vis=fold<1;leg.r[0]=fold*1.18;leg.p[1]=fold*2;leg.p[2]=-fold*1.7;leg.s[1]=1-.74*fold
@@ -6858,7 +6968,7 @@ const port=(()=>{
    return q
   }
   const root=kid(parent,null,[0,-33.36,0],[0,-.29,0]);
-  for(const n of ship.kids)if(n.mesh&&n!==stairs&&n!==door)copy(root,n);
+  for(const n of ship.kids)if(n.mesh&&n!==stairs.still&&n!==door)copy(root,n);
   const hatch=copy(root,door);hatch.p[1]=7.3;hatch.s[1]=1;
   const thrust=copy(root,fire);thrust.vis=false;quality(root);
   return {docked:root,thrust}
@@ -7011,18 +7121,18 @@ function boardingView(blend){
  camOv=camOv.map((v,i)=>lerp(v,close[i],blend))
 }
 function stepLaunch(dt){
- const elapsed=LAUNCH.t+=dt,t=elapsed-5.5,prev=t-dt;
+ const elapsed=LAUNCH.t+=dt,t=elapsed-7,prev=t-dt;
  if(elapsed<3.1)board(lerp(LAUNCH.start,3.66,sstep(0,3.1,elapsed)),false,dt);
  else{player.vis=false;P.spd=0}
  if(Math.floor(t)>Math.floor(prev)&&t>=0&&t<11){
   countdown(10-Math.floor(t));if(t<10)SFX.tick();else SFX.launch()
  }
  if(prev<10.7&&t>=10.7)countHUD.style.display="none";
- port.arm.r[1]=1.57*sstep(4.54,5.5,elapsed);
+ port.arm.r[1]=1.57*sstep(6,7,elapsed);
  const u=Math.max(0,t-10),height=7*u*u+2*u*u*u;
- port.pose(sstep(3.1,3.92,elapsed),sstep(3.92,4.54,elapsed),sstep(5,24,height));
+ port.pose(clamp((elapsed-3.2)/2.5,0,1),sstep(5.35,6,elapsed),sstep(5,24,height));
  flightView(dt,height,sstep(8.5,10,t),.68-.014*t);
- if(elapsed<6)boardingView(1-sstep(2.98,6,elapsed));
+ if(elapsed<7.6)boardingView(1-sstep(5.7,7.6,elapsed));
  if(t>13.85)fade(sstep(13.85,14.5,t),'#000','');
  if(t>=14.5)enterSpace()
 }
@@ -7919,15 +8029,15 @@ function stepLanding(dt){
  const t=LAUNCH.t+=dt;
  fade(1-sstep(0,.72,t),'#000');
  const height=6*Math.max(0,4-t)**2;
- port.pose(1-sstep(4.93,5.83,t),1-sstep(4.26,4.91,t),sstep(6,28,height));
+ port.pose(1-clamp((t-4.5)/2.5,0,1),1-sstep(4.2,4.85,t),sstep(6,28,height));
  port.arm.r[1]=1.57*(1-sstep(4,5.8,t));
  flightView(dt,height,1-sstep(3.6,4.25,t),.43+.028*t);
  boardingView(sstep(4,6,t));
- if(t<5.84)return;
- board(3.66+14.34*sstep(5.84,10,t),true,dt);
- const q=sstep(7.3,10,t);
+ if(t<7)return;
+ board(3.66+14.34*sstep(7,11.2,t),true,dt);
+ const q=sstep(8.5,11.2,t);
  camOv=[lerp(camOv[0],P.x+8,q),lerp(camOv[1],9,q),lerp(camOv[2],P.z+10,q),lerp(camOv[3],P.x,q),lerp(camOv[4],P.y+1.7,q),PAD[2]];
- if(t<10)return;
+ if(t<11.2)return;
  cam.x=camOv[0];cam.y=camOv[1];cam.z=camOv[2];camYaw=0;camPitch=0;camOv=null;
  FRS.forEach(f=>{f.x=P.x-4;f.z=P.z-4;f.y=P.y;f.root.vis=true});
  SPACE.fov=0;state='play';CUT='';cine(false);modeUI();save()
