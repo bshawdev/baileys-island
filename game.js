@@ -7082,7 +7082,7 @@ const people55=(()=>{
    if(tech&&s===-1)light(s*.036,-.145,.089,.063);
    if(run&&s===1)cloth(navy,[[-.508,.069,.072],[-.465,.069,.072]],s*out,.04)
   }
-  return {scale,parts,pivots,names,actors:[],far:R3&&!crew?sculpt(id,true):null}
+  return {scale,parts,pivots,names,actors:[],crew,far:R3?sculpt(id,true):null}
  }
 
  function create(id){
@@ -7155,8 +7155,9 @@ const people55=(()=>{
      sphere.center.setFromMatrixPosition(matrix.fromArray(actor.body.W));
      sphere.center.y+=type.scale;sphere.radius=1.7*type.scale;
      if(!split&&!frustum.intersectsSphere(sphere))continue;
+     if(!split&&sphere.center.distanceToSquared(camera.position)>(S.gfx==='low'?19600:S.gfx==='fast'?57600:115600))continue;
      if(type.far&&!split){
-      const range=S.gfx==='low'?24:46;
+      const range=S.gfx==='low'?24:type.crew?(S.gfx==='fast'?52:70):46;
       if((sphere.center.distanceToSquared(camera.position)>range*range)!==far)continue
      }else if(far)continue;
      mesh.setMatrixAt(n,matrix);
@@ -8712,11 +8713,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   // Use the lightweight pine silhouette for distant HQ landscaping on Fancy too.
   const campus=id===0&&items.every(item=>hqQ(item.x,item.z)<160);
   batch.updateDetail=()=>{
-   const low=S.gfx==='low'&&!(window.SPL&&SPL.on);
-   const distance=(low||campus&&!(window.SPL&&SPL.on))?sphere.center.distanceTo(camera.position)-sphere.radius:0;
-   // Skip subpixel flower and bush batches on low. Split screen needs both views.
-   mesh.visible=!low||id<5||distance<175;
-   const far=distance>95;
+   const split=window.SPL&&SPL.on,low=S.gfx==='low'&&!split,fast=S.gfx==='fast';
+   const distance=split?0:sphere.center.distanceTo(camera.position)-sphere.radius;
+   // Skip flower and bush batches that are only a few dots tall. Split screen needs both views.
+   mesh.visible=id<5||street&&!low||distance<(low?175:fast?330:560);
+   const far=distance>(low||campus?95:fast?200:360);
    mesh.geometry=far&&!street?distantPlant(id):full
   }
  }
@@ -8840,7 +8841,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const cut=sh.fragmentShader.indexOf('vec3 gCol=vCol;')+15;if(cut>15)sh.fragmentShader=sh.fragmentShader.slice(0,cut)+sh.fragmentShader.slice(cut).replace(/\bvCol\b/g,'gCol');
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
- function syncTerrain(){terrains.forEach((t,i)=>{if(t.v3===t.d)return;t.v3=t.d;const o=TERR[i];o.geometry.dispose();o.geometry=geo12(t.d,t.idx)})}
+ // Islands far away use every second ground point: a quarter of the triangles for the same outline on the horizon.
+ const coarse=(t,g)=>{const nv=t.pa.nv,I=[];if(!(nv&1))return g;for(let j=0;j+2<nv;j+=2)for(let i=0;i+2<nv;i+=2){const a=j*nv+i,b=a+2,c=a+2*nv,d=c+2;I.push(a,c,b,b,c,d)}const q=new TH.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new TH.BufferAttribute(new Uint16Array(I),1));q.boundingSphere=g.boundingSphere;return q};
+ function syncTerrain(){terrains.forEach((t,i)=>{const o=TERR[i];if(t.v3!==t.d){t.v3=t.d;o.geometry.dispose();o.geometry=geo12(t.d,t.idx);o.userData.fine=o.userData.far=null}
+  const h=t.pa.size/2,d=Math.max(Math.abs(eye[0]-t.pa.x0-h),Math.abs(eye[2]-t.pa.z0-h))-h,want=d>(S.gfx==='fancy'?420:260)&&!(window.SPL&&SPL.on);if(!o.userData.fine)o.userData.fine=o.geometry;if(want&&!o.userData.far)o.userData.far=coarse(t,o.userData.fine);const g=want?o.userData.far:o.userData.fine;if(o.geometry!==g)o.geometry=g})}
  // The deep sea floor is the same rippled sand as the island slopes, laid out in tiles so the ripples stay crisp far from the middle.
  const floorO=new TH.Mesh(BIGW?(()=>{const d=[],S=3000,n=12,q=S*2/n,V=(x,z)=>d.push(x,SEA-.1,z,0,1,0,.93,.57,.38,14,x/7,z/7);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=-S+i*q,z=-S+j*q;V(x,z);V(x,z+q);V(x+q,z);V(x+q,z);V(x,z+q);V(x+q,z+q)}return geo12(new Float32Array(d))})():geoOf(floorMesh),BIGW&&SBART?groundMat:MAT);floorO.matrixAutoUpdate=false;floorO.receiveShadow=true;worldG.add(floorO);
  // the tops of the city blocks, painted by the same ground shader
@@ -9302,7 +9306,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    else{if(!n.mesh.tex)o.material=n.enamel&&alpha<1&&S.gfx==='fancy'?explorerGlass:alpha<1?matA(alpha):n.enamel&&S.gfx==='fancy'?enamel:n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
    if(SBART){let h=o.userData.hull;if(n.olF===stamp&&!mo&&!n.mesh.tex&&alpha>=1&&SBK.ol){if(!h){h=new TH.Mesh(o.geometry,HULL);h.matrixAutoUpdate=false;h.castShadow=h.receiveShadow=false;h.onBeforeRender=hullBR;scene.add(h);o.userData.hull=h}
      h.geometry=o.geometry;h.matrix.copy(o.matrix);h.matrixWorldNeedsUpdate=true;h.visible=true;h.userData.st=stamp}else if(h)h.visible=false}};
-  for(const n of opq)put(n,1);for(const n of trn)put(n,n.alpha);
+  // Things that would be only a few dots wide on screen are skipped.
+  const dot=SPACE.on||OM.on?0:FOVY*(S.gfx==='low'?.0075:S.gfx==='fast'?.005:.0036),tiny=n=>{const g=GEO.get(n.mesh),b=g&&g.boundingSphere;if(!dot||!b)return false;const W=n.W,x=W[12]-eye[0],y=W[13]-eye[1],z=W[14]-eye[2],r=(b.radius+b.center.length())*Math.sqrt(Math.max(W[0]*W[0]+W[1]*W[1]+W[2]*W[2],W[4]*W[4]+W[5]*W[5]+W[6]*W[6],W[8]*W[8]+W[9]*W[9]+W[10]*W[10]));return r*r<dot*dot*(x*x+y*y+z*z)};
+  for(const n of opq)if(!tiny(n))put(n,1);for(const n of trn)if(!tiny(n))put(n,n.alpha);
   for(let i=OBJS.length-1;i>=0;i--){const o=OBJS[i],h=o.userData.hull;if(h&&(o.userData.st!==stamp||h.userData.st!==stamp))h.visible=false;if(o.userData.st!==stamp){o.visible=false;if(o.userData.dead){scene.remove(o);if(h)scene.remove(h);OBJS.splice(i,1)}}}
   // shots
   // soap bubbles: clear in the middle, rainbow light at the rim
