@@ -12063,7 +12063,7 @@ function makeFriend(d,x,y,z){const root=addRoot(node());root.ol=true;const set=f
  return{d,root,set,x,y,z,tx:x,ty:y,tz:z,vx:0,vz:0,yaw:P.yaw,mode:0,prev:0,tr:0,spd:0,walk:0,tdel:0,bank:0,fireT:1+Math.random()*2,idleT:Math.random()*8,trick:0,slot:0}}
 // smooth, calm movement toward a (smoothed) spot; no jitter, no crowding
 function moveFriend(f,t,dt,maxS,free){const m=f.mode;f.tx+=(t[0]-f.tx)*Math.min(1,dt*1.6);f.ty+=(t[1]-f.ty)*Math.min(1,dt*1.6);f.tz+=(t[2]-f.tz)*Math.min(1,dt*1.6);
- const dx=f.tx-f.x,dz=f.tz-f.z,d=Math.hypot(dx,dz),dead=m===0?1.2:m>=2?3:2.2;let vx=0,vz=0;
+ const dx=f.tx-f.x,dz=f.tz-f.z,d=Math.hypot(dx,dz),dead=m===0?(f.clr?.2:1.2):m>=2?3:2.2;let vx=0,vz=0;
  if(d>dead){const want=Math.min(maxS,(d-dead)*(m===0?1.8:1.3)+(free?6:Math.abs(P.spd)*.85));vx=dx/d*want;vz=dz/d*want}
  if(m===3){const sp=Math.hypot(vx,vz);let ux=Math.sin(f.yaw),uz=Math.cos(f.yaw);if(d>1){ux=dx/d;uz=dz/d}const v3=Math.max(26,sp);vx=ux*v3;vz=uz*v3}
  const acc=m===0?6:m===3?1.4:2.2;f.vx+=(vx-f.vx)*Math.min(1,dt*acc);f.vz+=(vz-f.vz)*Math.min(1,dt*acc);f.x+=f.vx*dt;f.z+=f.vz*dt;f.spd=Math.hypot(f.vx,f.vz);
@@ -12108,11 +12108,14 @@ function stepHelpers(dt){const near=!SPACE.on&&Math.hypot(P.x,P.z)<650;for(const
   else if(j.st==='help'){const p=j.ped;p.pause=Math.max(p.pause,1);p.wave=true;h.helping=true;h.face=Math.atan2(p.x-h.x,p.z-h.z);moveFriend(h,[h.x,WALK,h.z],dt,1,true);
    if(j.t<0){j.st='pick';j.t=2+Math.random()*4;p.helpBy=null;setFriendMode(h,am)}}}}
 let chatT=40;
+// friends step aside so nobody stands between the camera and Bolt
+function clearView(f,t){f.clr=0;if(P.mode!==0||f.mode!==0||camOv||state!=='play')return t;const hx=P.x-cam.x,hz=P.z-cam.z,L=Math.hypot(hx,hz);if(L<2||L>30)return t;const nx=-hz/L,nz=hx/L,ax=t[0]-cam.x,az=t[2]-cam.z,s=(ax*hx+az*hz)/L;if(s<-2||s>L*.96)return t;
+ const d=ax*nx+az*nz,need=Math.min(5.4,2.6+.6*Math.max(0,s))+(f.slot>>1)*2.2;if(Math.abs(d)>=need)return t;f.clr=1;const q=(Math.abs(d)<.4?(f.slot%2?1:-1):Math.sign(d))*need-d;return[t[0]+nx*q,t[1],t[2]+nz*q]}
 function stepFriends(dt){const mov=Math.abs(P.spd)>1.5||P.mode===3||Math.abs(P.vy)>4;if(mov)anchorYaw=angLerp(anchorYaw,P.yaw,Math.min(1,dt*1.2));
  for(const f of FRS){f.root.vis=!SPACE.on;if(SPACE.on||f.hold)continue;const pe=PERS[f.d.pers]||PERS.cheerful;
   const want=fForm(f);if(f.mode!==want){f.tdel+=dt;if(f.tdel>.35+f.slot*.25)setFriendMode(f,want)}else f.tdel=0;
   if(f.tr>0)f.tr=Math.max(0,f.tr-dt*(window.__trSlow||1));
-  const t=slotSpot(f),d=Math.hypot(t[0]-f.x,t[2]-f.z);
+  const t=clearView(f,slotSpot(f)),d=Math.hypot(t[0]-f.x,t[2]-f.z);if(f.mode===0&&!camOv&&Math.hypot(cam.x-f.x,cam.y-f.y-1.7,cam.z-f.z)<2.3)f.root.vis=false;
   if(d>(f.mode>=2?260:150)){f.x=t[0];f.z=t[2];f.y=t[1];f.tx=t[0];f.tz=t[2];f.ty=t[1];f.vx=f.vz=0;f.yaw=P.yaw;emit(f.x,f.y+1.5,f.z,10,DUST,5,.6,.5,2)}
   moveFriend(f,t,dt,[9,58,40,80,46][f.mode]);
   // personality: idle tricks and their own shooting rhythm
