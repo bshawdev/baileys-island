@@ -3766,6 +3766,9 @@ const BoltGLB=(()=>{
    float mC=step(c.r*2.,min(c.g,c.b))*step(.2,min(c.g,c.b));
    float mW=step(sat,.16)*step(.3,lum);
    vec3 n=c;n=mix(n,uMain*lum/uLum.x,mR);n=mix(n,uSecond*lum/uLum.y,mB*(1.-mC));n=mix(n,uTrim*lum/uLum.z,mW);n=mix(n,uEyes*lum/uLum.w,mC);diffuseColor.rgb=n;}`;
+ function hook(sh,U){Object.assign(sh.uniforms,U);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRe;uniform vec3 uMain,uSecond,uTrim,uEyes,uEyeK;uniform vec4 uLum;')
+   .replace('#include <map_fragment>','#include <map_fragment>\n'+RECOL).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRe>.5)totalEmissiveRadiance*=uEyeK;')}
  function paint(TH,model){
   const mats=new Set();
   if(!RU){
@@ -3775,9 +3778,7 @@ const BoltGLB=(()=>{
   }
   model.traverse(o=>{
    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.emissiveIntensity=1.4;mats.add(m);m.clippingPlanes=[plane(TH)];m.clipShadows=true;
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,RU);
-     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRe;uniform vec3 uMain,uSecond,uTrim,uEyes,uEyeK;uniform vec4 uLum;')
-      .replace('#include <map_fragment>','#include <map_fragment>\n'+RECOL).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRe>.5)totalEmissiveRadiance*=uEyeK;')};
+    m.onBeforeCompile=sh=>hook(sh,RU);
     m.customProgramCacheKey=()=>'boltRecol'}});
   recolor();
   return ()=>{for(const m of mats)m.emissiveIntensity=1.1+1.6*ENV.night}
@@ -3791,7 +3792,7 @@ const BoltGLB=(()=>{
  function swap(form,show){
   if(show!==form.shown){form.shown=show;if(state==='play')flash()}
  }
- return {load,paint,recolor,flash,swap,plane}
+ return {load,paint,recolor,flash,swap,plane,hook}
 })();
 
 // Bolt's robot form is now a Meshy model made from ChatGPT's approved Bolt design
@@ -3800,12 +3801,12 @@ const BoltGLB=(()=>{
 // hands off to the model with a flash. Three.js renderer only; the classic renderer
 // keeps the old robot. Paint-shop colours recolour the model in its shader.
 const GLBR=(()=>{
- const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,light;
+ const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,light,clips=[];
  const acts={},bones={},H_ROBOT=3.25;let v1,v2,v3,q1,q2,YV,IDQ;
  G.install=(T,scene)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;G.inst=true;root=new T.Group();root.visible=false;scene.add(root);
   v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion();
   BoltGLB.load('bolt',setup)};
- function setup(g){model=g.scene;const box=new TH.Box3().setFromObject(model),h=(box.max.y-box.min.y)||1.9,s=H_ROBOT/h;
+ function setup(g){model=g.scene;clips=g.animations;const box=new TH.Box3().setFromObject(model),h=(box.max.y-box.min.y)||1.9,s=H_ROBOT/h;
   model.scale.setScalar(s);model.position.y=-box.min.y*s;
   model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o});
   light=BoltGLB.paint(TH,model);
@@ -3827,7 +3828,7 @@ const GLBR=(()=>{
  function play(n,fade){const a=acts[n];if(!a||cur===a)return;a.reset();a.enabled=true;a.setEffectiveTimeScale(1);a.setEffectiveWeight(1);a.play();if(cur&&fade)a.crossFadeFrom(cur,fade,false);else if(cur)cur.stop();cur=a}
  G.recolor=()=>{BoltGLB.recolor();const c=S.colors||DEF_COLORS;
   if(cannon){const[r,n,gl]=cannon.userData.paint;r.color.setHex(c.main);n.color.setHex(c.second);gl.emissive.setHex(c.eyes)}};
- G.flash=BoltGLB.flash;G.root=()=>root;
+ G.flash=BoltGLB.flash;G.root=()=>root;G.src=()=>G.ready?{model,clips}:null;G.mkCannon=()=>mkCannon();
  // called every frame right after the forms morph; t = transform progress (1 = done)
  G.step=(dt,t)=>{if(!G.ready)return;
   const show=!!(F&&F.robot&&player.vis&&(t>=1?F.robot.vis:!player.noWalk)&&P.mode===0&&S.gfx!=='low');
@@ -3880,7 +3881,7 @@ const MISSG=(()=>{
 const GLBV=(()=>{
  const names=['','car','heli','plane','boat'],models=[];
  const V={shown:0,get ready(){return names.every((_,i)=>!i||models[i])}};
- V.has=i=>!!models[i];V.root=()=>models[V.shown]?.root;
+ V.src=i=>models[i];V.has=i=>!!models[i];V.root=()=>models[V.shown]?.root;
  // The exports are welded. Partition indexed triangles once, sharing all
  // attributes (including the original UVs, tangents and normals).
  function partition(T,model,pivots,part){
@@ -3961,7 +3962,10 @@ const GLBV=(()=>{
     function fit(){
      const boat=S.boatK,variant=i===4?boat:i===3?!!S.own.jet:i===2?!!S.own.twinHeli:0;
      if(key===variant)return;
-     key=variant;
+     key=variant;fitTo(model,boat,!!S.own.jet,!!S.own.twinHeli)
+    }
+    function fitTo(model,boat,jet,twin){
+     const variant=i===4?boat:i===3?jet:i===2?twin:0;
      // Lengths from makeFormSet, excluding the swept rotor and propeller.
      const [base,top]=formH(i,boat);
      const length=[0,4.8,variant?11:8.6,variant?8.5:6.9,
@@ -3970,7 +3974,7 @@ const GLBV=(()=>{
      model.scale.setScalar(scale);
      model.position.set(-center.z*scale,base-box.min.y*scale,center.x*scale-(i===2?1.25:0))
     }
-    models[i]={root,model,fit,light,move};scene.add(root);REVX.warm(root)
+    models[i]={root,model,fit,fitTo,light,move};scene.add(root);REVX.warm(root)
    })
   })
  };
@@ -4316,7 +4320,7 @@ const GLBA=(()=>{
    cache.set(id,{root,model,light,axes,contact:new T.Vector3(),base:model.position.y});scene.add(root);REVX.warm(root)
   })
  }
- G.has=id=>!!cache.get(id);G.root=()=>cache.get(G.shown)?.root;
+ G.src=id=>{if(!cache.has(id)&&scene&&ANIM[id])request(id);return cache.get(id)};G.has=id=>!!cache.get(id);G.root=()=>cache.get(G.shown)?.root;
  // Load all seven in the background once play starts, one at a time and spaced out, so the
  // first transform into any animal shows the Meshy model straight away.
  let PQ=null,pqT=-99;
@@ -13779,6 +13783,7 @@ const SPL={on:false,pad:-1,wait:false,waitT:0,P:null,inp:{x:0,y:0,up:false,dn:fa
  cs:null,eye:[0,0,0],tgt:[0,0,0],rp:null,pp:{},sv:null,lostT:0,wasSpace:false,lbl:'',told:false};
 const SPL_NOOP=()=>{};
 function splPads(){const r=[];try{for(const q of navigator.getGamepads?navigator.getGamepads():[])if(q&&q.connected&&q.buttons&&q.buttons.length>=10)r.push(q)}catch(e){}return r}
+window.SPL=SPL; // the drawing code far above looks for player 2 here
 function splP1Index(){for(const q of splPads())if(q.index!==SPL.pad)return q.index;return -1}
 function splRead(){Object.assign(inp,SPL.inp);SPL.inp.a1p=SPL.inp.a2p=false}
 // run game code as Player 2: swap Player 2 into P and turn off the things only Player 1 should trigger
@@ -13800,7 +13805,7 @@ function splJoin(idx){if(SPL.on)return;if(!R3||!window.__r3){toast('2 players ne
  const rp={pr:{c:[COOP_ALT.main,COOP_ALT.second,COOP_ALT.trim,COOP_ALT.eyes],o:[!!S.own.jet,!!S.own.twinHeli,S.boatK||'']},x:SPL.P.x,y:SPL.P.y,z:SPL.P.z,yaw:SPL.P.yaw,mode:SPL.P.mode,prev:SPL.P.mode,tr:0,spd:0,walk:0,bank:0,pitch:0,steer:0,vx:0,vy:0,vz:0,tx:SPL.P.x,ty:SPL.P.y,tz:SPL.P.z,tyaw:SPL.P.yaw,last:performance.now(),ts:0,space:false};
  coopBuild(rp);SPL.rp=rp;document.body.classList.add('split');splUI();SFX.tf();emit(SPL.P.x,SPL.P.y+1,SPL.P.z,30,CONF,8,.6,.7,6);
  toast('Player 2 joined! Player 2 is the green one.',4.5)}
-function splLeave(){if(!SPL.on)return;SPL.on=false;SPL.pad=-1;if(SPL.rp&&SPL.rp.root){removeRoot(SPL.rp.root);freeTree(SPL.rp.root)}SPL.rp=null;SPL.P=null;
+function splLeave(){if(!SPL.on)return;SPL.on=false;SPL.pad=-1;TWIN.drop(SPL.rp);if(SPL.rp&&SPL.rp.root){removeRoot(SPL.rp.root);freeTree(SPL.rp.root)}SPL.rp=null;SPL.P=null;
  document.body.classList.remove('split');splUI();toast('Player 2 left. Back to one player.',3)}
 function splGoToP1(){if(!SPL.on)return;splSpawn(true);SFX.tf();emit(SPL.P.x,SPL.P.y+1,SPL.P.z,24,CONF,7,.6,.6,6)}
 function splTransform(m){if(!SPL.on||state!=='play'||SPACE.on)return;splCtx(()=>transform(m))}
@@ -13842,6 +13847,7 @@ function splCam(dt){const c=SPL.cs,sv={eye:eye.slice(),tgt:tgt.slice(),pl:Array.
 let camOrig=null;
 function splAnim(dt){const rp=SPL.rp,s=SPL.P;if(!SPL.on||!rp||!s)return;
  if(s.mode!==rp.mode){rp.prev=rp.mode;rp.mode=s.mode;rp.tr=TFD;rp.mseed=s.mseed||Math.random()*6}
+ if(s.mode===5&&rp.aniK!==S.animal)coopAnimal(rp,S.animal);
  rp.x=rp.tx=s.x;rp.y=rp.ty=s.y;rp.z=rp.tz=s.z;rp.yaw=rp.tyaw=s.yaw;rp.vx=rp.vy=rp.vz=0;rp.last=performance.now();
  rp.pitch=s.pitch||0;rp.bankT=s.bank||0;rp.steer=s.steer||0;rp.spd=s.spd||0;rp.cn=!!s.cannon;rp.sub=!!s.sub;rp.onG=!!s.onG;rp.space=false;
  coopAnim(rp,dt)}
@@ -14052,6 +14058,61 @@ for(const c of cores){c.got=true;c.n.vis=false}for(const r of rings){r.got=true;
 // Each device runs its own world. Players share where they are (presence, ~30 times a second),
 // the shots they fire, and missions (start one and the other can join; a win counts for both).
 const COOP={room:null,conn:false,meP:null,rps:new Map(),shotQ:[],shotT:0,join:null,joinT:0,fromNet:false,host:true,hostRp:null,seenHi:new Set()};
+/*<LANDS-B13>*/
+// ===== Player 2 and friends who join online: the same models as Bolt, in their own colours =====
+const TWIN=(()=>{
+ const G={};let T=null,scene=null,v1,v2,v3,q1,q2,YV,IDQ,ring=null;
+ const on=()=>!!(R3&&window.__r3&&GLBR.ready&&S.gfx!=='low');
+ function init(){if(T)return;T=window.THREE;scene=window.__r3.scene;v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion()}
+ function clone(src){const SU=window.T3X&&window.T3X.SkeletonUtils;return SU&&SU.clone?SU.clone(src):src.clone(true)}
+ // own colours and own clip plane, same shader as Bolt
+ function dress(model,c,tw){const D=DEF_COLORS,L=h=>new T.Color().setHex(h),lu=q=>.2126*q.r+.7152*q.g+.0722*q.b,e=L(c.eyes),d=L(D.eyes),done=new Map(),mats=[];
+  const U=tw.U||(tw.U={uRe:{value:1},uMain:{value:L(c.main)},uSecond:{value:L(c.second)},uTrim:{value:L(c.trim)},uEyes:{value:e},uEyeK:{value:new T.Color(e.r/Math.max(.02,d.r),e.g/Math.max(.02,d.g),e.b/Math.max(.02,d.b))},uLum:{value:new T.Vector4(lu(L(D.main)),lu(L(D.second)),lu(L(D.trim)),lu(L(D.eyes)))}});
+  model.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;const m=o.material;if(!m.map){return}
+   if(!done.has(m)){const k=m.clone();k.clippingPlanes=[tw.plane];k.clipShadows=true;k.onBeforeCompile=sh=>BoltGLB.hook(sh,U);k.customProgramCacheKey=()=>'boltRecol';done.set(m,k);mats.push(k)}
+   o.material=done.get(m);o.castShadow=true;o.receiveShadow=true});
+  return mats}
+ function make(rp,mode,kind,tw){const root=new T.Group();root.visible=false;let r=null;
+  if(mode===0){const s=GLBR.src();if(!s)return null;const model=clone(s.model),bones={},acts={},mixer=new T.AnimationMixer(model);model.traverse(o=>{if(o.isBone)bones[o.name.replace(/^mixamorig:?/,'')]=o});
+   for(const c of s.clips){const n=c.name,k=/jump/i.test(n)?'jump':/idle/i.test(n)?'idle':/run/i.test(n)?'run':/walk/i.test(n)?'walk':n;if(acts[k])continue;const a=acts[k]=mixer.clipAction(c);if(k==='jump'){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}}
+   const cannon=GLBR.mkCannon(),[pr,pn,pg]=cannon.userData.paint;pr.color.setHex(rp.c.main);pn.color.setHex(rp.c.second);pg.emissive.setHex(rp.c.eyes);cannon.visible=false;root.add(model,cannon);
+   r={root,model,bones,acts,mixer,cannon,cur:null,air:0,arm:0}}
+  else if(mode<5){const s=GLBV.src(mode);if(!s)return null;const model=clone(s.model);s.fitTo(model,rp.boatK||'',!!(rp.pr&&rp.pr.o&&rp.pr.o[0]),!!(rp.pr&&rp.pr.o&&rp.pr.o[1]));root.add(model);
+   r={root,model,wheels:['frontRight','frontLeft','rearRight','rearLeft'].map(n=>model.getObjectByName(n)).filter(Boolean),main:model.getObjectByName('mainRotor'),tail:model.getObjectByName('tailRotor'),spin:0};
+   if(r.main)r.main.traverse(o=>{if(o.isMesh&&o.material.vertexColors&&o.material.transparent){o.material=o.material.clone();o.material.opacity=.145}})}
+  else{const s=GLBA.src(kind);if(!s)return null;const model=clone(s.model);root.add(model);model.rotation.set(0,0,0);model.position.y=s.base;r={root,model,base:s.base,ax:{}};
+   for(const n of ['head','jaw','trunk','tail','frontL','frontR','hindL','hindR','armL','armR','wingL','wingR','finL','finR']){const o=model.getObjectByName(n);if(o){o.rotation.set(0,0,0);r.ax[n]=o}}}
+  r.mats=dress(r.model,rp.c,tw);scene.add(root);return r}
+ function play(m,n,f){const a=m.acts[n];if(!a||m.cur===a)return;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(1);a.play();if(m.cur)a.crossFadeFrom(m.cur,f,false);m.cur=a}
+ G.drop=rp=>{const tw=rp&&rp.tw;if(!tw)return;for(const k in tw.m){const m=tw.m[k];scene.remove(m.root);m.mats.forEach(x=>x.dispose())}rp.tw=null;if(rp.root)rp.root.noWalk=false};
+ G.hide=rp=>{const tw=rp.tw;if(tw)for(const k in tw.m)tw.m[k].root.visible=false;if(rp.root)rp.root.noWalk=false};
+ // true when the model is on screen, so the older built-from-parts robot stays hidden
+ G.step=(rp,dt)=>{if(!on()||!rp.root||!rp.root.vis||!rp.c||rp.mode===4&&rp.sub){G.hide(rp);return false}init();
+  const ck=rp.c.main+'|'+rp.c.second+'|'+rp.c.trim+'|'+rp.c.eyes+'|'+(rp.boatK||'');let tw=rp.tw;if(tw&&tw.ck!==ck){G.drop(rp);tw=null}
+  if(!tw)tw=rp.tw={ck,m:{},k:'',r:1,plane:new T.Plane(new T.Vector3(0,1,0),1e6)};
+  const mode=rp.mode,kind=mode===5?rp.aniK||'':'',k=mode+kind;let m=tw.m[k];if(!m){m=make(rp,mode,kind,tw);if(!m){G.hide(rp);return false}tw.m[k]=m}
+  if(tw.k!==k){if(tw.k&&tw.m[tw.k]){tw.m[tw.k].root.visible=false;tw.r=0;const y=rp.y+1.7;if(BFX.ok()){BFX.flash(rp.x,y,rp.z,0x8ff6ff,1.2);const c=BFX.C(0x8ff6ff,2.2);for(let i=0;i<18;i++){const q=BFX.rdir();BFX.P({x:rp.x+q[0]*1.3,y:y+q[1]*1.6,z:rp.z+q[2]*1.3,vx:q[0]*3,vy:q[1]*3,vz:q[2]*3,L:.55,s0:.5,s1:.1,c0:c,a:1,f:4,fi:.04})}}}tw.k=k}
+  rp.root.noWalk=true;const root=m.root,sp=Math.abs(rp.spd||0),form=rp.set.list[mode];root.visible=true;
+  // the new shape appears from the top down, like Bolt's
+  if(tw.r<1){tw.r=Math.min(1,tw.r+dt/.7);const h=formH(mode,rp.boatK||''),y=rp.y+lerp(h[1]+.6,h[0]-.4,tw.r);tw.plane.constant=tw.r>=1?1e6:-y;if(BFX.ok()&&tw.r<1)BFX.ring&&BFX.ring(rp.x,y,rp.z,0,1,0,1.2,2.2,.18,BFX.C(0x7ff4ff,2),.7,.1)}
+  for(const x of m.mats)x.emissiveIntensity=1.1+1.6*ENV.night;
+  if(mode===0){root.position.set(rp.x,rp.y,rp.z);root.rotation.set(0,rp.yaw,0);m.air=rp.onG?0:m.air+dt;
+   if(m.air>.18){if(m.cur!==m.acts.jump&&m.acts.jump){play(m,'jump',.15);m.acts.jump.time=.6}}else if(sp<.6)play(m,'idle',.3);else if(sp<7.5){play(m,'walk',.25);if(m.acts.walk)m.acts.walk.timeScale=clamp(sp/3.6,.7,1.7)}else{play(m,'run',.2);if(m.acts.run)m.acts.run.timeScale=clamp(sp/10,.85,1.6)}
+   m.mixer.update(dt);m.arm+=((rp.cn?1:0)-m.arm)*Math.min(1,dt*12);m.cannon.visible=m.arm>.3;const ba=m.bones.RightArm,bf=m.bones.RightForeArm,bh=m.bones.RightHand;
+   if(m.arm>.01&&ba&&bf&&bh){root.updateMatrixWorld(true);ba.getWorldPosition(v1);const s=Math.sin(rp.yaw),c=Math.cos(rp.yaw),tx=rp.x-.84*c+2.1*s,ty=rp.y+2.08,tz=rp.z+.84*s+2.1*c;v2.set(tx,ty,tz).sub(v1).normalize();
+    ba.parent.getWorldQuaternion(q1);q2.setFromUnitVectors(YV,v2);q1.invert().multiply(q2);ba.quaternion.slerp(q1,m.arm);bf.quaternion.slerp(IDQ,m.arm);bh.quaternion.slerp(IDQ,m.arm);root.updateMatrixWorld(true);bh.getWorldPosition(v3);root.worldToLocal(v3);m.cannon.position.copy(v3);
+    v2.set(tx,ty,tz);root.worldToLocal(v2);v2.sub(v3).normalize();m.cannon.quaternion.setFromUnitVectors(v1.set(0,0,1),v2);m.cannon.scale.setScalar(.6+.4*Math.min(1,m.arm*1.2))}
+   return true}
+  if(mode<5){root.position.set(rp.x,rp.y+form.p[1],rp.z);root.rotation.set(form.r[0],rp.yaw,form.r[2],'YXZ');
+   if(m.wheels.length){m.spin=(m.spin+rp.spd*dt/(.221*m.model.scale.x))%6.28319;m.wheels.forEach((w,i)=>w.rotation.set(0,i<2?-(rp.steer||0)*.45:0,m.spin,'YXZ'))}
+   if(m.main)m.main.rotation.y+=26*dt;if(m.tail)m.tail.rotation.z+=30*dt;return true}
+  root.position.set(rp.x,rp.y,rp.z);root.rotation.set(0,rp.yaw,0);const a=m.ax,g=Math.min(1,sp/4),w=Math.sin(rp.walk*1.1)*.55*g,hop=kind==='kangaroo',four=!!a.frontL;
+  if(a.frontL){a.frontL.rotation.x=w;a.frontR.rotation.x=-w}if(a.hindL){a.hindL.rotation.x=hop?w:four?-w:w;a.hindR.rotation.x=hop?w:four?w:-w}if(a.armL){a.armL.rotation.x=-w*.5;a.armR.rotation.x=hop?-w*.5:w*.5}
+  if(a.tail)a.tail.rotation.y=Math.sin(time*(kind==='shark'?5+sp*.2:2))*(kind==='shark'?.32:.16);if(a.head)a.head.rotation.x=.05*Math.sin(time*1.7)+.06*g*Math.sin(rp.walk*2.2);
+  if(a.wingL){const f=rp.onG?0:Math.sin(time*7)*.45;a.wingL.rotation.z=f;a.wingR.rotation.z=-f}
+  m.model.position.y=m.base+(hop?Math.abs(Math.sin(rp.walk*1.1))*.5*g:.05*g*Math.abs(Math.sin(rp.walk*1.1)));return true};
+ return G})();
+/*</LANDS-B13>*/
 const COOP_ALT={main:0x2fb36a,second:0xffd166,trim:0xf4f6f8,eyes:0xffffff};
 function coopEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function coopMyName(){return (S.pname||'').trim().slice(0,16)}
@@ -14081,7 +14142,7 @@ body.cine #coopTags,body.cine #coopJoin{display:none!important}`;document.head.a
 function coopGamePeers(){return [...COOP.rps.values()]}
 function coopColors(pr){const c=Array.isArray(pr.c)?pr.c:[];const o={main:coopNum(c[0],0xd62828),second:coopNum(c[1],0x1d4ed8),trim:coopNum(c[2],0xc0c7cf),eyes:coopNum(c[3],0x67f0ff)};
  if(o.main===S.colors.main&&o.second===S.colors.second)return Object.assign({},COOP_ALT);return o}
-function coopBuild(rp){const pr=rp.pr,o=Array.isArray(pr.o)?pr.o:[];const c=coopColors(pr),key=JSON.stringify([c,o]);if(rp.key===key&&rp.set)return;
+function coopBuild(rp){const pr=rp.pr,o=Array.isArray(pr.o)?pr.o:[];const c=coopColors(pr),key=JSON.stringify([c,o]);if(rp.key===key&&rp.set)return;TWIN.drop(rp);
  if(rp.root){removeRoot(rp.root);freeTree(rp.root)}rp.key=key;rp.c=c;const root=addRoot(node());root.ol=true;rp.root=root;
  rp.set=makeFormSet(c,{root,style:'m',car:'sport',own:{jet:!!o[0],twinHeli:!!o[1],boatK:typeof o[2]==='string'?o[2]:''}});rp.boatK=typeof o[2]==='string'?o[2]:'';
  rp.set.animal=kid(root);rp.set.list.push(rp.set.animal);rp.ani=null;rp.aniK='';rp.set.list.forEach((n,j)=>{n.vis=j===rp.mode});rp.t0=1}
@@ -14101,7 +14162,7 @@ function coopPeers(ch){for(const p of ch.peers)if(p.sameTab)COOP.meP=p.peer;
  for(const [k,rp] of COOP.rps)if(!seen.has(k))coopDrop(k,true);
  // the player who has been here longest keeps the clock (time of day)
  const ids=ch.peers.filter(p=>p.kind==='viewer'&&(p.sameTab||COOP.rps.has(p.peer))).map(p=>p.peer).sort();COOP.host=!ids.length||ids[0]===COOP.meP;COOP.hostRp=COOP.host?null:COOP.rps.get(ids[0])||null;coopUI()}
-function coopDrop(k,say){const rp=COOP.rps.get(k);if(!rp)return;COOP.rps.delete(k);if(rp.root){removeRoot(rp.root);freeTree(rp.root)}if(rp.tag)rp.tag.remove();
+function coopDrop(k,say){const rp=COOP.rps.get(k);if(!rp)return;COOP.rps.delete(k);TWIN.drop(rp);if(rp.root){removeRoot(rp.root);freeTree(rp.root)}if(rp.tag)rp.tag.remove();
  if(say&&state!=='title')toast(`${coopName(rp)} left the game.`,2.5);coopUI()}
 function coopTarget(rp,pr){const s=Array.isArray(pr.s)?pr.s:[];if(s.length<5)return;const now=performance.now(),ts=coopNum(pr.ts,0);
  const nx=coopNum(s[0]),ny=coopNum(s[1]),nz=coopNum(s[2]);if(ts&&rp.ts&&ts>rp.ts){const dts=Math.min(1,(ts-rp.ts)/1000);if(dts>.005){rp.vx=(nx-rp.tx)/dts;rp.vy=(ny-rp.ty)/dts;rp.vz=(nz-rp.tz)/dts}}else if(ts&&ts<rp.ts)return;
@@ -14112,7 +14173,7 @@ function coopTarget(rp,pr){const s=Array.isArray(pr.s)?pr.s:[];if(s.length<5)ret
  if(m===5)coopAnimal(rp,typeof pr.an==='string'?pr.an:'trex');
  if(Math.hypot(nx-rp.x,ny-rp.y,nz-rp.z)>60){rp.x=nx;rp.y=ny;rp.z=nz;rp.yaw=rp.tyaw}}
 // draw a remote player every frame (same animation rules as Bolt's friends)
-function coopAnim(rp,dt){const st=rp.set;if(!st)return;const vis=!!SPACE.on===!!rp.space;rp.root.vis=vis;if(!vis)return;
+function coopAnim(rp,dt){const st=rp.set;if(!st)return;const vis=!!SPACE.on===!!rp.space;rp.root.vis=vis;if(!vis){TWIN.hide(rp);return}
  const age=Math.min(.35,(performance.now()-rp.last)/1000),k=Math.min(1,dt*10);
  const gx=rp.tx+rp.vx*age,gy=rp.ty+rp.vy*age,gz=rp.tz+rp.vz*age;rp.x+=(gx-rp.x)*k;rp.y+=(gy-rp.y)*k;rp.z+=(gz-rp.z)*k;rp.yaw=angLerp(rp.yaw,rp.tyaw,Math.min(1,dt*12));
  rp.bank+=((rp.bankT||0)-rp.bank)*Math.min(1,dt*8);if(rp.tr>0)rp.tr=Math.max(0,rp.tr-dt);
@@ -14126,7 +14187,7 @@ function coopAnim(rp,dt){const st=rp.set;if(!st)return;const vis=!!SPACE.on===!!
  if(rp.mode===4){st.hull.vis=!rp.sub;st.sub.vis=!!rp.sub;st.boat.p[1]=rp.sub?0:Math.sin(time*2.2+rp.x*.05)*.15}
  if(rp.mode===5&&rp.ani){rp.walk+=sp*dt*1.4;const sw=Math.sin(rp.walk)*.6*Math.min(1,sp/4);rp.ani.legs.forEach((l,i)=>{l.r[0]=rp.ani.legs.length===2?(i?-sw:sw):(i%2?-sw:sw)*(i<2?1:-1)});
   if(rp.ani.wings.length){const fl=rp.onG?.2:Math.sin(time*9)*.6;rp.ani.wings[0].r[2]=-fl;rp.ani.wings[1].r[2]=fl}if(rp.ani.tail)rp.ani.tail.r[1]=Math.sin(time*2)*.15}
- foldParts(st,st.list);morphFX(st.list,rp.mode,rp.prev,t,t0,rp.x,rp.y,rp.z,false)}
+ foldParts(st,st.list);if(!TWIN.step(rp,dt))morphFX(st.list,rp.mode,rp.prev,t,t0,rp.x,rp.y,rp.z,false)}
 // name tags over their heads
 const CVP=m4(),CPM=m4(),CVM=m4();
 function coopTags(){if(!COOP.rps.size)return;const w=innerWidth,h=innerHeight;persp(CPM,FOVY||1,(W_||w)/(H_||h),NEAR,FAR);lookAt(CVM,eye,tgt);mul(CVP,CPM,CVM);const m=CVP;
