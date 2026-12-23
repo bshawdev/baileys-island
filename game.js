@@ -863,10 +863,12 @@ function terrainColor(h,x,z,sl){
  if(SBART&&h<3&&pondDistance(x,z)<4)return mix([.16,.35,.145],grass,sstep(-.7,2.8,h));
  let c=h<-1?wet:sand;c=mix(c,grass,sstep(1.4,2.8,h));c=mix(c,dark,sstep(20,34,h));c=mix(c,rock,Math.max(SBART?0:sstep(58,84,h),h>3?sstep(SBART?.95:.7,SBART?1.35:1.1,sl)*(SBART?.6:.8):0));if(!SBART)c=mix(c,snow,sstep(124,136,h));
  const v=.95+.05*Math.sin(x*.07+z*.05)*Math.cos(z*.06-x*.03);return[c[0]*v,c[1]*v,c[2]*v]}
+// a low hollow with no sea within 45 units: grass, not beach
+const inland=(x,z)=>{if(pondDistance(x,z)<6)return false;for(let k=0;k<8;k++)for(const r of [15,30,45])if(H(x+r*Math.cos(k*Math.PI/4),z+r*Math.sin(k*Math.PI/4))<.7)return false;return true};
 function terrainVerts(pa){const nv=pa.nv,G=pa.g,d=new Float32Array(nv*nv*FL);
  for(let iz=0;iz<nv;iz++)for(let ix=0;ix<nv;ix++){const i=iz*nv+ix,x=pa.x0+ix*pa.cell,z=pa.z0+iz*pa.cell,h=G[i];
   const hl=G[iz*nv+Math.max(0,ix-1)],hr=G[iz*nv+Math.min(pa.seg,ix+1)],hd=G[Math.max(0,iz-1)*nv+ix],hu=G[Math.min(pa.seg,iz+1)*nv+ix];
-  const n=nrm([hl-hr,2*pa.cell,hd-hu]);const dug=pa.g0?pa.g0[i]-h:0;let c=terrainColor(h,x,z,Math.hypot(hl-hr,hd-hu)/(2*pa.cell));let t=pa.land?landTile(pa.land,h,x,z):(inTown(x,z)||hqQ(x,z)<149&&h>3.5)?T.concrete:(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122||h>3&&h<122&&(h>72||Math.hypot(hl-hr,hd-hu)/(2*pa.cell)>.9))?T.gravel:h>=122?T.plain:T.grass;
+  const n=nrm([hl-hr,2*pa.cell,hd-hu]);const dug=pa.g0?pa.g0[i]-h:0;let c=terrainColor(BIGW&&pa===PATCHES[0]&&h>.8&&h<3.4&&inland(x,z)?3.5:h,x,z,Math.hypot(hl-hr,hd-hu)/(2*pa.cell));let t=pa.land?landTile(pa.land,h,x,z):(inTown(x,z)||hqQ(x,z)<149&&h>3.5)?T.concrete:(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122||h>3&&h<122&&(h>72||Math.hypot(hl-hr,hd-hu)/(2*pa.cell)>.9))?T.gravel:h>=122?T.plain:T.grass;
   if(dug>.6){const k=Math.min(1,dug/2.5);c=mixv(c,mixv([.55,.38,.24],[.36,.24,.15],Math.min(1,dug/6)),k);if(k>.5)t=T.dirt}
   d.set([x,h,z,n[0],n[1],n[2],c[0],c[1],c[2],t*2,x/7,z/7],i*FL)}
  return d}
@@ -8393,7 +8395,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(!c.mesh)continue;const f=BUFSRC.get(c.mesh.buf);const o=new TH.Mesh(geo12(f),mat);o.castShadow=mat===MAT;o.receiveShadow=true;o.userData.m=c.mesh;o.matrixAutoUpdate=false;c.o3=o;worldG.add(o)}}
  // Reuse the dirt tile for its cool pebbles. Warm pixels take the sand palette.
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground46';
+ groundMat.customProgramCacheKey=()=>'ground47';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   // Keep blended slope vertices out of the road and pavement atlas slots.
@@ -8404,6 +8406,13 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float tileW=fwidth(vTile),t=volcano?(vWp.y<2.?7.:4.):mountain?4.:floor(vTile+.5);
    // Between a grass corner and a rock corner the number passes 5 and 6 (street, paving). Pick grass or rock there.
    if(t>4.5&&t<6.5&&tileW>.0004)t=vTile>5.6?7.:4.;
+   vec3 gCol=vCol;
+   ${BIGW?`// The town square and the robot base: paving stops at one clean line, with no in-between tiles or colours.
+   if(tileW>.0004&&vTile>7.005&&vTile<11.995&&vWp.y>1.){
+    vec2 hq=abs(vWp.xz-vec2(${HQ[0].toFixed(1)},${HQ[1].toFixed(1)}));bool atHq=hq.x<175.&&hq.y<175.;hq*=hq;
+    bool inn=atHq?sqrt(sqrt(dot(hq,hq)))<149.:max(abs(vWp.x),abs(vWp.z))<112.;
+    t=inn?12.:7.;gCol=inn?(atHq?vec3(.2176,.2684,.3371):vec3(.612,.579,.500)):vec3(.0760,.2740,.0165);
+   }`:''}
    // The new lands pick their surface per pixel from the painted colour, so paving, trails and cliffs meet cleanly.
    int LD=0;float upf=1.;
    if(abs(vWp.x)>690.&&abs(vWp.z)>660.){
@@ -8477,6 +8486,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     totalEmissiveRadiance+=vec3(.004,.039,.032)*uNight*grass*mn*tx.g;
    }
    totalEmissiveRadiance+=base*em`);
+  const cut=sh.fragmentShader.indexOf('vec3 gCol=vCol;')+15;if(cut>15)sh.fragmentShader=sh.fragmentShader.slice(0,cut)+sh.fragmentShader.slice(cut).replace(/\bvCol\b/g,'gCol');
  };
  const TERR=terrains.map(t=>{const o=new TH.Mesh(geo12(t.d,t.idx),SBART?groundMat:MAT);o.receiveShadow=true;o.castShadow=true;o.matrixAutoUpdate=false;worldG.add(o);return o});
  function syncTerrain(){terrains.forEach((t,i)=>{if(t.v3===t.d)return;t.v3=t.d;const o=TERR[i];o.geometry.dispose();o.geometry=geo12(t.d,t.idx)})}
