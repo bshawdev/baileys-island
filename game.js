@@ -9852,7 +9852,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground81';
+ groundMat.customProgramCacheKey=()=>'ground82';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC,uTrl;\n'+HQGL())}
@@ -9991,7 +9991,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     diffuseColor.rgb*=mix(.93+.14*mn,.80+.17*bands,steep);
     // close by: coarse grains and thin dry cracks
     float nr=(1.-smoothstep(24.,90.,vdist))*(1.-steep),gn=vnz(vWp.xz*.85)*.45+vnz(vWp.xz*2.4)*.33+vnz(vWp.xz*6.1)*.22;
-    diffuseColor.rgb*=mix(1.,.70+.58*gn,nr);diffuseColor.rgb*=1.-.36*nr*(1.-smoothstep(.010,.042,cnet(vWp.xz*.115+gn*.14,0.)))*smoothstep(.40,.62,vnz(vWp.xz*.07+5.));
+    diffuseColor.rgb*=mix(1.,.70+.58*gn,nr);diffuseColor.rgb*=1.-.40*nr*(1.-smoothstep(.004,.018,cnet(vWp.xz*.115+gn*.10,0.)))*smoothstep(.40,.62,vnz(vWp.xz*.07+5.));
     totalEmissiveRadiance+=uNight*diffuseColor.rgb*vec3(.62,.42,.26);
    }else if(LD==4&&upf<.76&&vWp.y>7.){
     float low=1.-smoothstep(7.,9.5,vWp.y); // only the high cliffs are bare rock, the river banks keep their turf
