@@ -3026,10 +3026,11 @@ const KIT=(()=>{
   // one loose piece that can be hung on anything that moves (Bolt's upgraded vehicles). plane: clip plane of the owner
   const soloM=new Map();K.solo=(fn,o)=>{const k=o.fx?2:o.two?1:0;let set=soloM.get(o.plane||0);if(!set)soloM.set(o.plane||0,set=[]);let m=set[k];if(!m){const src=[mat,matD,fx][k];m=set[k]=src.clone();m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;if(o.plane){m.clippingPlanes=[o.plane];m.clipShadows=true}}
    const g=new KB();fn(g);const A=new Float32Array(g.a);if(!o.fx)SEP(A,!!o.two,!!o.lo,o.near>180);const geo=geo12(A);geo.setAttribute('aTint',new TH.InstancedBufferAttribute(new Float32Array([1,1,1,.5]),4));const q=new TH.InstancedMesh(geo,m,1);q.setMatrixAt(0,new TH.Matrix4());q.frustumCulled=false;if(o.fx)q.renderOrder=4;return q};
-  function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();(which==='hi'?t.hi:t.lo)(g);const A=new Float32Array(g.a);if(!t.fx)SEP(A,!!t.two,which==='lo',t.near>180);geo=geo12(A);if(which==='hi'||!t.hi)SOL.take(t,A);const ib=geo.attributes.position.data;if(ib&&ib.onUpload)ib.onUpload(function(){this.array=EMPTYF})} // the graphics card has its own copy, so ours can go
+  function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();(which==='hi'?t.hi:t.lo)(g);const A=new Float32Array(g.a);if(!t.fx)SEP(A,!!t.two,which==='lo',t.near>180);geo=geo12(A);if(which==='hi'||!t.hi)SOL.take(t,A);const ib=geo.attributes.position.data;if(ib&&ib.onUpload)ib.onUpload(function(){this.array=EMPTYF});if(geo.index)geo.index.onUpload(function(){this.array=EMPTYF})} // the graphics card has its own copy, so ours can go
    const cap=Math.max(1,t.items.length+(t.dyn?12:0));const m=new TH.InstancedMesh(geo,t.plant!=null?(t.plant?EXT.mat:EXT.pine):t.fx?fx:t.two?matD:mat,cap);m.instanceMatrix.setUsage(TH.DynamicDrawUsage);
    if(t.plant==null){const ti=new TH.InstancedBufferAttribute(new Float32Array(cap*4),4);ti.setUsage(TH.DynamicDrawUsage);geo.setAttribute('aTint',ti)}
-   m.frustumCulled=false;m.castShadow=!t.fx&&!t.small&&which==='hi'&&t.shadow!==false;m.receiveShadow=!t.fx;m.count=0;m.visible=false;m.name='kit:'+t.name+':'+which;if(t.small||t.fx)m.layers.set(1);if(t.fx)m.renderOrder=4;scene.add(m);m.userData.cap=cap;return t[key]=m}
+   m.frustumCulled=false;m.castShadow=!t.fx&&!t.small&&which==='hi'&&t.shadow!==false;m.receiveShadow=!t.fx;m.count=0;m.visible=false;m.name='kit:'+t.name+':'+which;if(t.small||t.fx||t.name.startsWith('rf_')&&t.h<6||which==='lo'&&(t.plant!=null||t.h<5))m.layers.set(1); // not in the mirror of the wet streets: small things, roof gear, far woods
+   if(t.fx)m.renderOrder=4;scene.add(m);m.userData.cap=cap;return t[key]=m}
   const EMPTYF=new Float32Array(0),last={x:1e9,y:0,z:0,a:0,b:0,c:0,q:''};let order=null,oi=0,still=0;
   // while a menu is open or Bolt stands still, quietly build the pieces nearby, so arriving somewhere stays smooth
   const ahead=(cx,cz)=>{if(!order||order.length!==types.size){order=[...types.values()];oi=0}for(let k=0;k<24;k++){const t=order[oi=(oi+1)%order.length];if(t.plant!=null||!t.items.length||t.inside||t.mh&&(t.ml||!t.lo))continue;let d=1e9;for(const it of t.items){const a=it.x-cx,b=it.z-cz,q=a*a+b*b;if(q<d)d=q}if(d>(t.mh?t.far:t.near+330)**2)continue;mesh(t,t.mh?'lo':'hi');return}};
@@ -9766,12 +9767,21 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  function fixWinding(f){const tmp=new Float32Array(12);for(let o=0;o+36<=f.length;o+=36){const ax=f[o],ay=f[o+1],az=f[o+2],ux=f[o+12]-ax,uy=f[o+13]-ay,uz=f[o+14]-az,vx=f[o+24]-ax,vy=f[o+25]-ay,vz=f[o+26]-az;
    const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,nx=f[o+3]+f[o+15]+f[o+27],ny=f[o+4]+f[o+16]+f[o+28],nz=f[o+5]+f[o+17]+f[o+29];
    if(cx*nx+cy*ny+cz*nz<0){tmp.set(f.subarray(o+12,o+24));f.copyWithin(o+12,o+24,o+36);f.set(tmp,o+24)}}}
- function geo12(f,idx,nw){if(!idx&&!nw&&!/nowind/.test(location.hash||''))fixWinding(f);const ib=new TH.InterleavedBuffer(f,12);const g=new TH.BufferGeometry();
+ // Corners that are alike in every way are stored once and the triangles point at them: the same picture, with far less work for the graphics chip.
+ let WK=new Int32Array(0),WO=new Float32Array(0),WT=new Int32Array(0);
+ function weld(f){const n=f.length/12|0;let cap=256;while(cap<n*1.6)cap<<=1;if(WK.length<f.length){WK=new Int32Array(f.length);WO=new Float32Array(f.length)}if(WT.length<cap)WT=new Int32Array(cap);else WT.fill(0,0,cap);
+  const K=WK,O=WO,T=WT,idx=new Uint32Array(n),mk=cap-1;let m=0;
+  for(let i=0,o=0;i<n;i++,o+=12){const b=m*12;let h=0;
+   for(let k=0;k<12;k++){const v=f[o+k]*(k<3?4096:k<6?256:k===9?2048:1024),q=(v<0?v-.5:v+.5)|0;K[b+k]=q;h=Math.imul(h^q,0x9E3779B1);h^=h>>>15}
+   let p=h&mk;for(;;){const j=T[p]-1;if(j<0){T[p]=m+1;for(let k=0;k<12;k++)O[b+k]=f[o+k];idx[i]=m++;break}const e=j*12;let k=0;while(k<12&&K[e+k]===K[b+k])k++;if(k===12){idx[i]=j;break}p=p+1&mk}}
+  return[O.slice(0,m*12),m<65535?new Uint16Array(idx):idx]}
+ // raw: keep the corners as they are, for shapes that bend or change while playing
+ function geo12(f,idx,nw,raw){if(!idx&&!nw&&!/nowind/.test(location.hash||''))fixWinding(f);if(!idx&&!raw&&f.length>1200&&!/noweld/.test(location.hash||''))[f,idx]=weld(f);const ib=new TH.InterleavedBuffer(f,12);const g=new TH.BufferGeometry();
   g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new TH.InterleavedBufferAttribute(ib,3,3));g.setAttribute('aCol',new TH.InterleavedBufferAttribute(ib,3,6));
   g.setAttribute('aTG',new TH.InterleavedBufferAttribute(ib,1,9));g.setAttribute('aUv',new TH.InterleavedBufferAttribute(ib,2,10));if(idx)g.setIndex(new TH.BufferAttribute(idx,1));g.computeBoundingSphere();return g}
  function geoOf(mesh){let g=GEO.get(mesh);if(g)return g;const f=BUFSRC.get(mesh.buf);if(!f)return null;
   if(mesh.tex){const ib=new TH.InterleavedBuffer(f,8);g=new TH.BufferGeometry();g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new TH.InterleavedBufferAttribute(ib,3,3));g.setAttribute('uv',new TH.InterleavedBufferAttribute(ib,2,6));g.computeBoundingSphere()}
-  else g=geo12(f,mesh.idx||null,mesh.nowind);
+  else g=geo12(f,mesh.idx||null,mesh.nowind,true);
   if(mesh.socket)g.setAttribute('aSocket',new TH.BufferAttribute(mesh.socket,1));
   GEO.set(mesh,g);return g}
  const TEXM=new Map();function texMat(t){let m=TEXM.get(t);if(m)return m;const c=TEXCANVAS.get(t);const ct=new TH.CanvasTexture(c);ct.colorSpace=TH.SRGBColorSpace;ct.anisotropy=4;c.__ct=ct;
@@ -9887,7 +9897,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    const distance=split?0:sphere.center.distanceTo(camera.position)-sphere.radius;
    // Skip flower and bush batches that are only a few dots tall. Split screen needs both views.
    mesh.visible=id<5||street&&!low||distance<(low?175:fast?330:560);
-   const far=distance>(low||campus?95:fast?200:360);
+   const far=distance>(low||campus?95:fast?120:150);
    mesh.geometry=far&&!street?distantPlant(id):full
   }
  }
@@ -10411,10 +10421,15 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   const dummy=new TH.DataTexture(new Uint8Array([0,0,0,255]),1,1);dummy.needsUpdate=true;U.uRefl.value=dummy;
   const vc=new TH.PerspectiveCamera(),N=new TH.Vector3(0,1,0),RP=new TH.Vector3(),CP=new TH.Vector3(),view=new TH.Vector3(),la=new TH.Vector3(),tg=new TH.Vector3(),rot=new TH.Matrix4(),pl=new TH.Plane(),cp=new TH.Vector4(),q=new TH.Vector4(),sz=new TH.Vector2();
   let wetT=0,wet=false,had=false;
+  // What stays out of the mirror: the ground (except on the hill Bolt stands on), and woods and street lamps too far away to make out.
+  const SIFT=[];let sN=-1,sT=0;
+  const sift=()=>{const n=worldG.children.length;if(n!==sN||--sT<0){sN=n;sT=600;SIFT.length=0;for(const o of worldG.children){const m=o.material;if(!o.isMesh||!m)continue;if(m===groundMat)SIFT.push([o,0]);else if(o.isInstancedMesh&&o.boundingSphere&&(m===plantMat||m===pineMat||m===streetMat))SIFT.push([o,m===streetMat?60:85])}}
+   const flat=inTown(P.x,P.z)||P.x<-560&&hqQ(P.x,P.z)<190||landOf(P.x,P.z)?.id==='nova',ti=flat?-1:terrains.findIndex(t=>P.x>=t.pa.x0&&P.x<t.pa.x0+t.pa.size&&P.z>=t.pa.z0&&P.z<t.pa.z0+t.pa.size);
+   for(const[o,r]of SIFT){const b=o.boundingSphere;o.layers.mask=(r?Math.hypot(b.center.x-CP.x,b.center.z-CP.z)-b.radius<r:ti>=0&&o===TERR[ti])?1:2}};
   return{update(on){const K=U.uRK.value;if(!on||!QF.c.rn){K.z=0;had=false;return}
    // Only streets are wet. Skip the mirror pass out in nature, and reuse it for a frame or two on slower machines.
    if(--wetT<0){wetT=12;wet=wetNear(P.x,P.z)}if(!wet){K.z=0;had=false;return}
-   if(had&&QF.frame%QF.c.rn)return;
+   if(had&&QF.frame%QF.c.rn!==QF.c.rp)return;
    renderer.getDrawingBufferSize(sz);const w=Math.max(256,(sz.x*QF.c.rr)|0),h=Math.max(128,(sz.y*QF.c.rr)|0);if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
    camera.updateMatrixWorld();CP.setFromMatrixPosition(camera.matrixWorld);const Y=groundAt(P.x,P.z,P.y+2)+.12;RP.set(CP.x,Y,CP.z);
    view.subVectors(RP,CP);if(view.dot(N)>0||CP.y-Y>60){K.z=0;return}view.reflect(N).negate().add(RP);rot.extractRotation(camera.matrixWorld);la.set(0,0,-1).applyMatrix4(rot).add(CP);tg.subVectors(RP,la).reflect(N).negate().add(RP);
@@ -10422,7 +10437,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    const TM=U.uRM.value;TM.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);TM.multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
    pl.setFromNormalAndCoplanarPoint(N,RP);pl.applyMatrix4(vc.matrixWorldInverse);cp.set(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant);const pm=vc.projectionMatrix.elements;
    q.x=(Math.sign(cp.x)+pm[8])/pm[0];q.y=(Math.sign(cp.y)+pm[9])/pm[5];q.z=-1;q.w=(1+pm[10])/pm[14];cp.multiplyScalar(2/cp.dot(q));pm[2]=cp.x;pm[6]=cp.y;pm[10]=cp.z+1-.003;pm[14]=cp.w;vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
-   K.z=0;U.uRefl.value=dummy;const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;const prev=renderer.getRenderTarget();
+   sift();K.z=0;U.uRefl.value=dummy;const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;const prev=renderer.getRenderTarget();
    renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate=au;
    U.uRefl.value=rt.texture;K.set(SF.streak*(1+2*ENV.night),SF.rflDay*(1-ENV.night)+SF.rflNight*ENV.night,1);had=true}}})();
  const TFXR=(()=>{const mkM=()=>new TH.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,blending:TH.AdditiveBlending,depthWrite:false,side:TH.DoubleSide,toneMapped:false,fog:false});
@@ -10464,8 +10479,9 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  // Every level keeps the shadows, the glow and the wet streets. What changes is how many pixels are drawn and
  // how often the parts that move slowly (shadows, reflections) are redrawn. The game tunes itself while it runs.
  const QF={lv:0,frame:0,t:0,n:0,skip:2.5,good:0,bad:0,cap:0,gpu:0,tries:0,
-  L:[{mp:4.5,rr:.5,rn:1,ss:4096,sn:1,bl:1,dr:1},{mp:3.1,rr:.42,rn:2,ss:4096,sn:1,bl:1,dr:1},{mp:2.1,rr:.36,rn:2,ss:2048,sn:2,bl:1,dr:.9},
-   {mp:1.5,rr:.3,rn:3,ss:2048,sn:2,bl:.5,dr:.8},{mp:1.05,rr:.25,rn:4,ss:2048,sn:3,bl:.5,dr:.7},{mp:.75,rr:.2,rn:5,ss:1024,sn:4,bl:.5,dr:.6}],
+  // rn, rp: the mirror is redrawn every rn frames, on frame rp; sn: the shadows every sn frames, on frame 0. The two never fall on the same frame.
+  L:[{mp:4.5,rr:.5,rn:1,rp:0,ss:4096,sn:1,bl:1,dr:1},{mp:3.1,rr:.42,rn:2,rp:1,ss:4096,sn:1,bl:1,dr:1},{mp:2.1,rr:.36,rn:2,rp:1,ss:2048,sn:2,bl:1,dr:.9},
+   {mp:1.5,rr:.3,rn:4,rp:1,ss:2048,sn:2,bl:.5,dr:.8},{mp:1.05,rr:.25,rn:3,rp:1,ss:2048,sn:3,bl:.5,dr:.7},{mp:.75,rr:.2,rn:4,rp:2,ss:1024,sn:4,bl:.5,dr:.6}],
   get c(){return QF.L[QF.lv]}};
  window.QF=QF;
  (()=>{
