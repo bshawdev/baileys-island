@@ -1271,12 +1271,49 @@ const pineTier=(()=>{
 })();
 const TAPER=cylP(.55,1,6);
 const LEAFT=T.leaf*2,crownLeaf=sphP(7,4);
+// Surface 25 here and style 19 in the kit: one broad leaf (docs/art/nature/trees.jpg, bushes.jpg). uv runs over the leaf; the shader cuts the round outline and bends the light over it.
+const LEAF1=38,LEAFB=BIGW?50:LEAFT;
+const LEAFGL=`
+ float leafR(vec2 q){float u=(q.x-.5)/.45,f=(q.y-.05)/.9;u*=1.+.30*smoothstep(.62,1.,f);float a=u/.93,b=(f-.47)/(f>.47?.56:.52);return a*a+b*b;}
+ vec3 leafC(vec2 q,float r,vec3 c){float u=(q.x-.5)/.45,f=(q.y-.05)/.9,e=smoothstep(.55,1.,r);c*=mix(.42,1.08,smoothstep(-.02,.34,f))*(1.-.30*e*(1.-smoothstep(.55,.95,f)));c*=1.+.16*exp(-u*u*240.)*smoothstep(.95,.25,f);return mix(c,c*1.35+vec3(.010,.030,.0),smoothstep(.80,.95,r)*smoothstep(.45,.85,f)*.6);}
+ // the soft shine of a waxy leaf
+ vec3 leafS(vec3 n,vec3 c){float h=max(dot(n,vec3(-.30,.62,.725)),0.);return c*(.22+1.05*pow(h,4.))+vec3(.13,.20,.075)*pow(h,20.);}
+ vec3 leafN2(vec3 n,vec2 q,vec3 p,float k,float m){vec3 a=dFdx(p),b=dFdy(p);vec2 s=dFdx(q),t=dFdy(q);float d=s.x*t.y-s.y*t.x;if(abs(d)<1e-12)return n;return normalize(n+normalize((a*t.y-b*s.y)/d)*k+normalize((b*s.x-a*t.x)/d)*m);}
+ vec3 leafN(vec3 n,vec2 q,vec3 p){return leafN2(n,q,p,(q.x-.5)/.45*.72,((q.y-.05)/.9-.42)*.85);}
+ // long leaves. k 20: broad with side ribs, k 21: feathered like a fern or a palm
+ float bladeR(vec2 q,float k){float s=abs(q.x-.5)/.45,f=clamp((q.y-.05)/.9,0.,1.);
+  if(k<20.5)return s/(pow(clamp(4.*f*(1.-f),0.,1.),.5)*mix(1.,.82,f)+.02);
+  float w=pow(clamp(3.4*f*(1.05-f),0.,1.),.55)+.02,r=s/w,t=f*12.-s*1.7,v=abs(fract(t)-.5)*2.;return s>.06&&v>1.-mix(.06,1.,pow(min(r,1.),2.2))*(1.-smoothstep(.45,1.,fwidth(f*12.)))?2.:r;}
+ vec3 bladeC(vec2 q,float r,float k,vec3 c){float s=abs(q.x-.5)/.45,f=clamp((q.y-.05)/.9,0.,1.),t=k<20.5?f*9.-s*1.3:f*12.-s*1.7,nr=1.-smoothstep(.25,.9,fwidth(t)),v=abs(fract(t)-.5)*2.;c*=mix(.44,1.10,smoothstep(0.,.36,f));
+  c*=k<20.5?(1.-.30*nr*smoothstep(.78,1.,v))*(1.+nr*(.20*fract(floor(t)*.618)-.08)):.86+.26*fract(t);
+  c=mix(c,c*1.6+vec3(.02,.05,.005),smoothstep(.13,.05,s)*(1.-.7*f));return mix(c,c*1.3+vec3(.008,.025,0.),smoothstep(.72,.96,r)*.6);}
+ vec3 bladeN(vec3 n,vec2 q,vec3 p,float k){float u=(q.x-.5)/.45,f=(q.y-.05)/.9,t=(k<20.5?f*9.-abs(u)*1.3:f*12.-abs(u)*1.7)*6.2832;return leafN2(n,q,p,u*.5,-.34*sin(t)*(1.-smoothstep(1.5,4.5,fwidth(t))));}\n`;
 function leafShade(base,k){return(x,y,z)=>{const t=clamp(.62+y*.32+.06*Math.sin(x*9+z*7),.3,1.12);return[base[0]*t*(1+k*.04),base[1]*t,base[2]*t*.95,LEAFT]}}
 // Five sections per frond, with a thick central fold and a drooping tip.
 const palmFrond=loftP([[0,0,0,.18,.13],[.76,0,.69,.69,.23],
  [1.55,.04,.98,.88,.26],[2.41,.12,.76,.68,.19],[3.04,.18,.02,.01,.01]],4,false),
  palmFar=loftP([[0,0,0,.2,.14],[1.35,.03,.95,.85,.25],[3.04,.18,.02,.03,.02]],4,false);
+// one long leaf that arches out from (x,y,z). A: surface number (52 = broad with ribs, 54 = feathered; 40 and 42 in the kit)
+function longLeaf(a,x,y,z,yaw,len,w,up,droop,c,A,n=6){
+ const s=Math.sin(yaw),k=Math.cos(yaw),V=(t,e)=>{const g=Math.min(1,.42+3.2*t,.30+3.4*(1-t)),d=up-2*droop*t,l=Math.hypot(len,d),nx=-d/l,ny=len/l,h=e*.42;a.push(x+len*t*s+e*g*w*k,y+up*t-droop*t*t-Math.abs(e)*g*w*.24,z+len*t*k-e*g*w*s,nx*s+h*k,ny,nx*k-h*s,c[0],c[1],c[2],A,.5+.45*e*g,.05+.9*t)};
+ for(let i=0;i<n;i++){const t=i/n,q=(i+1)/n;V(t,0);V(t,1);V(q,1);V(t,0);V(q,1);V(q,0);V(t,0);V(q,-1);V(t,-1);V(t,0);V(q,0);V(q,-1)}}
+// a trunk with a flared foot, upright bark and a few arms that carry the crown (docs/art/nature/trees.jpg)
+function treeTrunk(g,x,y,z,s,h,r,arms,hv){
+ const a=g.a,A=T.wood*2,N=9,V=(p,n,k,u,v)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],.60*k,.385*k,.235*k,A,u,v),
+  tube=(P,R,n,flare)=>{const ring=P.map((c,i)=>{const d=nrm(P[Math.min(i+1,P.length-1)].map((q,j)=>q-P[Math.max(i-1,0)][j])),e=nrm(Math.abs(d[1])>.9?[1-d[0]*d[0],-d[0]*d[1],-d[0]*d[2]]:[d[2],0,-d[0]]),f=[d[1]*e[2]-d[2]*e[1],d[2]*e[0]-d[0]*e[2],d[0]*e[1]-d[1]*e[0]],o=[];
+    for(let j=0;j<=n;j++){const w=j/n*Math.PI*2,q=R[i]*(1+(flare&&i<2?(i?.10:.34)*Math.max(0,Math.cos(w*3+hv*5)):0)),m=[0,1,2].map(k=>e[k]*Math.cos(w)+f[k]*Math.sin(w));o.push([[c[0]+m[0]*q,c[1]+m[1]*q,c[2]+m[2]*q],flare&&i<2?nrm([m[0],i?.18:.5,m[2]]):m,(.70+.36*Math.min(1,i/(P.length-1)*1.5))*(j%2?.93:1.05),c[1]*.42+i*.01,j/n*R[Math.min(1,R.length-1)]*9])}return o});
+   for(let i=0;i+1<ring.length;i++)for(let j=0;j<n;j++)for(const q of [ring[i][j],ring[i+1][j],ring[i+1][j+1],ring[i][j],ring[i+1][j+1],ring[i][j+1]])V(...q)};
+ tube([0,.10,.32,.66,1].map(t=>[x,y-.08*s+h*t,z]),[1.62,1.10,.88,.80,.74].map(q=>q*r),N,true);
+ for(let i=0;i<arms;i++){const w=hv*6+i*2.2,b=y+h*(.74+.06*i),L=(1.15-.12*i)*s;tube([[x,b,z],[x+Math.sin(w)*L*.42,b+L*.42,z+Math.cos(w)*L*.42],[x+Math.sin(w)*L*.92,b+L*1.15,z+Math.cos(w)*L*.92]],[.62*r,.44*r,.26*r],5,false)}}
+// one row of broad needles on a pine: every leaf starts at the trunk, bends over the shoulder and hangs out over the row below
+function pineRow(a,x,y,z,R,H,n,ph0,k,r0=.10){
+ for(let i=0;i<n;i++){const ph=(i+.16*(hsh(i+ph0,k)-.5))/n*Math.PI*2+ph0,cp=Math.cos(ph),sp=Math.sin(ph),w=R*Math.PI/n*1.22,up=.05*(i%2),c=[[.25,.57,.21],[.21,.51,.20],[.30,.62,.23]][(hsh(i*3.1,k+ph0)*3)|0],m=.92+.05*k;
+  const V=(f,u,q,b)=>{const rr=R*(r0+(1-r0)*Math.pow(clamp(f,0,1.1),.80)),yy=H*(1-1.02*Math.pow(clamp(f,0,1.1),1.45))+q+up,nx=cp*.80,nz=sp*.80,l=Math.hypot(nx,.62,nz);a.push(x+cp*rr-sp*u*w,y+yy,z+sp*rr+cp*u*w,nx/l,.62/l,nz/l,c[0]*m*b,c[1]*m*b,c[2]*m*b,50,u*.45+.5,f*.9+.05)};
+  for(const e of [-1,1]){const M=()=>V(.5,0,.10,1),B=()=>V(-.02,0,0,.86),U=()=>V(.14,e*.62,0,.90),S=()=>V(.82,e,0,1.04),T=()=>V(1.05,0,.05,1.16);if(e<0){B();M();U();U();M();S();S();M();T()}else{B();U();M();U();S();M();S();T();M()}}}}
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
+ if(kind===0&&BIGW){treeTrunk(g,x,y,z,s,2.5*s,.31*s,0,hv);
+  for(let i=0;i<4;i++){const r=(2.12-.42*i)*s,y0=y+(1.55+i*1.20)*s,h=(2.05-.10*i)*s;g.add(CONE7,col(0),[x,y0+h*.52,z],[r*.74,h*.98,r*.74],[0,i,0],{f:()=>[.07,.21,.075,LEAFT]});pineRow(g.a,x,y0,z,r,h,i<3?9-i:5,hv*6+i*.58,i,i<3?.10:.02)}
+  g.add(cylP(0,1,9),col(0),[x,y+6.80*s,z],[.36*s,.92*s,.36*s],[0,hv*3,0],{f:(px,py)=>[.22+.10*py,.52+.16*py,.20+.05*py,LEAFT]});return}
  if(kind===0){
   g.add(TAPER,bark,[x,y+1.5*s,z],[.34*s,3.1*s,.34*s],0,bk);
   for(let i=0;i<4;i++){
@@ -1290,7 +1327,8 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
   return}
  if(kind===4){let px=x,py=y,pz=z;const lean=.35+hv*.3,dir=hv*6.283,sx=Math.sin(dir),sz=Math.cos(dir);for(let i=0;i<4;i++){const t=i/4,dx=sx*lean*t*t*1.4*s,dz=sz*lean*t*t*1.4*s;
     g.add(TAPER,col(0x8a6a4a),[x+dx,y+(.8+i*1.55)*s,z+dz],[.35*s*(1-t*.4),1.68*s,.35*s*(1-t*.4)],[sz*lean*t*.6,0,-sx*lean*t*.6],bk);px=x+dx;py=y+(.8+i*1.55)*s;pz=z+dz}
-  const top=[px,py+.7*s,pz];for(let k=0;k<3;k++)g.add(SPHL,col(0xa45622),[top[0]+Math.cos(k*2.1)*.43*s,top[1]-(SBART?.49:.32)*s,top[2]+Math.sin(k*2.1)*.43*s],[.34*s,.37*s,.34*s]);
+  const top=[px,py+.7*s,pz];for(let k=0;k<3;k++)g.add(BIGW?SPHM:SPHL,col(0xa45622),[top[0]+Math.cos(k*2.1)*.43*s,top[1]-(SBART?.49:.32)*s,top[2]+Math.sin(k*2.1)*.43*s],[.34*s,.37*s,.34*s]);
+  if(BIGW){for(let k=0;k<11;k++){const u=k%2,a=k*.5712+hv*6;const n0=g.a.length;longLeaf(g.a,top[0],top[1]-.05*s,top[2],a,(u?3.15:2.75)*s,.80*s,(u?1.0:2.0)*s,(u?2.7:2.6)*s,u?[.30,.68,.19]:[.23,.60,.20],54);for(let i=n0,e=g.a.length;i<e;i+=12){const q=g.a.slice(i,i+12);q[3]*=-1;q[4]*=-1;q[5]*=-1;g.a.push(...q)}}return} // (seen from below too)
   if(SBART){
    for(let k=0;k<6;k++){
     const high=k%2,angle=k*Math.PI/3+hv;
@@ -1302,13 +1340,13 @@ function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk=
   const fr=loftP([0,.35,.7,1].map(t=>[t*3.1,0,1.8*t-3*t*t,.16+.55*Math.sin(t*3.14),.09,2]),4,false);
   for(let k=0;k<6;k++)g.add(fr,col(0),top,[s,s,s],[-.35-(k%2)*.25,k/6*6.283+hv,0],{f:leafShade([.32,.81,.35],k)});return}
  // broadleaf: tapered trunk, two limbs, a lumpy crown of 2-3 shaded clusters
- const h=(kind===3?3.6:3.0)*s;g.add(TAPER,bark,[x,y+h/2,z],[.3*s,h,.3*s],0,bk);
- for(const a of [hv*6]){g.add(CYL7,bark,[x+Math.sin(a)*.5*s,y+h*.85,z+Math.cos(a)*.5*s],[.1*s,1.3*s,.1*s],[Math.cos(a)*.7,0,-Math.sin(a)*.7],bk)}
+ const h=(kind===3?3.6:3.0)*s;if(BIGW)treeTrunk(g,x,y,z,s,h+.5*s,.30*s,3,hv);else g.add(TAPER,bark,[x,y+h/2,z],[.3*s,h,.3*s],0,bk);
+ for(const a of BIGW?[]:[hv*6]){g.add(CYL7,bark,[x+Math.sin(a)*.5*s,y+h*.85,z+Math.cos(a)*.5*s],[.1*s,1.3*s,.1*s],[Math.cos(a)*.7,0,-Math.sin(a)*.7],bk)}
  if(SBART){
-  g.add(CYL7,col(0x42faff,1),[x,y+1.43*s,z],[.29*s,.105*s,.29*s]);
+  g.add(BIGW?cylP(1,1,14):CYL7,col(0x42faff,1),[x,y+1.43*s,z],[(BIGW?.30:.29)*s,.105*s,(BIGW?.30:.29)*s]);
   // a round crown of overlapping leaves, darker towards the trunk
-  const cy=y+h+1.34*s;g.add(shrubLeaf,col(0),[x,cy,z],[2.08*s,1.9*s,2.08*s],0,{f:()=>[.09,.27,.09,LEAFT]});
-  leafDome(g.a,x,cy,z,2.2*s,{sy:.92,C:CROWNC,A:LEAFT,seed:kind*2.3+hv*7,rows:[[.07,5],[.38,9],[.74,13],[1.12,15],[1.52,14],[1.94,10]],ll:.50,lw:.26,up:.045,lump:.07});
+  const cy=y+h+1.34*s;g.add(BIGW?SPHM:shrubLeaf,col(0),[x,cy,z],[2.1*s,1.93*s,2.1*s],0,{f:()=>[.09,.27,.09,LEAFT]});
+  leafDome(g.a,x,cy,z,2.2*s,{sy:.92,C:CROWNC,A:LEAFB,seed:kind*2.3+hv*7,rows:[[.07,5],[.38,9],[.74,13],[1.12,15],[1.52,14],[1.94,10]],ll:BIGW?.60:.50,lw:BIGW?.30:.26,up:.045,lump:BIGW?.03:.07});
   return}
  const C=CROWN[(hv*4)|0],cy=y+h+1.5*s;g.add(C,col(0),[x,cy,z],[2.1*s,1.75*s,2.1*s],[0,hv*6,0],{f:leafShade(G,0)});
  if(hv>.5)g.add(CROWN[((hv*4)|0+1)%4],col(0),[x+Math.sin(hv*9)*1.1*s,cy-.5*s,z+Math.cos(hv*9)*1.1*s],[1.3*s,1.1*s,1.3*s],[0,hv*3,0],{f:leafShade(G.map(v=>v*.95),1)})}
@@ -2356,6 +2394,8 @@ function leafDome(a,x,y,z,r,o){
  const sy=o.sy||.92,sd=o.seed==null?x*1.73+z*2.31+y*.7:o.seed,C=o.C,rows=o.rows||[[.10,4],[.66,7],[1.22,8]],ll=o.ll||.72,lw=o.lw||.39,h=(i,k)=>hsh(sd+i*1.37,k*2.9+sd*.31);
  rows.forEach(([t0,n],k)=>{for(let i=0;i<n;i++){const ph=(i+.5*(k%2)+.34*(h(i,k)-.5))/n*Math.PI*2+sd,cp=Math.cos(ph),sp=Math.sin(ph),dt=ll*(.92+.2*h(i,k+5)),w=lw*(k===0?.86:1)*(.9+.24*h(i,k+9)),c=C[(h(i,k+13)*C.length)|0],m=(o.k||1)*(.88+.24*h(i,k+17)),A=o.A+Math.min(c[3]||0,1),up0=o.up||.05;
    const V=(f,u,up,q,b)=>{const t=t0+dt*f,st=Math.sin(t),ct=Math.cos(t),R=r*(1+up)*(o.lump?1+o.lump*Math.sin(ph*3+sd)*Math.sin(t*2.6+sd*.7):1);let nx=st*cp-sp*q,ny=ct+.12,nz=st*sp+cp*q;const l=Math.hypot(nx,ny,nz);a.push(x+st*cp*R-sp*u*w*r,y+ct*R*sy,z+st*sp*R+cp*u*w*r,nx/l,ny/l,nz/l,c[0]*m*b,c[1]*m*b,c[2]*m*b,A,u*.45+.5,f*.9+.05)};
+   if(BIGW&&A>=LEAF1){for(const e of [-1,1]){const p=(k<1?.12:.4)*(i%2),j=k<1?.25:k<2?.8:1,M=()=>V(.5,0,up0*(1.9*j+p),0,1.02),B=()=>V(-.05,0,up0*.1,0,.94),U=()=>V(.12,e,up0*(.3+p),0,.96),S=()=>V(.82,e,up0*(1.4*j+p),0,1.06),T=()=>V(1.05,0,up0*(2.3*j+p),0,1.14); // tucked in at the stem, standing off at the tip, so rows never cut into each other
+     if(e<0){B();M();U();U();M();S();S();M();T()}else{B();U();M();U();S();M();S();T();M()}}continue}
    for(const e of [-1,1]){const M=()=>V(.50,0,up0*3.4,e*.30,1.04),B=()=>V(0,0,up0,e*.1,.66),U=()=>V(.24,e*.86,up0,e*.62,.80),S=()=>V(.72,e*.84,up0,e*.62,1.04),T=()=>V(1,0,up0*1.8,e*.12,1.26);
     if(e<0){B();M();U();U();M();S();S();M();T()}else{B();U();M();U();S();M();S();T();M()}}}})}
 const SHRUBC=[[.30,.70,.20],[.22,.60,.17],[.42,.78,.24]],CROWNC=[[.27,.66,.20],[.21,.57,.18],[.38,.75,.24],[.30,.70,.20]];
@@ -2363,8 +2403,8 @@ function floweringShrub(g,id,small=false){
  const bush=id<7,tulip=id===9,white=id===5||id===7;
  const petal=white?0xfff4df:tulip?0xffc634:0xff559b;
  const count=bush&&!small?6:4;
- if(bush){g.add(shrubLeaf,col(0),[0,.28,0],[.98,.74,.98],0,{f:()=>[.10,.30,.09,LEAFT]});
-  leafDome(g.a,0,.26,0,1.06,{sy:.84,C:SHRUBC,A:LEAFT,seed:id*3.1,rows:small?[[.1,4],[.64,7],[1.2,8]]:[[.08,5],[.52,8],[.98,11],[1.42,11]],ll:small?.74:.62,lw:small?.42:.34})}
+ if(bush){g.add(BIGW&&!small?SPHM:shrubLeaf,col(0),[0,.28,0],BIGW?[1.02,.80,1.02]:[.98,.74,.98],0,{f:()=>[.10,.30,.09,LEAFT]});
+  leafDome(g.a,0,.26,0,1.06,{sy:.84,C:SHRUBC,A:LEAFB,seed:id*3.1,rows:small?[[.1,4],[.64,7],[1.2,8]]:[[.08,5],[.52,8],[.98,11],[1.42,11]],ll:small?.74:.62,lw:small?.42:.34})}
  for(let i=0;i<count;i++){
   const a=small?i*Math.PI/2:i*2.4,r=bush?.61:i===0?0:.48,x=r*Math.cos(a),z=r*Math.sin(a);
   const y=.44+.13*Math.sin(i);
@@ -2777,7 +2817,10 @@ KB.prototype.merge=function(c,o=KBO){const a=this.a,N=a.length/12,M=new Map(),id
  this.a=out;return this};
 // a round bush of broad overlapping leaves (docs/art/nature/bushes.jpg): every leaf is folded along its rib and hangs over the next row
 const LEAFG=[col(0x4aa62f,.42),col(0x3a9430,.4),col(0x6cbf3c,.44)];
-KB.prototype.leafy=function(x,y,z,r,o=KBO){const sy=o.sy||.92,C=o.C||LEAFG,q=C[1]||C[0];this.add(SPHL,[q[0]*.5,q[1]*.5,q[2]*.55,q[3]],[x,y,z],[r*.88,r*.88*sy,r*.88],0,ST(8));leafDome(this.a,x,y,z,r,Object.assign({C,A:16},o));return this};
+KB.prototype.leafy=function(x,y,z,r,o=KBO){const sy=o.sy||.92,C=o.C||LEAFG,q=C[1]||C[0];this.add(SPHL,[q[0]*.5,q[1]*.5,q[2]*.55,q[3]],[x,y,z],[r*.88,r*.88*sy,r*.88],0,ST(8));leafDome(this.a,x,y,z,r,Object.assign({C,A:LEAF1},o));return this};
+// one petal or small leaf: from p along d, s points sideways, l long and w half as wide; cup lifts its tip
+KB.prototype.petal=function(c,p,d,s,l,w,cup=.12){const n=nrm([s[1]*d[2]-s[2]*d[1],s[2]*d[0]-s[0]*d[2],s[0]*d[1]-s[1]*d[0]]),A=LEAF1+Math.min(c[3]||0,.95),a=this.a,V=(f,u,h)=>a.push(p[0]+d[0]*l*f+s[0]*w*u+n[0]*l*h,p[1]+d[1]*l*f+s[1]*w*u+n[1]*l*h,p[2]+d[2]*l*f+s[2]*w*u+n[2]*l*h,n[0],n[1],n[2],c[0],c[1],c[2],A,u*.45+.5,f*.9+.05);
+ for(const e of [-1,1]){const M=()=>V(.5,0,cup*.8),B=()=>V(-.03,0,0),U=()=>V(.12,e,cup*.1),S=()=>V(.82,e,cup*.7),T=()=>V(1.05,0,cup*1.3);if(e<0){B();M();U();U();M();S();S();M();T()}else{B();U();M();U();S();M();S();T();M()}}return this};
 function rrect2(w,d,r,n=3){const p=[];for(const[sx,sz,a0]of [[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]])for(let i=0;i<=n;i++){const a=(a0+i*90/n)*Math.PI/180;p.push([sx*(w/2-r)+r*Math.cos(a),sz*(d/2-r)+r*Math.sin(a)])}return p}
 const ngon=(r,n,e=1,a0=0)=>Array.from({length:n},(_,i)=>[r*Math.cos(a0+i/n*Math.PI*2),r*e*Math.sin(a0+i/n*Math.PI*2)]);
 function prism(g,P,rows,c,o){
@@ -2824,7 +2867,7 @@ const SOL=(()=>{
   if(t.sol!==undefined||!K.on||t.fx||t.plant!=null||t.inside||OUT.test(t.name))return;t.sol=null;
   const v0=TALL.test(t.name)?.5:C,vt=v0*32-2,n=A.length/12|0;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const sk=new Uint8Array(n/3|0);
   for(let v=0;v<n;v+=3){const o=v*12,st=Math.floor(A[o+9]*.5+.001),a=A[o+1],b=A[o+13],c=A[o+25];
-   if(st===8||st===16||Math.min(a,b,c)>vt||Math.max(a,b,c)<-2){sk[v/3]=1;continue}
+   if(st===8||st===16||st>18||Math.min(a,b,c)>vt||Math.max(a,b,c)<-2){sk[v/3]=1;continue}
    for(let i=0;i<36;i+=12){const x=A[o+i],z=A[o+i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}}
   if(x0>x1||x1-x0>280||z1-z0>280)return;const i0=Math.floor(x0/C)-1,j0=Math.floor(z0/C)-1,S=sheet(i0,j0,Math.floor(x1/C)+2-i0,Math.floor(z1/C)+2-j0,null,v0);
   for(let v=0;v<n;v+=3)if(!sk[v/3])tri(S,A,v*12,0,0);
@@ -2916,7 +2959,7 @@ const KIT=(()=>{
   const cache={hi:'hi',lo:'lo'},V=TH.Vector3,fr=new TH.Frustum(),pm=new TH.Matrix4(),sp=new TH.Sphere();
   const UK={uK:{value:0},uKN:U.uNight,uUW:UWU,uKL:{value:0},uGlo:U.uGlo,uGK:U.uGK};K.U=UK;
   const VERT0=`attribute vec3 aCol;attribute float aTG;attribute vec2 aUv;attribute vec4 aTint;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vSe;varying float vKs;varying float vLy;uniform float uK;\n`;
-  const wind=`if(vS>15.5&&vS<16.5){float ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3+position.x*.4;float k=aUv.y*aUv.y;transformed.x+=sin(uK*7.+ph+aUv.y*4.)*k*.2;transformed.z+=cos(uK*8.3+ph+aUv.y*3.)*k*.16;transformed.y+=sin(uK*11.+ph)*k*.14;}if(vS>7.5&&vS<8.5){vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float hh=max(0.,transformed.y);float ph=uK*1.25+o.x*.13+o.z*.17;transformed.x+=(sin(ph)+.5*sin(ph*2.3+transformed.z*.8))*hh*.012;transformed.z+=cos(ph*.83)*hh*.009;transformed.y+=sin(ph*1.7+transformed.x*1.3+transformed.z)*.03*min(hh,3.)*.33;}`;
+  const wind=`if(vS>15.5&&vS<16.5){float ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3+position.x*.4;float k=aUv.y*aUv.y;transformed.x+=sin(uK*7.+ph+aUv.y*4.)*k*.2;transformed.z+=cos(uK*8.3+ph+aUv.y*3.)*k*.16;transformed.y+=sin(uK*11.+ph)*k*.14;}if(vS>7.5&&vS<8.5||vS>18.5){vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float hh=max(0.,transformed.y);float ph=uK*1.25+o.x*.13+o.z*.17;transformed.x+=(sin(ph)+.5*sin(ph*2.3+transformed.z*.8))*hh*.012;transformed.z+=cos(ph*.83)*hh*.009;transformed.y+=sin(ph*1.7+transformed.x*1.3+transformed.z)*.03*min(hh,3.)*.33;}`;
   const STONEG=`
    // what a stone shows from close by: patches with crisp borders, small pores, worn light edges. x: tone, y: pores, z: edges
    vec3 stoneD(vec3 p,vec3 n,float fw,float sd){
@@ -2929,7 +2972,7 @@ const KIT=(()=>{
    float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1.,0.)),f.x),mix(kh(i+vec2(0.,1.)),kh(i+vec2(1.,1.)),f.x),f.y);}
    float kh3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
    float k3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(kh3(i),kh3(i+vec3(1.,0.,0.)),f.x),mix(kh3(i+vec3(0.,1.,0.)),kh3(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(kh3(i+vec3(0.,0.,1.)),kh3(i+vec3(1.,0.,1.)),f.x),mix(kh3(i+vec3(0.,1.,1.)),kh3(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}
-   vec3 kEmi;float kRo,kMe;\n`+STONEG;
+   vec3 kEmi;float kRo,kMe;\n`+STONEG+LEAFGL;
   // Colours and lights for every style. Reads the world normal, so moss sits on top of stones and shade sits below ledges.
   const PAINTG=`
    float st=floor(vS+.5);vec3 kb=vC;kEmi=vec3(0.);kRo=.42;kMe=.03;
@@ -2998,6 +3041,15 @@ const KIT=(()=>{
     float hs=kh(vec2(floor(f.x*4.)+c.x*4.,floor(vSd*31.)));g*=mix(1.,.52,step(c.y,.5)*step(f.y,.12+.3*hs)*step(.35,hs)*(1.-smoothstep(.25,.7,aa)));
     vec3 lt=mix(vec3(1.,.42,.07),vec3(1.,.72,.25),clamp(g*.75-.15+h*.2,0.,1.));
     kEmi=lt*fr*g*(1.1+.5*uKN);kb=mix(kb*form,vec3(.04,.025,.02),fr);kRo=mix(.4,.1,fr);
+   }else if(st>21.5){ // the cap of a glowing mushroom: light spots, a bright rim, shining gills below (vU.y above 1)
+    float v=vU.y;if(v<1.){float g=smoothstep(.30,1.,v),R=v*3.2-.45,rw=floor(R),n=rw<0.?1.:rw<.5?4.:rw<1.5?7.:9.,a=fract(vU.x*n+rw*.37)-.5,d=length(vec2(a*6.2832/n*sin(v*1.5708),(fract(R)-.5)/3.2*1.5));float m=rw<0.?0.:1.-smoothstep(.10,.125,d*(.85+.45*kh(vec2(floor(vU.x*n+rw*.37),rw))));
+      kb=mix(kb*(.62+.4*max(0.,wN.y)),mix(kb,vec3(.10,.85,1.),.75),g*g);kEmi=kb*(.30+.40*uKN)+vec3(.40,.90,1.)*(m*.62+.30*smoothstep(.86,1.,v));kb=mix(kb,vec3(.75,.95,1.),m*.6);}
+    else{float gl=.5+.5*cos(vU.x*6.2832*26.);kEmi=vec3(.06,.70,.85)*(.28+.62*gl)*(1.15-.55*(v-1.));kb*=.12;}kRo=.3;
+   }else if(st>19.5){ // a long leaf
+    float lr=bladeR(vU,st);if(lr>1.)discard;kb=bladeC(vU,lr,st,kb)*(.78+.30*max(0.,wN.y));kRo=.5;kEmi=kb*(.12+.30*uKN)+vC*max(0.,vG-.1)*.58*smoothstep(-.1,.6,(vU.y-.05)/.9);
+   }else if(st>18.5){ // one broad leaf
+    float lr=leafR(vU);if(lr>1.)discard;float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);
+    kb=leafC(vU,lr,kb)*(.78+.30*max(0.,wN.y));kRo=.5;kEmi=kb*(.12+.30*uKN)+uKN*vec3(.02,.13,.12)*rim*.4+vC*max(0.,vG-.1)*.62*smoothstep(-.1,.7,(vU.y-.05)/.9);
    }else if(st>17.5){ // a small pool: slow ripples with bright threads of light
     vec2 q=vKW.xz*.42;float n0=kn(q+vec2(uK*.23,uK*.17)),n1=kn(q*1.9-vec2(uK*.31,uK*.24)),n2=kn(q*4.1+n0*2.+uK*.3);float c=pow(1.-abs(2.*fract(n0*1.7+n1*.9)-1.),7.)*(.45+.75*n2);
     vec3 v0=kb*(.55+.75*n0+.25*n1);kEmi=v0*(.34+.34*uKN)+vec3(.45,.95,1.)*c*(.22+.30*uKN);kb=v0*.45;kRo=.08;
@@ -3019,11 +3071,11 @@ const KIT=(()=>{
    sh.uniforms.uSee=SEEU;sh.fragmentShader='uniform vec4 uSee;\n'+FRAG0+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    ${DIG.gone('vKW','vKs')}
    if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),vSe>.5?0.:1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
-    .replace('#include <roughnessmap_fragment>','float roughnessFactor=kRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=kMe;')
+    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(vS>18.5&&vS<21.5)normal=vS<19.5?leafN(normal,vU,-vViewPosition):bladeN(normal,vU,-vViewPosition,floor(vS+.5));').replace('#include <roughnessmap_fragment>','float roughnessFactor=kRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=kMe;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
-    .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;${BIGW?GLOA('vKW','uKN','1.-min(1.,max(kEmi.r,max(kEmi.g,kEmi.b))*1.1)'):''}{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.93)outgoingLight/=1.+1.6*max(0.,pk-.86);}\n#include <opaque_fragment>`);TOON(sh)};
+    .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;if(vS>18.5&&vS<21.5)outgoingLight+=leafS(normal,diffuseColor.rgb)*(.30+.42*uKN);${BIGW?GLOA('vKW','uKN','1.-min(1.,max(kEmi.r,max(kEmi.g,kEmi.b))*1.1)'):''}{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.93)outgoingLight/=1.+1.6*max(0.,pk-.86);}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit86'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit87'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
@@ -3926,31 +3978,37 @@ if(BIGW){
 /*<LANDS-B5e>*/
 // ===== EMERALD WILDS: kit (docs/art/ref/land-emerald-wilds.jpg and temple-and-animals.jpg) =====
 if(BIGW){
- const C=col,WD=C(0xb56f3e,.32),WD2=C(0x8f5530,.3),WD3=C(0xd08a52,.34),DW=C(0x6b3f24,.28),RF=C(0x2f8f6a,.42),RF2=C(0x25785a,.4),TH1=C(0xc98a55,.32),AM=C(0xffc04a,1),GR=C(0x3fa032,.4),GR2=C(0x2c7d2a,.38),GR3=C(0x6cc63e,.42),MO=C(0x74b52c,.4),STN=C(0xa39bbd,.32),STN2=C(0x8a82a6,.32),STN3=C(0xbab2cf,.34),VIO=C(0xb45cff,1),VIOD=C(0x5a2a8a,.5),EMD=C(0x2fe08a,.8),GD=C(0xffc23d,.65),BK=C(0xa1683c,.3),BK2=C(0x7d4c2e,.28);
+ const C=col,WD=C(0xb56f3e,.32),WD2=C(0x8f5530,.3),WD3=C(0xd08a52,.34),DW=C(0x6b3f24,.28),RF=C(0x2f8f6a,.42),RF2=C(0x25785a,.4),TH1=C(0xc98a55,.32),AM=C(0xffc04a,1),GR=C(0x3fa032,.4),GR2=C(0x2c7d2a,.38),GR3=C(0x59b83a,.42),MO=C(0x74b52c,.4),STN=C(0xa39bbd,.32),STN2=C(0x8a82a6,.32),STN3=C(0xbab2cf,.34),VIO=C(0xb45cff,1),VIOD=C(0x5a2a8a,.5),EMD=C(0x2fe08a,.8),GD=C(0xffc23d,.65),BK=C(0xa1683c,.3),BK2=C(0x7d4c2e,.28);
  const BKS=ST(17),LF=ST(8),PW=ST(11),MS=ST(5),H2=Math.PI/2,WG=(c,r)=>ST(14,{cols:c,rows:r}),GEM=ST(0,{m:[.08,.02]});
  const FLAME=(g,x,y,z,s)=>{g.prism(ngon(.46*s,9),[[y,.45],[y+.35*s,1],[y+.8*s,.74],[y+1.25*s,.36],[y+1.75*s,.02]].map(r=>[r[0],r[1],x,z]),C(0xff9a1e,1),ST(16,{fl:1.75*s}))};
  const lamp=(g,x,y,z,s=1)=>{g.box(DW,x,y+.62*s,z,.06*s,.5*s,.06*s);g.prism(ngon(.3*s,8),[[y-.4*s,.8,x,z],[y+.25*s,1,x,z]],AM);g.prism(ngon(.38*s,8),[[y+.25*s,1,x,z],[y+.45*s,.3,x,z]],DW);g.cyl(DW,x,y-.46*s,z,.27*s,.12*s,.27*s,8)};
  // one arching leaf: two halves folded along the rib
- const blade=(g,c,x,y,z,yaw,len,w,up,droop,o)=>{const s=Math.sin(yaw),k=Math.cos(yaw),n=5,p=[],m=[],R=t=>[len*t,up*t-droop*t*t],Wd=t=>w*Math.sin(Math.PI*Math.min(1,t*.9+.1))*(t>.94?.4:1);for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,a=R(t0),b=R(t1);for(const e of [-1,1]){const q=(r,t,e)=>[x+r[0]*s+e*Wd(t)*k,y+r[1]-Math.abs(e)*Wd(t)*.22,z+r[0]*k-e*Wd(t)*s],nn=nrm([-.25*s+e*.3*k,1,-.25*k-e*.3*s]);pushT(p,m,[q(a,t0,0),q(a,t0,e),q(b,t1,e)],[nn,nn,nn]);pushT(p,m,[q(a,t0,0),q(b,t1,e),q(b,t1,0)],[nn,nn,nn])}}g.add({p,n:m},c,Z3,O3,0,o||LF)};
- const fern=(g,x,y,z,s=1,n=8,seed=0,c)=>{for(let i=0;i<n;i++){const a=i/n*6.283+seed,u=i%2;blade(g,c||(u?GR3:GR),x,y,z,a,(u?1.7:1.35)*s,.3*s,(u?1.7:2.3)*s,(u?1.9:1.7)*s)}};
- const vine=(g,x,y,z,l,seed=0)=>{const sw=.35*Math.sin(seed*3);g.tube(C(0x5a9a2c,.4),[[x,y,z],[x+sw,y-l*.5,z+.1],[x+sw*.4,y-l,z]],[.09,.07,.04],{seg:4,sub:3});for(let i=1;i<l*1.5;i++){const t=i/(l*1.5);g.add(OCT,i%2?GR3:MO,[x+sw*Math.sin(t*3)+(i%2?.17:-.17),y-l*t,z+.08],[.2,.16,.1],[0,0,i],LF)}};
+ const blade=(g,c,x,y,z,yaw,len,w,up,droop,k=42)=>longLeaf(g.a,x,y,z,yaw,len,w,up,droop,c,k+Math.min(c[3]||0,.9),6);
+ const fern=(g,x,y,z,s=1,n=8,seed=0,c)=>{for(let i=0;i<n;i++){const a=i/n*6.283+seed,u=i%2;blade(g,c||(u?GR3:GR),x,y,z,a,(u?1.8:1.45)*s,.40*s,(u?1.7:2.3)*s,(u?1.95:1.75)*s)}};
+ const vine=(g,x,y,z,l,seed=0)=>{const sw=.35*Math.sin(seed*3);g.tube(C(0x5a9a2c,.4),[[x,y,z],[x+sw,y-l*.5,z+.1],[x+sw*.4,y-l,z]],[.09,.07,.04],{seg:4,sub:3});for(let i=1;i<l*1.5;i++){const t=i/(l*1.5);const e=i%2?1:-1,q=nrm([e*.75,-.62,.25+.2*Math.sin(i*2.1)]);g.petal(i%3?GR3:MO,[x+sw*Math.sin(t*3),y-l*t,z+.05],q,nrm([.62*e,.75,0]),.46,.15,.1)}};
  const rock=(g,x,y,z,s,seed=1,c=STN)=>{g.block(c,x,y-s*.5,z,s*2.45,s*1.7,s*2.05,seed*2.1,seed,{t:5,b:s*.68,tp:.1,top:1.04})},BL=(g,c,x,y,z,w,h,d,yw,sd)=>g.block(c,x,y,z,w,h,d,yw,sd,{t:5,b:Math.min(1.5,w*.24),tp:.05,top:1.04});
+ // an orchid that looks along the angle a: three slim petals behind, two wide wings, a dark lip and a yellow heart
+ const orchid=(g,X,Y,Z,a,q)=>{const s=Math.sin(a),c=Math.cos(a),D=b=>nrm([-Math.cos(b)*s+c*.16,Math.sin(b),Math.cos(b)*c+s*.16]),S=b=>[Math.sin(b)*s,Math.cos(b),-Math.sin(b)*c],P=(o)=>[X+c*o,Y,Z+s*o];for(const b of [1.571,3.665,5.76])g.petal(C(0xff62c4,.62),P(0),D(b),S(b),.50*q,.19*q,.05);for(const b of [.25,2.89])g.petal(C(0xff86d6,.66),P(.03),D(b),S(b),.52*q,.33*q,.10);g.petal(C(0xc01a86,.62),P(.07),D(4.712),S(4.712),.27*q,.13*q,.5);g.add(SPHL,C(0xffd24a,.95),[X+.09*c,Y-.02,Z+.09*s],[.07*q,.07*q,.07*q])};
  // hanging moss: a soft roll along an edge with tongues of different lengths that overlap
  const MOS=[MO,C(0x5da526,.4),C(0x8cc83c,.4)],moss=(g,x,y,z,yaw,w,seed,len=1,cols=MOS)=>{if(w<=0)return;const n=Math.max(3,Math.round(w/.62)),s=Math.sin(yaw),k=Math.cos(yaw),a=g.a,A=16.4;g.rb(cols[0],x-.12*s,y,z-.12*k,w+(len<1?.1:.6),len<1?.3:.42,len<1?.5:.8,len<1?.14:.2,[0,yaw,0],LF);
   for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*w,l=(.5+2.7*hsh(seed+i*.71,i*1.37)*hsh(i*.9,seed*1.3))*len,r=w/n*.86,c=cols[((i+(seed|0)*2)%3+3)%3],zz=.1+.07*(i%2),V=(p,q,d,nx)=>a.push(x+(u+p)*k+(zz+d)*s,y-q,z-(u+p)*s+(zz+d)*k,nx*k+.75*s,.12,-nx*s+.75*k,c[0],c[1],c[2],A,0,0),T=(P)=>{for(const p of P)V(...p)},a0=[-r,-.05,0,-.6],a1=[0,-.05,.22,0],a2=[r,-.05,0,.6],b0=[-r*.86,l*.55,0,-.6],b1=[0,l*.55,.24,0],b2=[r*.86,l*.55,0,.6],e=[r*.1,l,.06,0];T([a0,b0,b1,a0,b1,a1,a1,b1,b2,a1,b2,a2,b0,e,b1,b1,e,b2])}},drip=(g,x,y,z,w,seed)=>moss(g,x,y,z,0,w,seed);
  // ----- plants -----
- const canopy=(g,y,R,n,seed)=>{g.ball(GR2,0,y,0,R*.78,R*.34,R*.78,LF);for(let i=0;i<n;i++){const a=i*2.4+seed,q=Math.sqrt((i+.6)/n),r=R*q*.82,h=y+R*.30*(1-q*q)+R*.05*Math.sin(i*2.2),s=R*(.31+.08*hsh(i,seed));g.leafy(r*Math.cos(a),h,r*Math.sin(a),s*1.04,{sy:.72,C:i%3===0?[GR3,GR]:i%3===1?[GR,GR2,GR3]:[C(0x359430,.4),GR],rows:q<.75?[[.1,5],[.62,8],[1.14,9]]:[[.1,5],[.62,8],[1.14,9],[1.7,7]],ll:.62,lw:.34})}};
+ const canopy=(g,y,R,n,seed)=>{g.ball(GR2,0,y,0,R*.78,R*.34,R*.78,LF);for(let i=0;i<n;i++){const a=i*2.4+seed,q=Math.sqrt((i+.6)/n),r=R*q*.82,h=y+R*.30*(1-q*q)+R*.05*Math.sin(i*2.2),s=R*(.31+.08*hsh(i,seed));g.leafy(r*Math.cos(a),h,r*Math.sin(a),s*1.04,{sy:.72,C:i%3===0?[GR3,GR]:i%3===1?[GR,GR2,GR3]:[C(0x359430,.4),GR],rows:q<.75?[[.1,5],[.62,8],[1.14,9]]:[[.1,5],[.62,8],[1.14,9],[1.66,8],[2.16,5]],ll:.62,lw:.34})}
+  leafDome(g.a,0,y,0,R*.80,{sy:.44,C:[GR2,GR,C(0x359430,.4)],A:LEAF1,seed:seed+.3,rows:[[1.50,13],[1.86,11],[2.24,8]],ll:.52,lw:.27,up:.03})};
  const trunk=(g,h,r,lob,c=BK)=>{const P=[];for(let i=0;i<20;i++){const a=i/20*6.283;P.push([Math.cos(a)*(1+.16*Math.cos(a*lob)),Math.sin(a)*(1+.16*Math.cos(a*lob))])}g.prism(P,[[-.6,r*2.5],[.5,r*2],[1.8,r*1.5],[4.5,r*1.14],[h*.6,r],[h*.85,r*1.08],[h,r*1.35]],c,BKS);for(let i=0;i<lob;i++){const a=i/lob*6.283;g.tube(c,[[r*1.05*Math.cos(a),3.6,r*1.05*Math.sin(a)],[r*1.9*Math.cos(a),1.2,r*1.9*Math.sin(a)],[r*3.3*Math.cos(a+.12),.05,r*3.3*Math.sin(a+.12)]],[r*.42,r*.38,r*.13],{seg:7,sub:3,t:17})}};
  KIT.def('kapok',{h:32,r:17,near:190,far:2600,solid:3.2,top:24,hi:g=>{trunk(g,17,2.3,7);for(let i=0;i<7;i++){const a=i*.9,l=8+2*hsh(i,3);g.tube(BK,[[1.3*Math.cos(a),14.5,1.3*Math.sin(a)],[l*.5*Math.cos(a),18.6,l*.5*Math.sin(a)],[l*Math.cos(a),21+i%2*1.4,l*Math.sin(a)]],[1,.7,.36],{seg:7,sub:3})}canopy(g,22.6,14.5,22,1);for(let i=0;i<11;i++){const a=i*.571,r=9.4+3*hsh(i,5);vine(g,r*Math.cos(a),21.4,r*Math.sin(a),5+5*hsh(i,6),i)}for(let i=0;i<10;i++){const a=i*.63,r=6+5*hsh(i,8);g.add(OCT,AM,[r*Math.cos(a),18.6+2*hsh(i,9),r*Math.sin(a)],[.2,.24,.2])}for(let i=0;i<4;i++)fern(g,6*Math.cos(i*1.6+.4),0,6*Math.sin(i*1.6+.4),1.1,7,i);rock(g,5.6,0,-4,1.2,2);rock(g,-6,0,3.4,1,4)},
   lo:g=>{g.prism(ngon(2.4,6),[[0,2],[3,1.1],[18,1.2]],BK);for(let i=0;i<6;i++){const a=i*1.05;g.tube(BK,[[1.4*Math.cos(a),14,1.4*Math.sin(a)],[8*Math.cos(a),20.6,8*Math.sin(a)]],.6,{seg:4,sub:1})}g.add(SPHM,GR,[0,23.4,0],[13.6,6,13.6],0,LF);for(let i=0;i<6;i++)g.add(SPHL,i%2?GR3:GR2,[8.6*Math.cos(i*1.05),22.8,8.6*Math.sin(i*1.05)],[5.4,3.8,5.4],0,LF)}});
  KIT.def('jtree',{h:17,r:8,near:105,far:1500,solid:1.1,top:13,hi:g=>{trunk(g,10,.85,5);for(let i=0;i<5;i++){const a=i*1.257;g.tube(BK,[[.5*Math.cos(a),8.6,.5*Math.sin(a)],[3.4*Math.cos(a),11.6,3.4*Math.sin(a)]],[.42,.2],{seg:6,sub:2})}canopy(g,12.8,7.2,12,3);for(let i=0;i<6;i++){const a=i*1.05+.3,r=4.8+1.4*hsh(i,2);vine(g,r*Math.cos(a),12.2,r*Math.sin(a),2.6+3*hsh(i,7),i)}},lo:g=>{g.box(BK,0,5,0,1.6,10,1.6);g.add(SPHM,GR2,[0,13.2,0],[6.8,3.6,6.8],0,LF);g.add(SPHL,GR3,[2,14.6,1],[4,2.4,4],0,LF)}});
- KIT.def('jpalm',{two:true,h:15,r:6,near:150,far:1500,solid:.5,top:11,hi:g=>{g.tube(C(0xc08a56,.32),[[0,-.3,0],[.4,3.6,.1],[.35,7.4,0],[.9,11.2,.2]],[.62,.42,.36,.34],{seg:9,sub:5});for(let i=0;i<9;i++)g.cyl(C(0x9a6a40,.3),.38,1+i*1.15,.05,.47-.012*i,.12,.47-.012*i,9);for(let i=0;i<11;i++){const a=i*.571,u=i%2;blade(g,u?GR3:GR,.9,11.3,.2,a,u?5.2:4.6,.86,u?3:5,u?5.4:6)}for(let i=0;i<4;i++)g.add(SPHL,C(0x8a5a2e,.3),[.9+.55*Math.cos(i*1.57),10.7,.2+.55*Math.sin(i*1.57)],[.42,.46,.42]);fern(g,0,0,0,.9,6,1);rock(g,1.2,0,.7,.6,3)},lo:g=>{g.box(C(0xc08a56,.32),.4,5.6,0,.8,11.4,.8);for(let i=0;i<4;i++)g.add(OCT,i%2?GR3:GR,[.9,11.4,.2],[5,.8,1],[0,i*.785,0],LF)}});
+ KIT.def('jpalm',{two:true,h:15,r:6,near:150,far:1500,solid:.5,top:11,hi:g=>{g.tube(C(0xc08a56,.32),[[0,-.3,0],[.4,3.6,.1],[.35,7.4,0],[.9,11.2,.2]],[.62,.42,.36,.34],{seg:9,sub:5});for(let i=0;i<9;i++)g.cyl(C(0x9a6a40,.3),.38,1+i*1.15,.05,.47-.012*i,.12,.47-.012*i,9);for(let i=0;i<11;i++){const a=i*.571,u=i%2;blade(g,u?GR3:GR,.9,11.3,.2,a,u?5.4:4.8,1.15,u?3:5,u?5.4:6)}for(let i=0;i<4;i++)g.add(SPHM,C(0x8a5a2e,.3),[.9+.55*Math.cos(i*1.57),10.7,.2+.55*Math.sin(i*1.57)],[.42,.46,.42]);fern(g,0,0,0,.9,6,1);rock(g,1.2,0,.7,.6,3)},lo:g=>{g.box(C(0xc08a56,.32),.4,5.6,0,.8,11.4,.8);for(let i=0;i<4;i++)g.add(OCT,i%2?GR3:GR,[.9,11.4,.2],[5,.8,1],[0,i*.785,0],LF)}});
  KIT.def('jbush',{h:3,r:2.6,near:80,far:900,shadow:false,hi:g=>{for(const[x,y,z,r]of [[0,.95,0,1.7],[1.45,.6,.5,1.15],[-1.35,.7,-.3,1.2],[.2,.6,-1.35,1.05]])g.leafy(x,y,z,r,{sy:.86,C:[GR2,GR,C(0x2a7a34,.38),GR3]})},lo:g=>g.add(SPHL,GR2,[0,1,0],[2.3,1.5,2.1],0,LF)});
- KIT.def('broad',{two:true,h:4.6,r:3,near:95,far:300,small:false,shadow:false,hi:g=>{for(let i=0;i<9;i++){const a=i*.698,u=i%3;blade(g,u===0?GR3:u===1?GR:C(0x35a045,.4),0,.1,0,a,u===0?2.2:3.2,u===0?.62:.78,u===0?4.6:4.4,u===0?1.8:3.6)}for(let i=0;i<5;i++)blade(g,GR3,0,.1,0,i*1.257+.4,2.4,.6,1.6,1.7);rock(g,1.5,0,.9,.5,2);rock(g,-1.2,0,1.2,.4,5)},lo:g=>{for(let i=0;i<3;i++)g.add(OCT,i%2?GR3:GR,[0,1.5,0],[2.8,1.8,.9],[0,i*1.047,0],LF)}});
+ KIT.def('broad',{two:true,h:4.6,r:3,near:95,far:300,small:false,shadow:false,hi:g=>{for(let i=0;i<9;i++){const a=i*.698,u=i%3;blade(g,u===0?GR3:u===1?GR:C(0x35a045,.4),0,.1,0,a,u===0?2.2:3.2,u===0?.66:.86,u===0?4.6:4.4,u===0?1.8:3.6,40)}for(let i=0;i<5;i++)blade(g,GR3,0,.1,0,i*1.257+.4,2.4,.66,1.6,1.7,40);rock(g,1.5,0,.9,.5,2);rock(g,-1.2,0,1.2,.4,5)},lo:g=>{for(let i=0;i<3;i++)g.add(OCT,i%2?GR3:GR,[0,1.5,0],[2.8,1.8,.9],[0,i*1.047,0],LF)}});
  KIT.def('fern',{two:true,h:2.4,r:1.9,near:75,far:180,small:true,hi:g=>fern(g,0,.05,0,1.15,10,.3),lo:g=>g.add(OCT,GR,[0,.6,0],[1.8,.9,1.8],0,LF)});
  KIT.def('vinerock',{two:true,h:4,r:2,near:85,far:200,small:true,hi:g=>{rock(g,0,0,0,1.5,1);rock(g,1.3,0,.7,.8,4,STN2);fern(g,0,1.4,0,1.2,9,.2);vine(g,.9,1.6,1,1.8,2);vine(g,-.8,1.7,1,1.5,3)},lo:g=>rock(g,0,0,0,1.7,1)});
- KIT.def('orchid',{two:true,h:2.6,r:1.4,near:80,far:150,small:true,hi:g=>{fern(g,0,.05,0,.7,7,.5);rock(g,.9,0,.4,.35,2);for(let i=0;i<4;i++){const a=i*1.57+.4,x=.75*Math.cos(a),z=.75*Math.sin(a),h=1.6+.5*(i%2);g.tube(C(0x4f9a35,.4),[[0,.2,0],[x*.5,h*.7,z*.5],[x,h,z]],.045,{seg:5,sub:2});for(let k=0;k<2;k++){const X=x+(k?.34:0)*Math.cos(a+1.4),Y=h-(k?.34:0),Z=z+(k?.34:0)*Math.sin(a+1.4);for(let j=0;j<5;j++){const b=j*1.2566+i,s=Math.sin(a),c=Math.cos(a),u=.27*Math.cos(b),v=.27*Math.sin(b);g.add(SPHL,C(j%2?0xff6fd0:0xff4fb4,.72),[X-u*s,Y+v,Z+u*c],[.23,.2,.23],[0,-a,0])}g.add(OCT,C(0xffe08a,.9),[X+.16*Math.cos(a),Y,Z+.16*Math.sin(a)],[.12,.12,.12])}}},lo:g=>{g.add(OCT,GR,[0,.5,0],[1.2,.7,1.2],0,LF);g.add(OCT,C(0xff5fc0,.8),[0,1.7,0],[.8,.5,.8])}});
- KIT.def('shroom',{h:3,r:1.6,near:110,far:260,small:true,hi:g=>{const m=(x,z,s,c)=>{g.prism(ngon(.26*s,10),[[0,1.3,x,z],[.4*s,1,x,z],[1.5*s,.82,x,z]],C(0xbff6ff,.8));g.prism(ngon(1.05*s,18),[[1.35*s,.62,x,z],[1.42*s,1,x,z],[1.7*s,.92,x,z],[2*s,.6,x,z],[2.16*s,.15,x,z]],c,{bot:1,m:[.2,.02]});for(let i=0;i<5;i++){const a=i*1.257+s;g.add(SPHL,C(0xd8fbff,1),[x+.62*s*Math.cos(a),1.86*s,z+.62*s*Math.sin(a)],[.13*s,.09*s,.13*s])}};m(0,0,1.1,C(0x4a7dff,.85));m(1,.5,.62,C(0x38d0e8,.85));m(-.95,.4,.55,C(0x7a6cff,.85));m(.2,1,.4,C(0x38e0d0,.85));rock(g,0,0,0,.7,2,STN2);g.add(SPHL,MO,[0,.25,0],[1.3,.34,1.1],0,LF)}});
+ KIT.def('orchid',{two:true,h:2.6,r:1.4,near:80,far:150,small:true,hi:g=>{fern(g,0,.05,0,.7,7,.5);rock(g,.9,0,.4,.35,2);for(let i=0;i<4;i++){const a=i*1.57+.4,x=.75*Math.cos(a),z=.75*Math.sin(a),h=1.6+.5*(i%2);g.tube(C(0x4f9a35,.4),[[0,.2,0],[x*.5,h*.7,z*.5],[x,h,z]],.045,{seg:5,sub:2});for(let k=0;k<2;k++){const X=x+(k?.34:0)*Math.cos(a+1.4),Y=h-(k?.34:0),Z=z+(k?.34:0)*Math.sin(a+1.4);orchid(g,X,Y,Z,a,k?.8:1)}g.petal(GR3,[x*.5,h*.7,z*.5],nrm([x,.5,z]),nrm([-z,0,x]),.4,.11)}},lo:g=>{g.add(OCT,GR,[0,.5,0],[1.2,.7,1.2],0,LF);g.add(OCT,C(0xff5fc0,.8),[0,1.7,0],[.8,.5,.8])}});
+ // glowing mushrooms: a cap with light spots, shining gills under it, a stem with a round foot (the sheet's bottom row)
+ const shroomCap=(g,x,y,z,R,H,c)=>{const a=g.a,A=44+Math.min(c[3]||0,.9),N=22,M=[0,.2,.42,.64,.84,1],U=[1.02,1.3,1.62,1.95],pt=(v,j)=>{const w=j/N*Math.PI*2,q=v<=1?v*Math.PI/2:0,r=v<=1?R*Math.pow(Math.sin(q),.92):R*(1-.76*(v-1)),h=v<=1?H*Math.pow(Math.cos(q),.86):-.05*R+.20*R*(v-1),k=v<=1?[Math.sin(q)*H,Math.cos(q)*R]:[0,-1],l=Math.hypot(k[0],k[1])||1;return[x+r*Math.cos(w),y+h,z+r*Math.sin(w),k[0]/l*Math.cos(w),k[1]/l,k[0]/l*Math.sin(w),c[0],c[1],c[2],A,j/N,v]};
+  for(const L of [M,U])for(let i=0;i+1<L.length;i++)for(let j=0;j<N;j++){const p=pt(L[i],j),q=pt(L[i],j+1),r=pt(L[i+1],j+1),s=pt(L[i+1],j);if(L===M)a.push(...p,...r,...s,...p,...q,...r);else a.push(...p,...s,...r,...p,...r,...q)}};
+ KIT.def('shroom',{h:3,r:1.6,near:110,far:260,small:true,hi:g=>{const m=(x,z,s,c,lean=0)=>{const X=x+lean*s;g.tube(C(0x54e6f4,.72),[[x,-.05,z],[x+lean*s*.25,.34*s,z],[x+lean*s*.7,.95*s,z],[X,1.42*s,z]],[.36*s,.30*s,.17*s,.20*s],{seg:10,sub:3});shroomCap(g,X,1.36*s,z,1.02*s,.82*s,c)};m(0,0,1.1,C(0x3a63f0,.6),.05);m(1.02,.5,.62,C(0x2c86ee,.6),.2);m(-.95,.4,.55,C(0x5a55f2,.6),-.22);m(.25,1.05,.4,C(0x2aa0ea,.6),.1);rock(g,0,0,0,.7,2,STN2);g.leafy(0,-.12,0,1.25,{sy:.34,C:[MO,C(0x5da526,.4)],rows:[[.3,6],[.95,10]],ll:.7,lw:.36})}});
  KIT.def('jrock',{h:3.4,r:2.6,near:170,far:1100,solid:1.9,top:2.2,hi:g=>{rock(g,0,0,0,2,1);rock(g,2,0,.8,1.1,3,STN2);rock(g,-1.6,0,1.3,.9,5,STN3)},lo:g=>rock(g,0,0,0,2.3,1)});
  const SC=[STN,STN2,STN3];
  for(const v of [0,1,2,3]){const W=[[-4.9,5,1],[-.4,4.7,.93],[4.2,5.3,1.05],[7.7,3.3,.91]],q=(i,k)=>hsh(i*2.7+v*9.1,k*4.9+v);
@@ -9935,7 +9993,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    // the same round crown, light ring and colours as the near tree, with far fewer faces
    g.add(CYL7,wood,[0,1.7,0],[.28,3.4,.28]);g.add(CYL7,col(0x42faff,1),[0,1.43,0],[.31,.12,.31]);
    g.add(shrubLeaf,col(0),[0,4.34,0],[2.18,2.0,2.18],0,{f:(x,y)=>[.13+.05*y,.38+.13*y,.11,LEAFT]});
-   leafDome(g.a,0,4.34,0,2.2,{sy:.92,C:CROWNC,A:LEAFT,seed:5,rows:[[.12,4],[.72,8],[1.32,9],[1.86,6]],ll:.74,lw:.40,up:.045})
+   leafDome(g.a,0,4.34,0,2.2,{sy:.92,C:CROWNC,A:LEAFB,seed:5,rows:[[.12,4],[.72,8],[1.32,9],[1.86,6]],ll:.74,lw:.40,up:.045})
   }else if(id===4){
    g.add(CYL7,wood,[0,3,0],[.26,6.1,.26]);
    for(let i=0;i<6;i++){const hi=i%2;g.add(palmFar,col(0),[0,6.15,0],[1,1,hi?.88:1],[hi?-.32:.055,i*Math.PI/3,0],{f:leafShade(hi?[.35,.80,.21]:[.26,.78,.24],i%3)})}
@@ -9950,6 +10008,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
   plantMat.onBeforeCompile=sh=>{
    compilePlant(sh);sh.uniforms.uSee=SEEU;
+   if(BIGW)for(const[a,b]of [['#include <common>','#include <common>\n'+LEAFGL],['float t=floor(vTile+.5);','float t=floor(vTile+.5),lfK=t>24.5?t-24.:0.,lfR=0.;if(lfK>.5){t=11.;lfR=lfK<1.5?leafR(vUv2):bladeR(vUv2,lfK+18.);if(lfR>1.)discard;}'],['float em=vGlow*(vGlow<.497','if(lfK>.5)base=lfK<1.5?leafC(vUv2,lfR,base):bladeC(vUv2,lfR,lfK+18.,base);float em=vGlow*(vGlow<.497'],['#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(lfK>.5)normal=lfK<1.5?leafN(normal,vUv2,-vViewPosition):bladeN(normal,vUv2,-vViewPosition,lfK+18.);'],['*rim*rim*.6);','*rim*rim*(lfK>.5?.26:.6));'],['// Bolt\'s own light must','if(lfK>.5)outgoingLight+=leafS(normal,base)*(.35+.65*uNight)+base*.30*uNight;\n    // Bolt\'s own light must']]){if(!sh.fragmentShader.includes(a))console.warn('leaf',a);sh.fragmentShader=sh.fragmentShader.replace(a,()=>b)}
    // leaves between the camera and Bolt open up, so a tree never hides him; low flowers at his feet stay whole
    sh.fragmentShader='uniform vec4 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
@@ -9961,7 +10020,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     #include <opaque_fragment>`);
    sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
   };
-  plantMat.customProgramCacheKey=()=>pine?'pine55':'grove51';
+  plantMat.customProgramCacheKey=()=>pine?'pine86':'grove86';
   return plantMat
  }
  SEEU.value=new TH.Vector4();
@@ -10035,7 +10094,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground92';
+ groundMat.customProgramCacheKey=()=>'ground93';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.uniforms.uVol=VFX.vol;sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
@@ -10119,6 +10178,9 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
    .replace('vec4 avg=texture2D(uAv',`if(mtG||bkG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;vec3 mq=vWp/7.,mr=vec3(-mq.z,mq.x+mq.y*.37,mq.y)*.61+vec3(.37,.71,.13);float mk=smoothstep(.3,.7,vnz(vWp.xz*.08+vWp.y*.05+3.1));raw=mix(atl(tl,mq.zy)*wn.x+atl(tl,mq.xz)*wn.y+atl(tl,mq.xy)*wn.z,atl(tl,mr.xz)*wn.x+atl(tl,mr.xy)*wn.y+atl(tl,mr.yz)*wn.z,mk);}
      vec4 avg=texture2D(uAv`).replace('float em=vGlow',`
    if(t==7.)base*=mix(vec3(.68,.92,1.22),vec3(.59,.89,1.26),uNight);
+   ${BIGW?`// close by, the turf shows short blades lying every way, some catching light (docs/art/nature/grass_tile.jpg)
+   if(t==7.&&coast<1.&&vdist<34.){float nr=1.-smoothstep(12.,34.,vdist),st=0.;vec2 w=vWp.xz;for(int k=0;k<3;k++){float kf=float(k);vec2 p=(k<1?w:k<2?mat2(.8,.6,-.6,.8)*w+7.3:mat2(.31,.95,-.95,.31)*w+3.1)*(2.5+kf*.8),i=floor(p),f=p-i-.5;float h=hs2(i+kf*19.),g=hs2(i.yx+3.7+kf*11.),an=h*6.2832,ca=cos(an),sa=sin(an);f-=(vec2(h,g)-.5)*.20;vec2 q=vec2(f.x*ca-f.y*sa,f.x*sa+f.y*ca);float l=1.-abs(q.y)/.42;if(l>0.)st+=(1.-smoothstep(.45,1.,abs(q.x+(g-.5)*q.y*q.y*1.6)/(.060*l+.010+fwidth(p.x)*.35)))*(g>.40?1.:-.75)*(.45+.55*h);}
+    base*=1.+st*nr*vec3(.56,.48,.24);}`:''}
    // turf and sand meet at one ragged line, with a soft shadow under the edge of the turf
    vec3 turf=tx.rgb*vec3(.0760,.2740,.0165)*mix(vec3(.88,.92,.86),vec3(1.1,1.08,1.02),mn)*mix(vec3(.68,.92,1.22),vec3(.59,.89,1.26),uNight);
    if(coast>0.)base=mix(base,turf,coast);
@@ -10404,7 +10466,13 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   // Broad leaves with a shaded base, curved shoulders and a short
   // warm highlight. Five triangles per leaf, four leaves on mobile.
   const mkTuft=(nb,flw,pal)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(...c.map(lin));nor.push(0,1,0)};
-   for(let i=0;i<nb;i++){
+   // slim blades that bend outward, one side catching more light (docs/art/nature/grass_tufts.jpg)
+   if(BIGW)for(let i=0;i<nb;i++){
+    const [root,mid,rim,edge,tip]=pal||[[.05,.20,.09],[.13,.50,.17],[.27,.68,.20],[.42,.78,.23],[.74,.92,.38]],a=i*2.4+.3*Math.sin(i*5),ca=Math.cos(a),sa=Math.sin(a),H=i<2?.70-.14*i:.36+.20*Math.sin(i*4.3)**2,L=i<2?.10+.08*i:.40+.14*Math.sin(i*2.9),W=.078+.012*(i%3);
+    const q=(t,e,c,k)=>{const r=.05+L*Math.pow(t,1.55),w=W*(t<.01?.72:t<.5?1:.80);return[ca*r-sa*w*e,H*Math.sin(t*1.32)/Math.sin(1.32),sa*r+ca*w*e,c.map(v=>Math.min(1,v*k))]};
+    const A=q(0,-1,root,.9),B=q(0,1,root,1.1),C=q(.40,-1,mid,.82),D=q(.40,1,rim,1),E=q(.76,-1,rim,.80),F=q(.76,1,edge,1),T=q(1.03,0,tip,1);T[0]=ca*(.05+L*1.06);T[2]=sa*(.05+L*1.06);
+    for(const v of [A,B,C,B,D,C,C,D,E,D,F,E,E,F,T])P3(...v)}
+   else for(let i=0;i<nb;i++){
     const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.32+.18*Math.sin(i*4)**2:.59;
     const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
     const [root,mid,rim,edge,tip]=pal||[[.065,.22,.095],[.14,.54,.19],[.32,.72,.21],[.48,.8,.23],[.79,.92,.36]],r=i?.45:.1;
@@ -10416,7 +10484,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
    const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.Float32BufferAttribute(pos,3));geo.setAttribute('color',new TH.Float32BufferAttribute(colr,3));geo.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return geo};
-  const geo=mkTuft(MOB?4:5,false);
+  const geo=mkTuft(MOB?4:BIGW?8:5,false);
   // One compact flower cluster for the moving grass grid. Full shrubs
   // remain in the static roadside batches.
   const geoF=SBART?(()=>{const g=new GB();floweringShrub(g,5,true);
@@ -10439,11 +10507,17 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
      // to leave the white petals on this shared material alone.
      float tip=smoothstep(.29,.76,diffuseColor.g-diffuseColor.b);
      diffuseColor.rgb*=mix(vec3(1.),vec3(.56,.69,.93),uDay);
-     totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31-.25*tip,.22,.12)+tip*vec3(0.,.19,.27))*(1.-uDay);`);lit(sh)
+     totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.31-.12*tip,.26,.12)+tip*vec3(.02,.15,.12))*(1.-uDay);`);lit(sh)
   };
+  // the little bushes have the same round leaves as the big ones
+  const mBC=mat.onBeforeCompile,matF=BIGW&&geoF.hasAttribute('aTG')?new TH.MeshLambertMaterial({vertexColors:true,side:TH.DoubleSide}):mat;
+  if(matF!==mat){matF.onBeforeCompile=sh=>{mBC(sh);sh.vertexShader='attribute float aTG;attribute vec2 aUv;varying float vLk;varying vec2 vLu;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLk=step(49.5,aTG);vLu=aUv;');
+    sh.fragmentShader='varying float vLk;varying vec2 vLu;\n'+LEAFGL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat lfR=0.;if(vLk>.5){lfR=leafR(vLu);if(lfR>1.)discard;diffuseColor.rgb=leafC(vLu,lfR,diffuseColor.rgb);}').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(vLk>.5)normal=leafN(normal,vLu,-vViewPosition);')
+     .replace('float tip=smoothstep','float tip=(1.-vLk)*smoothstep').replace('*(1.-uDay);`','*(1.-uDay);').replace('tip*vec3(.02,.15,.12))*(1.-uDay);','tip*vec3(.02,.15,.12))*(1.-uDay);if(vLk>.5){diffuseColor.rgb*=.62+.38*uDay;totalEmissiveRadiance*=.55;totalEmissiveRadiance+=leafS(normal,diffuseColor.rgb)*(.3+.6*(1.-uDay));}')};
+   matF.customProgramCacheKey=()=>'meadowB1';DIG.dress(matF,'meadowB')}
   mat.customProgramCacheKey=()=>'meadow48';DIG.dress(mat,'meadow');
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;IM.layers.set(1);scene.add(IM);
-  const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;IMF.layers.set(1);scene.add(IMF);
+  const IMF=new TH.InstancedMesh(geoF,matF,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;IMF.layers.set(1);scene.add(IMF);
   // Titan Ridge has its own cover: dry golden grass and small copper stones between the rocks
   const TI=BIGW?LAND.titan:null;let IMT=null,IMP=null,IMS=null;
   if(SBART){if(TI)for(const q of LROADS)if(q.L===TI)for(let i=0;i+1<q.p.length;i++)mark(q.p[i][0],q.p[i][1],q.p[i+1][0],q.p[i+1][1],q.w+1.6,2);
@@ -10457,7 +10531,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    const mk=sway=>{const m=new TH.MeshLambertMaterial({vertexColors:true,side:sway?TH.DoubleSide:TH.FrontSide});m.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.uniforms.uDay=WU.uDay;
      if(sway){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.7+gw.x*.23+gw.z*.17)*.5+sin(uT*3.3+gw.x*.7)*.2;transformed.x+=sw*.13*position.y;transformed.z+=sw*.07*position.y;');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))}
      sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.70,.74),uDay);totalEmissiveRadiance+=diffuseColor.rgb*'+(sway?'vec3(.24,.20,.22)':'vec3(.42,.36,.38)')+'*(1.-uDay);');lit(sh)};
-    m.customProgramCacheKey=()=>'desert4'+(sway?'a':'b');DIG.dress(m,'meadow');return m};
+    m.customProgramCacheKey=()=>'desert4'+(sway?'a':'b');DIG.dress(m,'desert'+(sway?'a':'b'));return m}; // (its own name: with the meadow's name it would get the meadow's shader)
    const ms=mk(false),put=(ge,m,n)=>{const q=new TH.InstancedMesh(ge,m,Math.ceil(N*n));q.frustumCulled=false;q.receiveShadow=true;q.count=0;q.layers.set(1);scene.add(q);return q};
    if(TI){IMT=put(dry,mk(true),.34);IMP=put(stones([[.74,.42,.30],[.80,.50,.36],[.66,.36,.27]]),ms,.26)}
    IMS=put(stones([[.60,.54,.78],[.76,.70,.88],[.52,.46,.71]]),ms,.14)} // the approved beach sand has a few purple-grey pebbles
