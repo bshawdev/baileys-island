@@ -362,9 +362,11 @@ function skinBuild(fn,bones,o){o=o||{};const g=new GB(),R=[],nb={};bones.forEach
   for(let k=0;k<3;k++){bw[v*3+k]/=s||1;if(bw[v*3+k]<.01)bw[v*3+k]=0}}
  return{rest:f,bi,bw,names:bones.map(b=>b.name)}}
 // gives one character its own copy of the skin; nodes: {name:node}. Call while the rig is at rest.
-function skinAttach(owner,data,nodes){const f=data.rest.slice(),mesh={buf:upload(f),count:f.length/FL,src:null,own:true,nowind:true};
+// With the 3D renderer all animals of a kind share one shape and the graphics chip bends it (skinMat); s.B holds the joints for it.
+function skinAttach(owner,data,nodes){const f=R3?data.rest:data.rest.slice(),mesh=R3?{buf:null,count:f.length/FL,src:null,nowind:true,skd:data}:{buf:upload(f),count:f.length/FL,src:null,own:true,nowind:true};
  const bn=data.names.map(n=>nodes[n]||owner),bind=bn.map(n=>affInv(m4(),skRel(owner,n)||m4()));
- owner.mesh=mesh;owner.skin={f,data,bn,bind,M:bn.map(()=>new Float32Array(16)),iw:m4(),t:m4(),k:(Math.random()*3)|0};return owner.skin}
+ owner.mesh=mesh;owner.skin={f,data,bn,bind,M:bn.map(()=>new Float32Array(16)),iw:m4(),t:m4(),k:(Math.random()*3)|0,B:R3?new Float32Array(SKN*16):null};return owner.skin}
+const SKN=24; // the most joints a body can have on the graphics chip
 function skinDeform(s){const R=s.data.rest,f=s.f,bi=s.data.bi,bw=s.data.bw,M=s.M,nv=R.length/FL;
  for(let v=0,o=0,w=0;v<nv;v++,o+=FL,w+=3){let px=0,py=0,pz=0,nx=0,ny=0,nz=0;const x=R[o],y=R[o+1],z=R[o+2],a=R[o+3],b=R[o+4],c=R[o+5];
   for(let k=0;k<3;k++){const wt=bw[w+k];if(wt===0)continue;const m=M[bi[w+k]];
@@ -373,10 +375,10 @@ function skinDeform(s){const R=s.data.rest,f=s.f,bi=s.data.bi,bw=s.data.bw,M=s.M
   const l=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);f[o]=px;f[o+1]=py;f[o+2]=pz;f[o+3]=nx*l;f[o+4]=ny*l;f[o+5]=nz*l}}
 // every frame, after the scene walk: bend each visible skin (far away ones less often, very far ones not at all)
 function skinStep(){SKF++;for(const n of SKQ){const s=n.skin,W=n.W,dx=W[12]-eye[0],dy=W[13]-eye[1],dz=W[14]-eye[2],d2=dx*dx+dy*dy+dz*dz;
-  if(s.done&&d2>170*170)continue;if(s.done&&d2>60*60&&(SKF+s.k)%3)continue;
+  if(s.done&&d2>170*170)continue;if(!R3&&s.done&&d2>60*60&&(SKF+s.k)%3)continue;
   affInv(s.iw,W);for(let b=0;b<s.bn.length;b++){mul(s.t,s.iw,s.bn[b].W);mul(s.M[b],s.t,s.bind[b])}
-  skinDeform(s);s.done=true;
-  if(R3){if(R3S&&R3S.touch)R3S.touch(n.mesh)}else{gl.bindBuffer(gl.ARRAY_BUFFER,n.mesh.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,s.f)}}}
+  s.done=true;if(R3){for(let b=0;b<s.M.length;b++)s.B.set(s.M[b],b*16);continue}
+  skinDeform(s);gl.bindBuffer(gl.ARRAY_BUFFER,n.mesh.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,s.f)}}
 // smooth tube through pts with per-point half-sizes ([side,depth] or one number); both ends domed shut.
 // o: {seg:ring sides, sub:steps per span, e:roundness (2 = round, higher = squarer), side:[x,y,z] side axis hint, cap:[startDome,endDome]}
 function ztube(g,c,pts,rads,o){o=o||{};const seg=o.seg||14,sub=o.sub||5,e=o.e||2,n=pts.length;rads=rads.map(r=>typeof r==='number'?[r,r]:r);
@@ -9768,18 +9770,34 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    const cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,nx=f[o+3]+f[o+15]+f[o+27],ny=f[o+4]+f[o+16]+f[o+28],nz=f[o+5]+f[o+17]+f[o+29];
    if(cx*nx+cy*ny+cz*nz<0){tmp.set(f.subarray(o+12,o+24));f.copyWithin(o+12,o+24,o+36);f.set(tmp,o+24)}}}
  // Corners that are alike in every way are stored once and the triangles point at them: the same picture, with far less work for the graphics chip.
- let WK=new Int32Array(0),WO=new Float32Array(0),WT=new Int32Array(0);
- function weld(f){const n=f.length/12|0;let cap=256;while(cap<n*1.6)cap<<=1;if(WK.length<f.length){WK=new Int32Array(f.length);WO=new Float32Array(f.length)}if(WT.length<cap)WT=new Int32Array(cap);else WT.fill(0,0,cap);
-  const K=WK,O=WO,T=WT,idx=new Uint32Array(n),mk=cap-1;let m=0;
-  for(let i=0,o=0;i<n;i++,o+=12){const b=m*12;let h=0;
+ // x: more values per corner that must match too (xs of them each)
+ let WK=new Int32Array(0),WO=new Float32Array(0),WX=new Float32Array(0),WT=new Int32Array(0);
+ function weld(f,x,xs=0){const n=f.length/12|0,w=12+xs;let cap=256;while(cap<n*1.6)cap<<=1;if(WK.length<n*w)WK=new Int32Array(n*w);if(WO.length<n*12)WO=new Float32Array(n*12);if(WX.length<n*xs)WX=new Float32Array(n*xs);if(WT.length<cap)WT=new Int32Array(cap);else WT.fill(0,0,cap);
+  const K=WK,O=WO,X=WX,T=WT,idx=new Uint32Array(n),mk=cap-1;let m=0;
+  for(let i=0,o=0;i<n;i++,o+=12){const b=m*w;let h=0;
    for(let k=0;k<12;k++){const v=f[o+k]*(k<3?4096:k<6?256:k===9?2048:1024),q=(v<0?v-.5:v+.5)|0;K[b+k]=q;h=Math.imul(h^q,0x9E3779B1);h^=h>>>15}
-   let p=h&mk;for(;;){const j=T[p]-1;if(j<0){T[p]=m+1;for(let k=0;k<12;k++)O[b+k]=f[o+k];idx[i]=m++;break}const e=j*12;let k=0;while(k<12&&K[e+k]===K[b+k])k++;if(k===12){idx[i]=j;break}p=p+1&mk}}
-  return[O.slice(0,m*12),m<65535?new Uint16Array(idx):idx]}
+   for(let k=0;k<xs;k++){const v=x[i*xs+k]*1024,q=(v<0?v-.5:v+.5)|0;K[b+12+k]=q;h=Math.imul(h^q,0x9E3779B1);h^=h>>>15}
+   let p=h&mk;for(;;){const j=T[p]-1;if(j<0){T[p]=m+1;for(let k=0,d=m*12;k<12;k++)O[d+k]=f[o+k];for(let k=0,d=m*xs;k<xs;k++)X[d+k]=x[i*xs+k];idx[i]=m++;break}const e=j*w;let k=0;while(k<w&&K[e+k]===K[b+k])k++;if(k===w){idx[i]=j;break}p=p+1&mk}}
+  return[O.slice(0,m*12),m<65535?new Uint16Array(idx):idx,xs?X.slice(0,m*xs):null]}
+ // the shape of a bending body: rest pose, up to three joints per corner and how much each one pulls
+ const SKG=new Map();
+ function skinGeo(d){let g=SKG.get(d);if(g)return g;const n=d.rest.length/12|0,x=new Float32Array(n*7);for(let i=0;i<n;i++){for(let k=0;k<3;k++){x[i*7+k]=d.bi[i*3+k];x[i*7+3+k]=d.bw[i*3+k]}x[i*7+6]=d.socket?d.socket[i]:0}
+  const[f,idx,X]=weld(d.rest,x,7),m=f.length/12|0,bi=new Uint8Array(m*4),bw=new Uint16Array(m*4),so=new Float32Array(m);for(let i=0;i<m;i++){for(let k=0;k<3;k++){bi[i*4+k]=X[i*7+k];bw[i*4+k]=Math.round(X[i*7+3+k]*65535)}so[i]=X[i*7+6]}
+  g=geo12(f,idx,true);g.setAttribute('aBi',new TH.BufferAttribute(bi,4));g.setAttribute('aBw',new TH.BufferAttribute(bw,4,true));if(d.socket)g.setAttribute('aSocket',new TH.BufferAttribute(so,1));g.boundingSphere.radius*=1.6;g.shared=true;SKG.set(d,g);return g}
+ // any material, for one bending body
+ const bend=(m,s,base)=>{m.onBeforeCompile=sh=>{if(base)base.onBeforeCompile(sh);sh.uniforms.uBn={value:s.B};
+   sh.vertexShader='attribute vec4 aBi,aBw;uniform mat4 uBn['+SKN+'];\n'+sh.vertexShader.replace('void main() {',`void main() {
+    mat4 skM=aBw.x*uBn[int(aBi.x+.5)]+aBw.y*uBn[int(aBi.y+.5)]+aBw.z*uBn[int(aBi.z+.5)];vec3 skP=(skM*vec4(position,1.)).xyz,skV=mat3(skM)*normal;skV/=max(length(skV),1e-6);
+    #define position skP
+    #define normal skV
+   `)};m.customProgramCacheKey=()=>'bend1'+(base?base.customProgramCacheKey():'depth');return m};
+ function skinMat(s,base){const M=s.mt||(s.mt=new Map());let m=M.get(base);if(!m){m=base.clone();m.defaultAttributeValues=base.defaultAttributeValues;M.set(base,bend(m,s,base))}m.envMapIntensity=base.envMapIntensity;return m}
+ const skinDepth=s=>s.dm||(s.dm=bend(new TH.MeshDepthMaterial({depthPacking:TH.RGBADepthPacking}),s,null));
  // raw: keep the corners as they are, for shapes that bend or change while playing
  function geo12(f,idx,nw,raw){if(!idx&&!nw&&!/nowind/.test(location.hash||''))fixWinding(f);if(!idx&&!raw&&f.length>1200&&!/noweld/.test(location.hash||''))[f,idx]=weld(f);const ib=new TH.InterleavedBuffer(f,12);const g=new TH.BufferGeometry();
   g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new TH.InterleavedBufferAttribute(ib,3,3));g.setAttribute('aCol',new TH.InterleavedBufferAttribute(ib,3,6));
   g.setAttribute('aTG',new TH.InterleavedBufferAttribute(ib,1,9));g.setAttribute('aUv',new TH.InterleavedBufferAttribute(ib,2,10));if(idx)g.setIndex(new TH.BufferAttribute(idx,1));g.computeBoundingSphere();return g}
- function geoOf(mesh){let g=GEO.get(mesh);if(g)return g;const f=BUFSRC.get(mesh.buf);if(!f)return null;
+ function geoOf(mesh){let g=GEO.get(mesh);if(g)return g;if(mesh.skd){g=skinGeo(mesh.skd);GEO.set(mesh,g);return g}const f=BUFSRC.get(mesh.buf);if(!f)return null;
   if(mesh.tex){const ib=new TH.InterleavedBuffer(f,8);g=new TH.BufferGeometry();g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new TH.InterleavedBufferAttribute(ib,3,3));g.setAttribute('uv',new TH.InterleavedBufferAttribute(ib,2,6));g.computeBoundingSphere()}
   else g=geo12(f,mesh.idx||null,mesh.nowind,true);
   if(mesh.socket)g.setAttribute('aSocket',new TH.BufferAttribute(mesh.socket,1));
@@ -9800,7 +9818,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    TEXM.set(t,m);return m
   }
   m=new TH.MeshStandardMaterial({map:ct,alphaTest:.5,roughness:SBART?1:.7,side:TH.DoubleSide});if(SBART){m.onBeforeCompile=TOON;m.customProgramCacheKey=()=>'tx20'}TEXM.set(t,m);return m}
- R3S={dispose(mesh){const g=GEO.get(mesh);if(g){g.dispose();GEO.delete(mesh)}},touch(mesh){const g=GEO.get(mesh);if(!g)return;g.attributes.position.data.needsUpdate=true;if(!g.__sk){g.computeBoundingSphere();g.boundingSphere.radius*=1.6;g.__sk=1}},refreshTex(){for(const[t,m]of TEXM)if(m.map)m.map.needsUpdate=true}};
+ R3S={dispose(mesh){const g=GEO.get(mesh);if(g){if(!g.shared)g.dispose();GEO.delete(mesh)}},refreshTex(){for(const[t,m]of TEXM)if(m.map)m.map.needsUpdate=true}};
  // Spatial batches share prototypes. Repack only after a plant changes state.
  // Low graphics swaps entire distant sectors, retaining instance transforms,
  // counts and the original bounds for destruction and automatic regrowth.
@@ -10625,6 +10643,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    o.matrix.fromArray(n.W);o.matrixWorldNeedsUpdate=true;o.visible=true;o.userData.st=stamp;const mo=n.mo;o.userData.noAO=!!mo;
    if(mo&&!n.mesh.tex){const mm=mo.mat||(mo.mat=mkMat(null,true));mm.userData.uMo.value.set(mo.k,mo.H,mo.base,mo.dir);mm.userData.uMc.value.set(mo.c[0],mo.c[1],mo.c[2],mo.seed);o.material=mm;o.castShadow=false}
    else{if(!n.mesh.tex)o.material=n.enamel&&alpha<1&&S.gfx==='fancy'?explorerGlass:alpha<1?matA(alpha):n.enamel&&S.gfx==='fancy'?enamel:n.zoo&&S.gfx==='fancy'?zooPlastic:(MATH&&n.olF===stamp?MATH:MAT);o.castShadow=!n.noShadow&&!n.mesh.tex}
+   if(n.skin&&n.skin.B){o.material=skinMat(n.skin,o.material);if(!o.customDepthMaterial)o.customDepthMaterial=skinDepth(n.skin)}
    if(SBART){let h=o.userData.hull;if(n.olF===stamp&&!mo&&!n.mesh.tex&&alpha>=1&&SBK.ol){if(!h){h=new TH.Mesh(o.geometry,HULL);h.matrixAutoUpdate=false;h.castShadow=h.receiveShadow=false;h.onBeforeRender=hullBR;scene.add(h);o.userData.hull=h}
      h.geometry=o.geometry;h.matrix.copy(o.matrix);h.matrixWorldNeedsUpdate=true;h.visible=true;h.userData.st=stamp}else if(h)h.visible=false}};
   // Things that would be only a few dots wide on screen are skipped.
