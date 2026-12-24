@@ -938,6 +938,17 @@ const MTN=(()=>{
  const R=118,G=12,grid=new Map(),list=[];let made=false;
  // the columns of each kind of group: across the slope, width, how far they reach up the slope
  const GR=[[[-4.7,4.4,6.4],[-.6,4.6,8.4],[3.1,3.2,5.2],[5.9,2.7,6.8]],[[-5.5,2.8,4.4],[-2,4.8,7.6],[2.6,5,8.6],[6.1,2.6,5]],[[-4.2,5.2,7.6],[.4,4,5],[4.4,4.7,7]],[[-5.6,2.6,6],[-2.6,3.9,4.6],[1.4,4.9,7.9],[5.3,3.6,5.8]]],zAt=(v,i)=>1.1*(hsh(i*2.3+v*7.1,3.7+v)-.5)-.7;
+ // the exact height of the drawn rock, every half metre: feet, wheels and the camera go by it once the pieces stand
+ const RN=528,RS=132;let RT=null;
+ function bake(){const a=new Float32Array(RN*RN).fill(-99),k=RN/(2*RS),X0=MOUNT[0]-RS,Z0=MOUNT[1]-RS;
+  for(let v=0;v<GR.length;v++){const t=KIT.types.get('mrk'+v);if(!t)return;const g=new KB();t.hi(g);const f=g.a,W=new Float32Array(f.length/4);
+   for(const it of t.items){const M=it.M;for(let i=0,o=0;i<f.length;i+=12,o+=3){const x=f[i],y=f[i+1],z=f[i+2];W[o]=(M[0]*x+M[4]*y+M[8]*z+M[12]-X0)*k-.5;W[o+1]=M[1]*x+M[5]*y+M[9]*z+M[13];W[o+2]=(M[2]*x+M[6]*y+M[10]*z+M[14]-Z0)*k-.5}
+    for(let i=0;i<W.length;i+=9){const ax=W[i],ay=W[i+1],az=W[i+2],bx=W[i+3],by=W[i+4],bz=W[i+5],cx=W[i+6],cy=W[i+7],cz=W[i+8],D=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(D)<1e-6)continue;
+     const j1=Math.min(RN-1,Math.floor(Math.max(az,bz,cz))),i1=Math.min(RN-1,Math.floor(Math.max(ax,bx,cx))),i0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)));
+     for(let j=Math.max(0,Math.ceil(Math.min(az,bz,cz)));j<=j1;j++)for(let q=i0;q<=i1;q++){const u=((bz-cz)*(q-cx)+(cx-bx)*(j-cz))/D,w=((cz-az)*(q-cx)+(ax-cx)*(j-cz))/D;if(u<-1e-4||w<-1e-4||u+w>1.0001)continue;const y=u*ay+w*by+(1-u-w)*cy;if(y>a[j*RN+q])a[j*RN+q]=y}}}}
+  RT=a}
+ const top=(x,z)=>{const u=(x-MOUNT[0]+RS)*RN/(2*RS)-.5,v=(z-MOUNT[1]+RS)*RN/(2*RS)-.5,i=Math.floor(u),j=Math.floor(v);if(!RT||i<0||j<0||i>RN-2||j>RN-2)return-99;
+  const o=j*RN+i,a=RT[o],b=RT[o+1],c=RT[o+RN],d=RT[o+RN+1],fu=u-i,fv=v-j;if(Math.max(a,b,c,d)-Math.min(a,b,c,d)<1.3)return(a*(1-fu)+b*fu)*(1-fv)+(c*(1-fu)+d*fu)*fv;return fv<.5?(fu<.5?a:b):(fu<.5?c:d)};
  const near=(x,z)=>Math.abs(x-MOUNT[0])<R&&Math.abs(z-MOUNT[1])<R,key=(x,z)=>(Math.floor(x/G)+400)*1000+Math.floor(z/G)+400;
  const slope=(x,z,q)=>{const a=(H(x+q,z)-H(x-q,z))/(2*q),b=(H(x,z+q)-H(x,z-q))/(2*q);return[a,b,Math.hypot(a,b)]};
  // free of rock: the peak, the two hidden cores, the big Y and the steep cut above the stadium
@@ -956,11 +967,11 @@ const MTN=(()=>{
     const q={x,z,y:h,dx:-g[0]/g[2],dz:-g[1]/g[2],al,s,v:(hsh(i,k+.3)*4)|0,hw:6.7*s,hl:(5+2.6*c)*s*(.35+.65*c)+1,th:Math.min(6,2.2*s/c),c,sd:hsh(i*2.1,k*5.3)};q.yaw=Math.atan2(q.dx,q.dz);list.push(q);
     const e=q.hw*1.7;for(let X=Math.floor((x-e)/G);X<=Math.floor((x+e)/G);X++)for(let Z=Math.floor((z-e)/G);Z<=Math.floor((z+e)/G);Z++){const K=(X+400)*1000+Z+400,l=grid.get(K);l?l.push(q):grid.set(K,[q])}}})}
  const at=(x,z)=>{if(!made)make();return grid.get(key(x,z))||NOROCK},uv=(q,x,z)=>{const X=x-q.x,Z=z-q.z;return[(X*q.dz-Z*q.dx)/q.hw,(X*q.dx+Z*q.dz)/q.hl]};
- return{near,slope,free,rocks:()=>{if(!made)make();return list},
+ return{near,slope,free,bake,top,rocks:()=>{if(!made)make();return list},
   // 1 on a rock, fading to 0 on the green around it
   rock:(x,z)=>{let m=0;for(const q of at(x,z)){const[u,v]=uv(q,x,z);m=Math.max(m,1-sstep(.92,1.5,Math.hypot(u,v)))}return m},
   // how far the rock stands out above the hill: feet, wheels and paws walk over it
-  lift:(x,z)=>{let m=0;for(const q of at(x,z)){const X=x-q.x,Z=z-q.z,u=(X*q.dz-Z*q.dx)/q.s,y=-(X*q.dx+Z*q.dz)/(q.c*q.s);if(Math.abs(u)>8.6||y>9.4||y<-10)continue;
+  lift:(x,z)=>{if(RT)return Math.max(0,top(x,z)-H(x,z));let m=0;for(const q of at(x,z)){const X=x-q.x,Z=z-q.z,u=(X*q.dz-Z*q.dx)/q.s,y=-(X*q.dx+Z*q.dz)/(q.c*q.s);if(Math.abs(u)>8.6||y>9.4||y<-10)continue;
    GR[q.v].forEach(([cx,w,h],i)=>{const a=Math.abs(u-cx)-w*.5;if(a<.5&&y<h+.4)m=Math.max(m,q.th*(1+.4*zAt(q.v,i))*(1-sstep(-.5,.5,a))*(1-sstep(h-.9,h+.4,y))*sstep(-9.6,-4.4,y))})}return m},GR,zAt}
 })(),NOROCK=[];
 /*</LANDS-B36>*/
@@ -980,7 +991,7 @@ function terrainColor(h,x,z,sl){
   return mix(sand,basalt,sstep(.3,3.6,h))
  }
  if(h>-3&&dist2(x,z,VOLC[0],VOLC[1])<122){const va=Math.atan2(z-VOLC[1],x-VOLC[0]),vd=dist2(x,z,VOLC[0],VOLC[1]),nz=clamp(.45+.3*Math.sin(va*13+Math.sin(vd*.07)*2.2)+.15*Math.sin(va*29-vd*.05),0,1),b=mix([.19,.17,.17],[.36,.33,.31],nz);return h>52?mix(b,[.45,.2,.12],sstep(52,62,h)*.55):b}
- if(BIGW&&h>9&&dist2(x,z,...MOUNT)<116&&Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66)>3){
+ if(BIGW&&h>9&&dist2(x,z,...MOUNT)<116&&Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66)>-9){
   // moss and grass on the ledges and in the gullies, bare rock round every group of columns
   const n=.5+.3*Math.sin(x*.093+z*.061)+.2*Math.sin(z*.171-x*.117),k=sstep(.34,.62,MTN.rock(x,z)+.24*(n-.5))*sstep(9.5,13.5,h)*(1-sstep(106,113,dist2(x,z,...MOUNT))),v=.86+.26*n;
   const green=mix(mix(grass,dark,sstep(14,34,h)),[.27,.50,.13],.35*n).map(q=>q*v),light=clamp((h-26)/125,0,1);
@@ -5129,6 +5140,7 @@ if(BIGW){
     // blocks that broke off and lie at the foot
     for(let i=0;i<4;i++){const s=.7+1.1*Q(i,8);shard(g,PUR[i%3],-5.6+i*3.7+1.4*Q(i,9),-9.4,-6.4+s*1.1,.9+.6*Q(i,7),s*1.9,s*1.8+1.6,i+v*5+60,{cap:i%2?TURF:0,sl:.5,foot:-20})}},lo:g=>all(g,1)})});
  for(const q of MTN.rocks())KIT.put('mrk'+q.v,q.x-q.dx*.2,H(q.x,q.z)-.35,q.z-q.dz*.2,q.yaw,{pitch:-(H2-q.al)*.9,s:q.s,keep:1,nobox:1});
+ MTN.bake();
  // round bushes and blossoms on the ledge above each group, and more of them on the open green
  const slot=[],room=(x,z,r)=>slot.every(p=>dist2(p[0],p[1],x,z)>p[2]+r)&&trees.every(t=>dist2(t.x,t.z,x,z)>r+.8);
  const green=(n,x,z,s,r)=>{const X=x-MOUNT[0],Z=z-MOUNT[1],h=H(x,z),d=Math.max(Math.abs(x-STAD[0])-44,Math.abs(z-STAD[1])-66);if(Math.hypot(X,Z)<9||d<4||dist2(x,z,-165,-235)<7||Z>0&&h>76&&h<128&&Math.abs(X*.989-Z*.15)<19||MTN.rock(x,z)>.55||!room(x,z,r))return;slot.push([x,z,r]);KIT.put(n,x,H(x,z)-.12*s,z,hsh(x,z)*T2,{s,keep:1})};
@@ -5479,7 +5491,7 @@ const BoltGLB=(()=>{
 // hands off to the model with a flash. Three.js renderer only; the classic renderer
 // keeps the old robot. Paint-shop colours recolour the model in its shader.
 const GLBR=(()=>{
- const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,light,clips=[];
+ const G={ready:false,inst:false,shown:false};let TH=null,root=null,model=null,mixer=null,cur=null,cannon=null,airT=0,armK=0,climbK=0,light,clips=[];
  const acts={},bones={},H_ROBOT=3.25;let v1,v2,v3,q1,q2,YV,IDQ;
  G.install=(T,scene)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;G.inst=true;root=new T.Group();root.visible=false;scene.add(root);
   v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion();
@@ -5512,8 +5524,8 @@ const GLBR=(()=>{
   const show=!!(F&&F.robot&&player.vis&&(t>=1?F.robot.vis:!player.noWalk)&&P.mode===0&&!OL());
   BoltGLB.swap(G,show);
   root.visible=show;if(!show)return;F.robot.vis=false;
-  root.position.set(P.x,P.y,P.z);root.rotation.set(0,P.yaw,0);
-  const sp=Math.abs(P.spd||0);airT=P.onG||P.wet?0:airT+dt;
+  climbK+=((P.clT>0?1:0)-climbK)*Math.min(1,dt*9);root.rotation.order='YXZ';root.position.set(P.x,P.y,P.z);root.rotation.set(-1.1*climbK,P.yaw,0);
+  const sp=P.clT>0?12:Math.abs(P.spd||0);airT=P.onG||P.wet||P.clT>0?0:airT+dt;
   if(P.wet){play('walk',.3);if(acts.walk)acts.walk.timeScale=.75}
   else if(airT>.18){if(cur!==acts.jump&&acts.jump){play('jump',.15);acts.jump.time=.6}}
   else if(sp<.6)play('idle',.3);
@@ -7792,7 +7804,12 @@ function transform(m,force){if(state==='play'&&m===0&&P.mode===0&&P.cannon){P.ca
 function l2w(lx,ly,lz,pitch){const cp=Math.cos(pitch||0),sp=Math.sin(pitch||0);const y1=ly*cp+lz*sp,z1=-ly*sp+lz*cp;
  const c=Math.cos(P.yaw),s=Math.sin(P.yaw);return[P.x+lx*c+z1*s,P.y+y1,P.z-lx*s+z1*c]}
 function fwd(pitch){const cp=Math.cos(pitch||0);return[Math.sin(P.yaw)*cp,Math.sin(pitch||0),Math.cos(P.yaw)*cp]}
-function step(dt){const m=P.mode;readInput();
+// The rock of Y Mountain is solid: the robot, the car and the animals run up its face, not through it. A jump helps.
+function rockUp(dt,m,X0,Z0){P.clT=Math.max(0,(P.clT||0)-dt);if(!BIGW||m===2||m===3||SPACE.on||TEMPLE_IN()||!MTN.near(P.x,P.z))return;
+ const up=MTN.top(P.x,P.z)-P.y;if(up<=(P.clT>0?.35:1.2))return;const inside=MTN.top(X0,Z0)-P.y>1.2;
+ P.y+=Math.min(up,dt*(inside?26:m===1?11:13));if(!inside){P.x=X0;P.z=Z0}P.vy=0;P.onG=false;P.clT=.16;P.spd=clamp(P.spd,-5,11);
+ if(Math.random()<dt*14)emit(P.x+(Math.random()-.5)*1.4,P.y+.2,P.z+(Math.random()-.5)*1.4,1,DUST,2,.5,.5,1,.6)}
+function step(dt){const m=P.mode;readInput();const X0=P.x,Z0=P.z;
  if(SPACE.on&&interior.racing)return interior.float(dt);
  const ix=inp.x,iy=inp.y;P.bumpT-=dt;P.fireCD-=dt;P.missCD-=dt;P.boostCD-=dt;P.boostT-=dt;
  const prevY=P.y;
@@ -7834,7 +7851,8 @@ function step(dt){const m=P.mode;readInput();
  P.vy=Math.max(P.vy,-45);P.y+=P.vy*dt;
  const ceil=TEMPLE_IN()?TEMPLE.ceil:SPACE.on?SP[1]+interior.ceiling(P.x-SP[0],P.z-SP[2])-3.29:m===3?260:230;if(P.y>ceil){P.y=ceil;if(P.vy>0)P.vy=0;if(m===3&&P.pitch>0)P.pitch*=.5}
  if(P.kbx||P.kbz){P.x+=P.kbx*dt;P.z+=P.kbz*dt;const f=Math.max(0,1-dt*3);P.kbx*=f;P.kbz*=f;if(Math.abs(P.kbx)+Math.abs(P.kbz)<.2)P.kbx=P.kbz=0}
- const g=groundAt(P.x,P.z,P.y);const acat=m===5?(ANIM[S.animal]||ANIM.trex).cat:'';const floor=m===0||acat==='walk'||acat==='hop'?Math.max(g,-1.9):m===1?Math.max(g,-.9):m===4&&P.sub?g+1.3:acat==='swim'?(H(P.x,P.z)<-.6&&!onDeck(P.x,P.z,P.y)?Math.min(g+1,-.6):g):Math.max(g,0);
+ rockUp(dt,m,X0,Z0);
+ const g=groundAt(P.x,P.z,P.y);const acat=m===5?(ANIM[S.animal]||ANIM.trex).cat:'';const floor=m===0||acat==='walk'||acat==='hop'?Math.max(g,-1.9):m===1?Math.max(g,-.9):m===4&&P.sub?g+1.3:acat==='swim'?(H(P.x,P.z)<-.6&&!onDeck(P.x,P.z,P.y)?Math.min(g+1,-.6):g):(m===2||m===3)&&BIGW&&g-P.y>1.5&&MTN.near(P.x,P.z)?P.y+Math.min(g-P.y,dt*80):Math.max(g,0);
  if(P.sub&&P.y>-1.4){if(inp.up&&P.vy>3)surface();else{P.y=-1.4;if(P.vy>0)P.vy=0}}
  P.wet=m<=1&&g<floor-.05;
  const hNow=H(P.x,P.z);
@@ -7843,8 +7861,8 @@ function step(dt){const m=P.mode;readInput();
   if(m===3&&P.pitch<0)P.pitch=0;P.y=floor;P.onG=true}
  else if((m<=1||m===4||acat==='walk')&&P.onG&&P.y-floor<(m===0||m===5?.6:.45)&&P.vy<=.5){P.y=floor;P.vy=0}else P.onG=false;
  P.lastH=hNow;
- if(m===1&&P.onG){const fx=Math.sin(P.yaw)*1.6,fz=Math.cos(P.yaw)*1.6;P.carPitch+=(Math.atan2(groundAt(P.x+fx,P.z+fz,P.y+1)-groundAt(P.x-fx,P.z-fz,P.y+1),3.2)-P.carPitch)*Math.min(1,dt*10)}
- else P.carPitch*=1-Math.min(1,dt*3);
+ if(m===1&&P.onG){const fx=Math.sin(P.yaw)*1.6,fz=Math.cos(P.yaw)*1.6;const lim=BIGW&&MTN.near(P.x,P.z)?2.3:1e3,q=s=>clamp(groundAt(P.x+fx*s,P.z+fz*s,P.y+1)-P.y,-lim,lim);P.carPitch+=(Math.atan2(q(1)-q(-1),3.2)-P.carPitch)*Math.min(1,dt*10)}
+ else if(P.clT>0&&m===1)P.carPitch+=(1.2-P.carPitch)*Math.min(1,dt*9);else P.carPitch*=1-Math.min(1,dt*3);
  for(const b of built)if(b.def.bounce&&P.onG&&dist2(P.x,P.z,b.x,b.z)<3.2&&Math.abs(P.y-(b.y+.6))<1.2&&m!==2&&m!==3){P.vy=28;P.y+=.5;P.onG=false;SFX.boing();emit(P.x,P.y,P.z,20,CONF,8,.5,.6,6)}
  if(P.wet&&Math.abs(P.spd)>2&&Math.random()<dt*20)emit(P.x,.2,P.z,2,SPLASH,3,.5,.5,6,3);
  if(m===2&&P.y-g<8&&Math.random()<dt*30)emit(P.x+(Math.random()-.5)*6,Math.max(g,0)+.3,P.z+(Math.random()-.5)*6,1,g<0?SPLASH:DUST,6,.6,.6,0,.5);
@@ -8569,6 +8587,7 @@ function camHid(x,y,z){
  for(const b of landOf(x,z)?boxesAt(x,z):boxesNear(x,z)){if(b.step||b.off||y>=b.top+.1||y<=b.bot-.2||x<=b.x0-.35||x>=b.x1+.35||z<=b.z0-.35||z>=b.z1+.35)continue;
   if(b.x1-b.x0<1.7&&b.z1-b.z0<1.7)continue;return true}
  for(const s of solidsAt(x,z))if(s.r>1.9&&y<s.top&&Math.hypot(x-s.x,z-s.z)<s.r+.25)return true;
+ if(BIGW&&MTN.near(x,z)&&y<MTN.top(x,z)+.15)return true;
  if(BIGW)for(const q of OLD.rings){const dx=x-q.x,dz=z-q.z;if(y<q.top+1.2&&Math.abs(Math.hypot(dx,dz)-q.R)<q.w+.2&&Math.abs(dx*Math.cos(q.yaw)-dz*Math.sin(q.yaw))>13.8)return true}
  return false}
 const CAMUP=[2.7,4.4,5,0,6,4.2];
@@ -8589,7 +8608,7 @@ function camera(dt){
  cam.d+=(camDist(m)-cam.d)*k;cam.h+=(camH(m)-cam.h)*k;const cp=Math.cos(camPitch),dd=cam.d*cp;
  const tx=P.x-fx*dd,tz=P.z-fz*dd,ty=P.y+cam.h+Math.sin(camPitch)*cam.d-(m===3?Math.sin(P.pitch)*5:0);const kk=1-Math.exp(-dt*(m===3?5:4.5));
  cam.x+=(tx-cam.x)*kk;cam.z+=(tz-cam.z)*kk;cam.y+=(ty-cam.y)*(1-Math.exp(-dt*3.5));
- const UWP=pUnder();const fl=SPACE.on?-1e9:TEMPLE_IN()?TEMPLE.y0+1.2:UWP?H(cam.x,cam.z)+1.2:Math.max(H(cam.x,cam.z),0)+1.6;if(cam.y<fl)cam.y=fl;if(UWP&&cam.y>-.9)cam.y=-.9;
+ const UWP=pUnder();const fl=SPACE.on?-1e9:TEMPLE_IN()?TEMPLE.y0+1.2:UWP?H(cam.x,cam.z)+1.2:Math.max(H(cam.x,cam.z),0)+1.6;if(cam.y<fl)cam.y=fl;if(BIGW&&!UWP&&MTN.near(cam.x,cam.z)){const rt=MTN.top(cam.x,cam.z)+1.6;if(cam.y<rt)cam.y=Math.min(rt,cam.y+dt*24)}if(UWP&&cam.y>-.9)cam.y=-.9;
  tgt[0]=P.x+fx*3;tgt[1]=P.y+CTR(m)+.6;tgt[2]=P.z+fz*3;if(dragT>0||Math.abs(camYaw)>.05){cam.x=tx;cam.z=tz;cam.y=Math.max(ty,fl)}eye[0]=cam.x;eye[1]=cam.y;eye[2]=cam.z;
  if(m!==3&&!SPACE.on&&!UWP&&!TEMPLE_IN())camRoom(dt,m,fx,fz);
  else if(inBox(eye[0],eye[1],eye[2])){for(let s=.9;s>=.15;s-=.075){const x=P.x+(cam.x-P.x)*s,y=P.y+CTR(m)+(cam.y-P.y-CTR(m))*s,z=P.z+(cam.z-P.z)*s;eye[0]=x;eye[1]=y;eye[2]=z;if(!inBox(x,y,z))break}}
@@ -9029,13 +9048,13 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground68';
+ groundMat.customProgramCacheKey=()=>'ground72';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC,uTrl;\n'+HQGL())}
   // Keep blended slope vertices out of the road and pavement atlas slots.
   sh.fragmentShader=sh.fragmentShader.replace('float t=floor(vTile+.5);',`
-   bool mountain=vWp.y>${BIGW?'9.':'27.'} && distance(vWp.xz,vec2(-200.))<116.${BIGW?`&&max(abs(vWp.x-(${STAD[0].toFixed(1)}))-44.,abs(vWp.z-(${STAD[1].toFixed(1)}))-66.)>3.`:''};
+   bool mountain=vWp.y>${BIGW?'9.':'27.'} && distance(vWp.xz,vec2(-200.))<116.${BIGW?`&&max(abs(vWp.x-(${STAD[0].toFixed(1)}))-44.,abs(vWp.z-(${STAD[1].toFixed(1)}))-66.)>-9.`:''};
    vec2 crater=vWp.xz-vec2(-620.,620.);
    bool volcano=dot(crater,crater)<14884. && vWp.y>${BIGW?'-11.':'-.5'};
    ${BIGW?'float vyb=2.2+2.4*(vnz(vWp.xz*.17)*.7+vnz(vWp.xz*.6)*.3-.5);':'float vyb=2.;'} // the black rock meets the sand in a wavy line
@@ -9054,8 +9073,10 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     }else if(tileW>.0004&&vTile>7.005&&vTile<11.995){bool inn=max(abs(vWp.x),abs(vWp.z))<112.;t=inn?12.:7.;gCol=inn?vec3(.612,.579,.500):vec3(.0760,.2740,.0165);}
    }`:''}
    ${BIGW?`// Y Mountain: grass and rock meet at one line, with a soft shadow under the edge of the turf
-   if(mountain){float gk=(vCol.g-vCol.b)/(vCol.g+vCol.b+.0001);mtG=gk>0.;
-    if(mtG){t=7.;gCol=mix(vec3(.030,.125,.010),vCol,smoothstep(0.,.7,gk));}
+   if(mountain){float gk=(vCol.g-vCol.b)/(vCol.g+vCol.b+.0001);
+    // flat ledges between the rocks carry turf too
+    float lg=min(.5,(inverseTransformDirection(normalize(vNormal),viewMatrix).y-.655)*3.4+.42*(vnz(vWp.xz*.33)*.7+vnz(vWp.xz*1.1)*.3-.5))*step(20.,vWp.y);bool lb=lg>gk;gk=max(gk,lg);mtG=gk>0.;
+    if(mtG){t=7.;gCol=mix(vec3(.030,.125,.010),lb?vec3(.046,.196,.011):vCol,smoothstep(0.,lb?.4:.7,gk));}
     else gCol=mix(vec3(.150,.050,.285),vec3(.255,.095,.45),smoothstep(20.,140.,vWp.y))*(1.-.5*smoothstep(-.2,0.,gk));
    }`:''}
    // The new lands pick their surface per pixel from the painted colour, so paving, trails and cliffs meet cleanly.
@@ -9137,7 +9158,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     vec3 faceW=normalize(cross(dFdx(vWp),dFdy(vWp)));
     float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;
     float lip=mix(faceW.y,up,.52)+.15*(mn-.5);
-    float moss=smoothstep(.64,.82,lip)*smoothstep(30.,39.,vWp.y)*(1.-smoothstep(130.,138.,vWp.y));
+    float moss=${BIGW?'0.':'1.'}*smoothstep(.64,.82,lip)*smoothstep(30.,39.,vWp.y)*(1.-smoothstep(130.,138.,vWp.y));
     if(volcano){
      // Broken seams widen toward the hot rim. Reuse the rock grain.
      float r=length(crater);
@@ -15524,7 +15545,7 @@ spawnFriends();try{buildAnimal()}catch(e){}
 let CURSHOT=null,YBTN=null;const V12={t:0,lastTod:null,told:{},hintY:0,pv:[0,0,0],lp:null};
 (()=>{const st=document.createElement('style');st.textContent=`
 #hpb{position:fixed;left:50%;bottom:calc(var(--sab,0px) + 104px);transform:translateX(-50%);width:min(400px,46vw);z-index:30;pointer-events:none;font:800 12px Nunito,system-ui,sans-serif;display:flex;flex-direction:column-reverse;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-#hpb.hide{display:none!important}#hpb .row{display:flex;align-items:center;gap:9px;background:rgba(13,22,62,.88);border:3px solid #45dcff;box-shadow:0 0 12px rgba(60,200,255,.5);border-radius:999px;padding:4px 14px;margin-top:6px}
+#hpb.hide{display:none!important}body:has(#selbar:not(.hide)):not(.touch) #hpb{bottom:calc(var(--sab,0px) + 126px)}#hpb .row{display:flex;align-items:center;gap:9px;background:rgba(13,22,62,.88);border:3px solid #45dcff;box-shadow:0 0 12px rgba(60,200,255,.5);border-radius:999px;padding:4px 14px;margin-top:6px}
 #hpb .bar{flex:1;height:15px;border-radius:8px;background:#2a3560;box-shadow:inset 0 2px 4px rgba(0,0,0,.45);overflow:hidden}#hpb .bar i{display:block;height:100%;width:100%;border-radius:8px;background:linear-gradient(180deg,#8dffb8,#35d878 55%,#159a4d);transition:width .2s}
 #hpb .boss{border-color:#ff4c66!important;box-shadow:0 0 12px rgba(255,60,90,.6)!important}#hpb .boss .bar i{background:linear-gradient(180deg,#ff96a5,#ff3654 55%,#b80d2e)}#hpb b{min-width:30px;text-align:right}#hpb span{white-space:nowrap}
 #hurt{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 42%,rgba(210,20,20,.7));transition:opacity .25s}
