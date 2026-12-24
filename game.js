@@ -2672,13 +2672,15 @@ vec3 gloAt(vec3 p){vec4 g=texture2D(uGlo,p.xz/${(2*GLOS).toFixed(1)}+.5);float d
  outgoingLight=mix(outgoingLight,max(gt,outgoingLight*gc*.92),.90*(1.-exp(-uGK*gk*nu)));}}
 `;
 const KBO={},ST=(t,o)=>Object.assign({t,keep:1},o);
+const SPHB=sphP(26,16);
 class KB extends GB{
  add(pr,c,pos,scl,rot,o){const s=this.a.length;super.add(pr,c,pos,scl,rot,o||KBO);const st=o&&o.t||0;
   if(st<2||st>4&&st<10){const m=o&&o.m,a=this.a;for(let i=s;i<a.length;i+=12){a[i+10]=m?m[0]:0;a[i+11]=m?m[1]:0}}return this}
  box(c,x,y,z,w,h,d,rot,o){return this.add(BOX,c,[x,y,z],[w,h,d],rot,o)}
  rb(c,x,y,z,w,h,d,r,rot,o){return this.add(RB(w,h,d,r==null?.12*Math.min(w,h,d):r),c,[x,y,z],O3,rot,o)}
- cyl(c,x,y,z,r,h,r2,n,rot,o){return this.add(cylP(r2==null?r:r2,r,n||16),c,[x,y,z],[1,h,1],rot,o)}
- ball(c,x,y,z,a,b,d,o){return this.add(SPHM,c,[x,y,z],[a,b==null?a:b,d==null?a:d],0,o)}
+ // big round things get more sides, so they look round up close (far versions, lo, stay simple)
+ cyl(c,x,y,z,r,h,r2,n,rot,o){return this.add(cylP(r2==null?r:r2,r,n||(this.lo||r<.7?16:r<2?22:30)),c,[x,y,z],[1,h,1],rot,o)}
+ ball(c,x,y,z,a,b,d,o){const R=Math.max(a,b||0,d||0);return this.add(this.lo||R<.17?SPHM:R<.6?SPH:SPHB,c,[x,y,z],[a,b==null?a:b,d==null?a:d],0,o)}
  tube(c,pts,r,o){const s=this.a.length;ztube(this,c,pts,pts.map((_,i)=>Array.isArray(r)?r[i]:r),Object.assign({seg:8,sub:3},o));const a=this.a,A=o&&o.t?o.t*2+Math.min(c[3]||0,1):-1;for(let i=s;i<a.length;i+=12){a[i+10]=a[i+11]=0;if(A>=0)a[i+9]=A}return this}
  // walls around an outline; rows = [[y,scale,dx,dz]...]; o = {t,bay,fl,cap,m}
  prism(P,rows,c,o){prism(this,P,rows,c,o||KBO);return this}
@@ -3029,7 +3031,7 @@ const KIT=(()=>{
   const soloM=new Map();K.solo=(fn,o)=>{const k=o.fx?2:o.two?1:0;let set=soloM.get(o.plane||0);if(!set)soloM.set(o.plane||0,set=[]);let m=set[k];if(!m){const src=[mat,matD,fx][k];m=set[k]=src.clone();m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;if(o.plane){m.clippingPlanes=[o.plane];m.clipShadows=true}}
    const g=new KB();fn(g);const A=new Float32Array(g.a);if(!o.fx)SEP(A,!!o.two,!!o.lo,o.near>180);const geo=geo12(A);geo.setAttribute('aTint',new TH.InstancedBufferAttribute(new Float32Array([1,1,1,.5]),4));const q=new TH.InstancedMesh(geo,m,1);q.setMatrixAt(0,new TH.Matrix4());q.frustumCulled=false;if(o.fx)q.renderOrder=4;return q};
   const KDM=new TH.MeshDepthMaterial({depthPacking:TH.RGBADepthPacking}); // one shadow material for all pieces, so three.js needn't switch back and forth
-  function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();(which==='hi'?t.hi:t.lo)(g);const A=new Float32Array(g.a);if(!t.fx)SEP(A,!!t.two,which==='lo',t.near>180);geo=geo12(A);if(which==='hi'||!t.hi)SOL.take(t,A);const ib=geo.attributes.position.data;if(ib&&ib.onUpload)ib.onUpload(function(){this.array=EMPTYF});if(geo.index)geo.index.onUpload(function(){this.array=EMPTYF})} // the graphics card has its own copy, so ours can go
+  function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();g.lo=which==='lo';(which==='hi'?t.hi:t.lo)(g);const A=new Float32Array(g.a);if(!t.fx)SEP(A,!!t.two,which==='lo',t.near>180);geo=geo12(A);if(which==='hi'||!t.hi)SOL.take(t,A);const ib=geo.attributes.position.data;if(ib&&ib.onUpload)ib.onUpload(function(){this.array=EMPTYF});if(geo.index)geo.index.onUpload(function(){this.array=EMPTYF})} // the graphics card has its own copy, so ours can go
    const cap=Math.max(1,t.items.length+(t.dyn?12:0));const m=new TH.InstancedMesh(geo,t.plant!=null?(t.plant?EXT.mat:EXT.pine):t.fx?fx:t.two?matD:mat,cap);m.instanceMatrix.setUsage(TH.DynamicDrawUsage);
    if(t.plant==null){const ti=new TH.InstancedBufferAttribute(new Float32Array(cap*4),4);ti.setUsage(TH.DynamicDrawUsage);geo.setAttribute('aTint',ti)}
    m.frustumCulled=false;m.matrixAutoUpdate=false;m.customDepthMaterial=KDM;m.castShadow=!t.fx&&!t.small&&which==='hi'&&t.shadow!==false;m.receiveShadow=!t.fx;m.count=0;m.visible=false;m.name='kit:'+t.name+':'+which;if(t.small||t.fx||t.name.startsWith('rf_')&&t.h<6||which==='lo'&&(t.plant!=null||t.h<5))m.layers.set(1); // not in the mirror of the wet streets: small things, roof gear, far woods
@@ -10514,7 +10516,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  // how often the parts that move slowly (shadows, reflections) are redrawn. The game tunes itself while it runs.
  const QF={lv:0,frame:0,t:0,n:0,skip:2.5,good:0,bad:0,cap:0,gpu:0,tries:0,
   // rn, rp: the mirror is redrawn every rn frames, on frame rp; sn: the shadows every sn frames, on frame 0. The two never fall on the same frame.
-  L:[{mp:4.5,rr:.5,rn:1,rp:0,ss:4096,sn:1,bl:1,dr:1},{mp:3.1,rr:.42,rn:2,rp:1,ss:4096,sn:1,bl:1,dr:1},{mp:2.1,rr:.36,rn:2,rp:1,ss:2048,sn:2,bl:1,dr:.9},
+  L:[{mp:4.5,rr:.5,rn:1,rp:0,ss:4096,sn:1,bl:1,ao:1,dr:1},{mp:3.1,rr:.42,rn:2,rp:1,ss:4096,sn:1,bl:1,ao:1,dr:1},{mp:2.1,rr:.36,rn:2,rp:1,ss:2048,sn:2,bl:1,ao:1,dr:.9},
    {mp:1.5,rr:.3,rn:4,rp:1,ss:2048,sn:2,bl:.5,dr:.8},{mp:1.05,rr:.25,rn:3,rp:1,ss:2048,sn:3,bl:.5,dr:.7},{mp:.75,rr:.2,rn:4,rp:2,ss:1024,sn:4,bl:.5,dr:.6}],
   get c(){return QF.L[QF.lv]}};
  window.QF=QF;
@@ -10563,14 +10565,45 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    render(rd,wb,rb){const pt=rd.getRenderTarget(),ac=rd.autoClear;rd.autoClear=false;hi.uniforms.tD.value=rb.texture;hi.uniforms.uT.value=this.threshold;quad.material=hi;rd.setRenderTarget(A);rd.render(quad,qc);
     mx.uniforms.uK.value=this.strength*.965;quad.material=mx;rd.setRenderTarget(B);rd.render(quad,qc);rd.setRenderTarget(pt);rd.autoClear=ac;if(R3S.g2)R3S.g2.uniforms.uBl.value=B.texture},
    dispose(){A.dispose();B.dispose()}}}
+ const WHT=new TH.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHT.needsUpdate=true;
+ // ---- soft contact shade ----
+ // Where things meet (walls and ground, under cars and awnings, between leaves) less light gets in. Worked out from the depth of the picture
+ // at half size, smoothed without crossing edges, and laid over the picture in the last step. Lamps, lit windows and the sea stay clean.
+ function mkShade(){const O={type:TH.UnsignedByteType,depthBuffer:false,stencilBuffer:false,generateMipmaps:false,magFilter:TH.LinearFilter,minFilter:TH.LinearFilter},A=new TH.WebGLRenderTarget(64,64,O),B=new TH.WebGLRenderTarget(64,64,O);
+  const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',mk=(uniforms,fragmentShader)=>new TH.ShaderMaterial({uniforms,vertexShader:VS,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false});
+  const m1=mk({tZ:{value:null},uS:{value:new TH.Vector2()},uP:{value:new TH.Vector4()},uY:{value:new TH.Vector4()},uR:{value:1.5},uK:{value:1},uUW:UWU},`uniform highp sampler2D tZ;uniform vec2 uS;uniform vec4 uP,uY;uniform float uR,uK,uUW;varying vec2 vUv;
+   float dz(vec2 u){return uP.w/(textureLod(tZ,u,0.).r*2.-1.+uP.z);}
+   vec3 at(vec2 u){vec2 f=vec2(textureSize(tZ,0));u=(floor(clamp(u,vec2(0.),vec2(.9999))*f)+.5)/f;float d=dz(u);return vec3((u*2.-1.)*d/uP.xy,-d);}
+   void main(){vec3 C=at(vUv);float D=-C.z;vec2 px=1./uS;vec2 pk=vec2(floor(min(D,511.)*.5)/255.,fract(min(D,511.)*.5));
+    float wy=dot(uY.xyz,C)+uY.w,far=1.-smoothstep(130.,230.,D),sr=uR*uP.y*.5*uS.y/D;
+    far*=uUW>.5?1.:smoothstep(-.9,-.12,wy);
+    if(far<=0.||sr<1.2){gl_FragColor=vec4(1.,pk,1.);return;}
+    vec3 r=at(vUv+vec2(px.x,0.)),l=at(vUv-vec2(px.x,0.)),t=at(vUv+vec2(0.,px.y)),b=at(vUv-vec2(0.,px.y));
+    vec3 dx=abs(r.z-C.z)<abs(C.z-l.z)?r-C:C-l,dy=abs(t.z-C.z)<abs(C.z-b.z)?t-C:C-b,N=normalize(cross(dx,dy));
+    float ph=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.2832,s=0.,R2=uR*uR;sr=min(sr,90.);
+    float n=0.;for(int i=0;i<11;i++){float a=(float(i)+.5)/11.,q=a*44.+ph;vec2 u=vUv+vec2(cos(q),sin(q))*a*sr*px;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;n+=1.;vec3 v=at(u)-C;float vv=dot(v,v),vn=dot(v,N)-.0015*D-.02,f=max(R2-vv,0.);s+=f*f*f*max(vn/(.02+vv),0.);}
+    float ao=1.-min(.72,s*uK*5./(R2*R2*R2*max(n,4.)));gl_FragColor=vec4(mix(1.,ao,far),pk,1.);}`);
+  const m2=mk({tA:{value:null},uD:{value:new TH.Vector2()}},`uniform sampler2D tA;uniform vec2 uD;varying vec2 vUv;
+   float zz(vec4 c){return floor(c.g*255.+.5)*2.+c.b*2.;}
+   void main(){vec4 c=texture2D(tA,vUv);float z=zz(c),s=c.r,w=1.;for(int i=1;i<5;i++)for(int j=-1;j<2;j+=2){vec4 q=texture2D(tA,vUv+uD*float(i*j));float k=(1.-float(i)*.18)*max(0.,1.-abs(zz(q)-z)/(.05*z+.12));s+=q.r*k;w+=k;}
+    gl_FragColor=vec4(s/w,c.gb,1.);}`);
+  const quad=new TH.Mesh(new TH.PlaneGeometry(2,2),m1),qc=new TH.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;
+  return{enabled:true,needsSwap:false,clear:false,renderToScreen:false,A,B,k:.8,r:1.5,
+   setSize(w,h){const a=Math.max(32,Math.round(w/2)),b=Math.max(32,Math.round(h/2));if(A.width===a&&A.height===b)return;A.setSize(a,b);B.setSize(a,b);m1.uniforms.uS.value.set(a,b)},
+   render(rd,wb,rb){const U2=R3S.g2&&R3S.g2.uniforms;if(!U2)return;if(!QF.c.ao||!rb.depthTexture){U2.uAO.value=WHT;return}const pt=rd.getRenderTarget(),ac=rd.autoClear,pm=camera.projectionMatrix.elements,cm=camera.matrixWorld.elements,u=m1.uniforms;rd.autoClear=false;
+    u.tZ.value=rb.depthTexture;u.uP.value.set(pm[0],pm[5],pm[10],pm[14]);u.uY.value.set(cm[1],cm[5],cm[9],cm[13]);u.uR.value=this.r;u.uK.value=this.k;quad.material=m1;rd.setRenderTarget(A);rd.render(quad,qc);
+    quad.material=m2;m2.uniforms.tA.value=A.texture;m2.uniforms.uD.value.set(1/A.width,0);rd.setRenderTarget(B);rd.render(quad,qc);m2.uniforms.tA.value=B.texture;m2.uniforms.uD.value.set(0,1/A.height);rd.setRenderTarget(A);rd.render(quad,qc);
+    rd.setRenderTarget(pt);rd.autoClear=ac;U2.uAO.value=A.texture},
+   dispose(){A.dispose();B.dispose()}}}
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
-  comp.addPass(new X.RenderPass(scene,camera));
+  if(SBART&&TH.DepthTexture&&!MOB&&!/noao/.test(location.hash||''))for(const t of [comp.renderTarget1,comp.renderTarget2]){t.depthTexture=new TH.DepthTexture(t.width,t.height);t.depthTexture.minFilter=t.depthTexture.magFilter=TH.NearestFilter}
+  comp.addPass(new X.RenderPass(scene,camera));if(comp.renderTarget1.depthTexture)comp.addPass(R3S.shade=mkShade());
   if(!SBART)if(X.ShaderPass)comp.addPass(new X.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);bool bad=isnan(c.r)||isnan(c.g)||isnan(c.b)||isinf(c.r)||isinf(c.g)||isinf(c.b)||!(abs(c.r)+abs(c.g)+abs(c.b)<1e5);if(bad)c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(clamp(c.rgb,0.,40.),1.);}'}));
   const HF=location.hash||'';if(X.GTAOPass&&!MOB&&!SBART&&!/noao/.test(HF)){try{const ao=new X.GTAOPass(scene,camera,innerWidth,innerHeight);ao.updateGtaoMaterial({radius:2.2,distanceExponent:1.5,thickness:4,scale:1.1,samples:12,distanceFallOff:1});ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:12});ao.blendIntensity=.9;const ov=ao.overrideVisibility.bind(ao);ao.overrideVisibility=function(){ov();for(const o of OBJS)if(o.userData.noAO)o.visible=false};comp.addPass(ao);R3S.ao=ao}catch(e){console.warn('AO off',e)}}
   grade=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:1.12},uCon:{value:1.06}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'uniform sampler2D tDiffuse;uniform float uSat,uCon;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=max(mix(vec3(l),c.rgb,uSat),0.);c.rgb=pow(c.rgb,vec3(uCon));vec2 q=vUv-.5;c.rgb*=1.-dot(q,q)*.38;gl_FragColor=c;}'});
   bloom=SBART&&X.ShaderPass&&renderer.capabilities.isWebGL2!==false?mkGlow():new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF)&&!SBART)comp.addPass(grade);else if(SBART&&X.ShaderPass){const hp=bloom.materialHighPassFilter;if(hp)hp.fragmentShader=hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(!(abs(texel.r)+abs(texel.g)+abs(texel.b)<1e5))texel=vec4(0.,0.,0.,1.);texel.rgb=clamp(texel.rgb,0.,40.);');
-   const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con},uSh:{value:0},uBl:{value:null},uPx:{value:new TH.Vector2(.001,.001)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse,uBl;uniform float uSat,uCon,uSh;uniform vec2 uPx;varying vec2 vUv;
+   const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con},uSh:{value:0},uBl:{value:null},uAO:{value:WHT},uPx:{value:new TH.Vector2(.001,.001)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse,uBl,uAO;uniform float uSat,uCon,uSh;uniform vec2 uPx;varying vec2 vUv;
    // One pass does what four used to: clean up, smooth the edges, sharpen a little when drawn smaller, grade the colours.
    vec3 tap(vec2 u){vec3 c=texture2D(tDiffuse,u).rgb;return abs(c.r)+abs(c.g)+abs(c.b)<1e5?clamp(c,0.,40.):vec3(0.);}
    float lum(vec3 c){float l=dot(c,vec3(.299,.587,.114));return sqrt(l/(1.+l));}
@@ -10583,6 +10616,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
      vec3 A=.5*(tap(vUv+dir*-.1667)+tap(vUv+dir*.1667)),B=A*.5+.25*(tap(vUv+dir*-.5)+tap(vUv+dir*.5));
      float lB=lum(B);c=lB<mn||lB>mx?A:B;
     }else c=max(c+(c-soft)*uSh,0.);
+    {float ao=texture2D(uAO,vUv).r,pk=max(c.r,max(c.g,c.b));c*=mix(ao,1.,smoothstep(.55,1.15,pk));}
     c+=texture2D(uBl,vUv).rgb;
     float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,uSat),0.);c=pow(c/.18,vec3(uCon))*.18;
     gl_FragColor=vec4(c,1.);
@@ -12970,7 +13004,7 @@ function spawnFriends(){const want=S.out.slice(0,maxOut());
  refreshBaseFriends();refreshHelpers()}
 // Friend shells. Each rigid pivot owns one merged buffer, including its lamps and trim.
 // Work in model coordinates, then bake to the pivot so the existing fold and gait still apply.
-const friendSidewall=torP(.2,20,5);
+const friendSidewall=torP(.2,28,8),friendBall=sphP(24,16);
 function friendShell(d,vehicle){
  const id=d.id,turbo=id==='turbo',dash=id==='dash',rock=id==='boulder',sun=id==='sunny',
   rum=id==='rumble',nova=id==='nova',fire=id==='blaze',bus=id==='scoop',pilot=id==='winch',sky=id==='skye';
@@ -12994,8 +13028,8 @@ function friendShell(d,vehicle){
  }
  function add(p,c,x,y,z,w,h,l,r){g.add(p,color(c),[x,y,z],[w,h,l],r)}
  function box(c,x,y,z,w,h,l,b=.045,r){add(RB(w,h,l,b),c,x,y,z,1,1,1,r)}
- function oval(c,x,y,z,w,h=w,l=w,r){add(SPHM,c,x,y,z,w,h,l,r)}
- function shell(c,x,y,z,w,h,l,r,o){add(zarm(w,h,l,{m:8,n:16,...o}),c,x,y,z,1,1,1,r)}
+ function oval(c,x,y,z,w,h=w,l=w,r){add(Math.max(w,h,l)>.12?friendBall:SPHM,c,x,y,z,w,h,l,r)}
+ function shell(c,x,y,z,w,h,l,r,o){add(zarm(w,h,l,{m:14,n:30,cs:1,...o}),c,x,y,z,1,1,1,r)}
  function disc(c,x,y,z,a,h,r=[Q,0,0]){add(CYL20,c,x,y,z,a,h,a,r)}
  function tube(c,pts,r){ztube(g,color(c),pts,pts.map(()=>r),{seg:7,sub:2,cap:1})}
  function fin(c,pts,z,depth=.1,r,x=0,y=0){
@@ -13973,7 +14007,8 @@ const gnorm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/
 // curved armor shell / tapered body: a loft of rounded-square sections along z. o: e (squareness), p (end roundness),
 // tf/tb width at the front/back, hf/hb height at the front/back, yf/yb center shift at the front/back (wedge snouts, sloped backs)
 function zarm(W,H,L,o){o=o||{};const e=o.e||3,pw=o.p||3.2,N=o.m||12,secs=[];
- for(let i=0;i<=N;i++){const t=-1+2*i/N,f=Math.max(.08,Math.pow(Math.max(0,1-Math.pow(Math.abs(t),pw)),1/pw)),a=Math.abs(t),fr=t>0;
+ // cs: rings sit closer together towards the ends, where the shape rounds off
+ for(let i=0;i<=N;i++){const t=o.cs?Math.sin(Math.PI/2*(-1+2*i/N)):-1+2*i/N,f=Math.max(o.cs?.02:.08,Math.pow(Math.max(0,1-Math.pow(Math.abs(t),pw)),1/pw)),a=Math.abs(t),fr=t>0;
   const kw=1+((fr?(o.tf==null?1:o.tf):(o.tb==null?1:o.tb))-1)*a,kh=1+((fr?(o.hf==null?1:o.hf):(o.hb==null?1:o.hb))-1)*a,dy=(fr?(o.yf||0):(o.yb||0))*a;
   secs.push([t*L/2,0,dy*H/2,W/2*f*kw,H/2*f*kh,e])}return zloft(secs,N+1,o.n||20)}
 // a flat plate cut to any outline (array of [x,y], counter-clockwise), depth along z, with a rounded bevel on both faces
