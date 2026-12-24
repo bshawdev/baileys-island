@@ -8372,12 +8372,12 @@ addEventListener('keydown',e=>{if(e.repeat&&keys[e.code])return;keys[e.code]=tru
  else if(state==='title'&&(e.code==='Enter'||e.code==='Space'))startGame();
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&state==='play')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
-function releaseAll(){for(const k in keys)keys[k]=false;btn.up=btn.dn=btn.a1=btn.a2=false;stick.x=stick.y=0;stick.id=null;knob.style.transform='';document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
+function releaseAll(){for(const k in keys)keys[k]=false;btn.up=btn.dn=btn.a1=btn.a2=btn.boost=false;stick.x=stick.y=0;stick.id=null;knob.style.transform='';document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
 addEventListener('blur',releaseAll);
 function readInput(){const k=keys;
  inp.x=clamp(((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.ArrowLeft)?1:0)+stick.x+GP.x,-1,1);
  inp.y=clamp(((k.KeyW||k.ArrowUp)?1:0)-((k.KeyS||k.ArrowDown)?1:0)-stick.y-GP.y,-1,1);
- inp.up=!!(k.Space||btn.up||GP.up);inp.dn=!!(k.ShiftLeft||k.ShiftRight||k.KeyC||btn.dn||GP.dn);inp.a1=!!(k.KeyF||btn.a1||GP.a1);inp.a2=!!(k.KeyG||btn.a2||GP.a2);inp.boost=!!(k.KeyB||btn.boost||GP.boost);inp.a1p=a1Edge;inp.a2p=a2Edge;a1Edge=a2Edge=false}
+ inp.up=!!(k.Space||btn.up||GP.up);inp.dn=!!(k.ShiftLeft||k.ShiftRight||k.KeyC||btn.dn||GP.dn);inp.a1=!!(k.KeyF||btn.a1||GP.a1);inp.a2=!!(k.KeyG||btn.a2||GP.a2);inp.boost=!!(k.KeyB||btn.boost||btn.a1&&P.mode===1||GP.boost);inp.a1p=a1Edge;inp.a2p=a2Edge;a1Edge=a2Edge=false}
 const stickEl=$('stick'),knob=$('knob');
 stickEl.addEventListener('pointerdown',e=>{e.preventDefault();stick.id=e.pointerId;try{stickEl.setPointerCapture(e.pointerId)}catch(_){}moveStick(e)});
 stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)moveStick(e)});
@@ -8420,7 +8420,7 @@ function actUI(){const m=P.mode;let a1=null,a2=null;
  if(m===4){a1=['Horn','i-horn'];a2=!P.sub?['Fire','i-fire']:null;$('upL').textContent=P.sub?'Rise':'Hop';$('dnL').textContent=P.sub?'Sink':'Dive'}
  $('a1L').textContent=a1?a1[0]:'';$('a1I').setAttribute('href','#'+(a1?a1[1]:'i-fire'));$('bA1').classList.toggle('inv',!a1);
  $('a2L').textContent=a2?a2[0]:'';$('a2I').setAttribute('href','#'+(a2?a2[1]:'i-horn'));$('bA2').classList.toggle('inv',!a2);
- $('kA1').textContent=a1?a1[0].toLowerCase():'—';$('kA2').textContent=a2?a2[0].toLowerCase():'—'}
+ $('kA1').textContent=a1?a1[0].toLowerCase():'—';$('kA2').textContent=a2?a2[0].toLowerCase():'—';const bb=$('bBoost');if(bb)bb.classList.toggle('inv',m===1)}
 function modeUI(){document.querySelectorAll('.fb').forEach(b=>b.classList.toggle('on',+b.dataset.m===P.mode));let i=ACT_INFO[P.mode];if(P.mode===5){const c=(ANIM[S.animal]||ANIM.trex).cat;i=c==='fly'?{up:'Fly up',kUp:'fly up',dn:'Down'}:c==='swim'?{up:'Swim up',kUp:'swim up',dn:'Dive'}:{up:'Jump',kUp:'jump'}}
  if(SPACE.on&&interior?.racing)i={up:'Up',kUp:'rise',dn:'Down'};
  $('upL').textContent=i.up;$('kUp').textContent=i.kUp;$('dnL').textContent=i.dn||'';$('bDn').classList.toggle('inv',!i.dn);actUI()}
@@ -9576,7 +9576,7 @@ function drawBigMap(cvs){const c=cvs.getContext('2d'),S2=cvs.width;c.imageSmooth
  const L=level();c.font=`bold ${BIGW?27:20}px Nunito,sans-serif`;c.textAlign='center';c.lineJoin='round';
  const label=(x,z,t,lock)=>{const a=tm(x),b=tm(z);c.lineWidth=7;c.strokeStyle='rgba(9,14,48,.92)';c.fillStyle=lock?'#9fb0d8':'#ffffff';c.strokeText(t,a,b);c.fillText(t,a,b)};
  for(const m of MISSIONS){if(!mShow(m))continue;c.fillStyle=S.mdone[m.id]?'#2fb36a':FORM_COL[m.form];c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(tm(m.b.x),tm(m.b.z),8,0,7);c.fill();c.stroke()}
- label(0,-130,'Town');label(MOUNT[0],MOUNT[1]-60,'Mountain');label(ISLET[0],ISLET[1]+60,'Lighthouse');label(STAD[0],STAD[1]+90,'Stadium');label(VOLC[0],VOLC[1]-140,'Volcano');label(ZC[0],ZC[1]-134,'Zoo');label(BEAR[0],BEAR[1]-82,'Bear Island');label(TIGER[0],TIGER[1]-82,'Tiger Island');label(178,178,'Farm');
+ label(0,-130,'Town');label(MOUNT[0],MOUNT[1]-60,'Mountain');label(ISLET[0]-58,ISLET[1]+62,'Lighthouse');label(STAD[0],STAD[1]+90,'Stadium');label(VOLC[0],VOLC[1]-140,'Volcano');label(ZC[0],ZC[1]-134,'Zoo');label(BEAR[0],BEAR[1]-82,'Bear Island');label(TIGER[0],TIGER[1]-82,'Tiger Island');label(178,178,'Farm');
  label(HQ[0],HQ[1]-195,L>=UNLOCK.hq?'Robot HQ':'Robot HQ (Level '+UNLOCK.hq+')',L<UNLOCK.hq);label(SHOP[0],SHOP[1]-150,L>=UNLOCK.shop?'Shop Island':'Shop Island (Level '+UNLOCK.shop+')',L<UNLOCK.shop);
  if(BIGW){c.font='900 40px Nunito,sans-serif';for(const l of LANDL)label(l.x,l.z-l.R-26,L>=UNLOCK.lands?l.name:l.name+' (Level '+UNLOCK.lands+')',L<UNLOCK.lands);c.font='bold 27px Nunito,sans-serif';label(LAND.wilds.T.x,LAND.wilds.T.z+66,'Jungle Temple',L<UNLOCK.lands);label(LAND.coral.wheel.x+10,LAND.coral.wheel.z+52,'Harbor Wheel',L<UNLOCK.lands);label(LAND.nova.x,LAND.nova.z+4,'Nova Spire',L<UNLOCK.lands);label(LAND.titan.x,LAND.titan.z+10,'Titan Engine',L<UNLOCK.lands)}
  for(const p of PLOTS)label(p.x,p.z+100,S.plots[p.id]?'My island':L>=UNLOCK.plots?'For sale: '+p.price:'Level '+UNLOCK.plots,L<UNLOCK.plots);
@@ -16948,7 +16948,7 @@ const BOOSTB=document.createElement('button');BOOSTB.id='bBoost';BOOSTB.classNam
 #selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab,0px) + 14px);display:flex;gap:12px;padding:27px 14px 9px;border-radius:36px;background:rgba(18,32,86,.78);border:3px solid rgba(90,190,255,.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 0 12px rgba(60,200,255,.5),0 6px 18px rgba(4,6,32,.45);z-index:4;max-width:96vw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #selbar.hide,#forms.selhide{display:none!important}#selbar .fb{flex:0 0 auto}#selbar .fb img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}#selbar .fb i{position:absolute;top:-23px;left:50%;transform:translateX(-50%);font:900 11px Nunito,system-ui;color:#fff;white-space:nowrap;font-style:normal;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #selbar .fb.x{background:radial-gradient(circle at 40% 28%,#ff7186,#e01237 62%,#a50b2a);border-color:#fff}#selbar .fb.x svg{width:26px;height:26px;color:#fff}
-.touch #selbar{bottom:auto;top:calc(var(--sat,0px) + 116px)}
+.touch #selbar{bottom:auto;top:calc(var(--sat,0px) + 116px)}#selbar .fb.x{position:sticky;right:0;z-index:2}@media (max-width:460px){#selbar{gap:4px;padding:24px 8px 8px}#selbar .fb{width:min(40px,calc((96vw - 22px)/var(--n,8) - 4px));height:min(40px,calc((96vw - 22px)/var(--n,8) - 4px))}#selbar .fb i{font-size:9px;top:-20px}#selbar .fb svg,#selbar .fb.x svg{width:62%;height:62%}}
 #bBoost{position:fixed;right:calc(var(--sar,0px) + 214px);bottom:calc(var(--sab,0px) + 22px);display:none;z-index:4;background:radial-gradient(circle at 45% 28%,#ffe07a,#ffb01f 52%,#e8790a);border-color:#ffe88e;color:#4b1c02;box-shadow:0 0 14px rgba(255,170,40,.7),0 6px 14px rgba(4,6,32,.4)}
 .touch #bBoost{display:block}@media (orientation:landscape) and (max-height:560px){.touch #bBoost{right:auto;left:calc(var(--sal,0px) + 150px);bottom:calc(var(--sab,0px) + 112px)}}#bBoost.held{transform:translateY(4px)}body.cine #bBoost,body.cine #selbar{display:none!important}
 .padf{outline:4px solid #ffd166!important;outline-offset:3px;box-shadow:0 0 0 8px rgba(255,209,102,.35)!important}
@@ -16964,7 +16964,7 @@ const CANS=[{id:'basicCannon',name:'Cannon',ic:'i-cannon',bg:'#ffffff'},{id:'wat
  {id:'megaCannon',name:'Mega',ic:'i-cannon',bg:'#ff7f8f'},{id:'plasma',name:'Plasma',ic:'i-cannon',bg:'#c79bff'},{id:'galaxy',name:'Galaxy',ic:'i-cannon',bg:'#7fa8ff'},{id:'hyper',name:'Hyper',ic:'i-cannon',bg:'#7ff4ff'}];
 const canOwned=c=>c.free||c.id==='basicCannon'||!!S.own[c.id];
 const SEL={kind:null,items:[],i:0};
-function selRender(){SELB.innerHTML=SEL.items.map((it,i)=>`<button class="fb ${it.on?'on':''} ${i===SEL.i&&GP.on?'padf':''}" data-si="${i}" aria-label="${it.name}" style="${it.bg?'--ic:'+it.bg:''}"><i>${it.name}</i>${it.img?`<img src="${it.img}" alt="">`:`<svg${it.bg&&!it.on?' style="color:'+it.bg+'"':''}><use href="#${it.ic}"/></svg>`}<b>${i+1}</b></button>`).join('')+`<button class="fb x" data-sx="1" aria-label="Back"><svg><use href="#i-x"/></svg></button>`;
+function selRender(){SELB.style.setProperty('--n',SEL.items.length+1);SELB.innerHTML=SEL.items.map((it,i)=>`<button class="fb ${it.on?'on':''} ${i===SEL.i&&GP.on?'padf':''}" data-si="${i}" aria-label="${it.name}" style="${it.bg?'--ic:'+it.bg:''}"><i>${it.name}</i>${it.img?`<img src="${it.img}" alt="">`:`<svg${it.bg&&!it.on?' style="color:'+it.bg+'"':''}><use href="#${it.ic}"/></svg>`}<b>${i+1}</b></button>`).join('')+`<button class="fb x" data-sx="1" aria-label="Back"><svg><use href="#i-x"/></svg></button>`;
  SELB.querySelectorAll('[data-si]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();selPick(+b.dataset.si)}));SELB.querySelector('[data-sx]').addEventListener('pointerdown',e=>{e.preventDefault();selClose(true)})}
 function selItems(){if(SEL.kind==='cannon')return CANS.filter(canOwned).map(c=>({id:c.id,name:c.name,ic:c.ic,bg:c.bg,on:(S.cannon||'basicCannon')===c.id}));
  return Object.entries(ANIM).map(([id,a])=>({id,name:a.name.replace('Robo-',''),img:ANIMG[id],on:P.mode===5&&S.animal===id}))}

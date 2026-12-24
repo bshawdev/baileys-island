@@ -77,7 +77,7 @@ svg.ic{width:24px;height:24px;flex:none}
 #keys kbd{display:inline-block;min-width:22px;margin:1px 2px 1px 0;padding:0 6px;border-radius:7px;background:#14225a;border:1.5px solid rgba(90,205,255,.8);color:#fff;text-shadow:none;text-align:center;font:inherit}
 .touch #keys{display:none}
 /* ---------- messages: Bolt says it in a bubble ---------- */
-#toast{position:fixed;left:50%;top:calc(var(--sat) + 116px);transform:translate(-50%,-10px);margin-left:34px;max-width:min(560px,calc(88vw - 90px));padding:12px 22px;
+#toast{position:fixed;left:50%;top:calc(var(--sat) + 116px);transform:translate(-50%,-10px);margin-left:34px;width:max-content;max-width:min(560px,calc(88vw - 90px));padding:12px 22px;
  border-radius:22px;background:var(--nv);border:3px solid var(--cy);color:#fff;font-weight:900;font-size:19px;line-height:1.25;text-align:center;opacity:0;transition:opacity .25s,transform .25s;
  box-shadow:var(--edge);pointer-events:none;text-wrap:balance}
 #toast::before{content:"";position:absolute;right:calc(100% + 10px);top:50%;width:74px;height:66px;margin-top:-36px;background:var(--bolt) center/contain no-repeat;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
@@ -208,13 +208,14 @@ button.big.danger{background:linear-gradient(180deg,#ff6b7f,#d5103a)!important;b
 @media (max-width:1000px){#lvl{min-width:150px}#lvl i{min-width:44px}#hud{gap:7px}}
 @media (max-width:760px){
  .touch #mgo{bottom:calc(var(--sab) + 190px);font-size:16px}
- #banner{top:calc(var(--sat) + 236px)}#banner.lv{padding:10px 44px 12px;max-width:80vw}#banner.lv b{font-size:36px}#banner.lv::before,#banner.lv::after{width:62px;height:62px;margin-top:-34px}#banner.lv::before{left:-32px}#banner.lv::after{right:-32px}
+ #banner{top:calc(var(--sat) + 246px)}#banner.lv{padding:10px 44px 12px;max-width:80vw}#banner.lv b{font-size:36px}#banner.lv::before,#banner.lv::after{width:62px;height:62px;margin-top:-34px}#banner.lv::before{left:-32px}#banner.lv::after{right:-32px}
  .touch #forms{bottom:auto;top:calc(var(--sat) + 116px)}
  .touch #obj{top:calc(var(--sat) + 192px)}
  #toast{top:calc(var(--sat) + 240px);font-size:16px}
  #ctx{top:auto;bottom:calc(var(--sab) + 200px)}
  #forms{gap:7px;padding:6px 9px}.fb{width:48px;height:48px;border-width:3px}.fb svg{width:31px;height:31px}#map{width:92px;height:92px}.pill{padding:0 10px 0 6px;font-size:16px;height:42px;border-radius:15px}.pill svg{width:25px;height:25px}.round{width:42px;height:42px;border-radius:14px}.round svg{width:22px;height:22px}
  #lvl{min-width:0;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:0 10px}#lvl b{font-size:13px}#lvl i{flex:none;height:8px}#hud{gap:5px;padding-left:calc(var(--sal) + 7px);padding-right:calc(var(--sar) + 7px)}}
+@media (max-width:460px){#misBtn{display:none}#hud{gap:4px}.pill{gap:5px;padding:0 9px 0 5px}#lvl{padding:0 9px}#map{width:86px;height:86px}#banner.lv b{font-size:30px}}
 @media (max-height:500px){
  #mgo{bottom:calc(var(--sab) + 84px);height:50px;font-size:16px}
  #banner{top:calc(var(--sat) + 62px)}#banner b{font-size:22px}#banner.lv b{font-size:34px}
