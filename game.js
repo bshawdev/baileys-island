@@ -9444,7 +9444,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground75';
+ groundMat.customProgramCacheKey=()=>'ground77';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC,uTrl;\n'+HQGL())}
@@ -9457,13 +9457,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    float tileW=fwidth(vTile),t=volcano?(vWp.y<vyb?7.:4.):mountain?4.:floor(vTile+.5);
    // Between a grass corner and a rock corner the number passes 5 and 6 (street, paving). Pick grass or rock there.
    if(t>4.5&&t<6.5&&tileW>.0004)t=vTile>5.6?7.:4.;
-   vec3 gCol=vCol;bool mtG=false;
+   vec3 rCol=vCol;vec3 gCol=vCol;bool mtG=false;
    ${BIGW?`// The town square and the robot base: paving stops at one clean line, with no in-between tiles or colours.
    if(vWp.y>1.){
     vec2 hq=abs(vWp.xz-vec2(${HQ[0].toFixed(1)},${HQ[1].toFixed(1)}));
     if(max(hq.x,hq.y)<165.){
      if(vTile>7.005){
       hq*=hq;bool lawn=sqrt(sqrt(dot(hq,hq)))>149.||hqL(vWp.xz)<0.;t=lawn?7.:12.;gCol=lawn?vec3(.0760,.2740,.0165):vec3(.2176,.2684,.3371);
+      // where the lawn runs out onto the beach it takes the colour the ground has there
+      if(lawn){float pw=(vTile-7.)/5.;vec3 nat=max((rCol-vec3(.2176,.2684,.3371)*pw)/max(1.-pw,.2),0.);gCol=mix(gCol,nat,1.-smoothstep(.35,.8,pw));}
       if(!lawn){vec2 sg=abs(fract(vWp.xz*.25)-.5)*4.;float sw=max(fwidth(vWp.x),fwidth(vWp.z));gCol*=1.-.36*(1.-smoothstep(.03,.05+sw*1.3,2.-max(sg.x,sg.y)))*(1.-smoothstep(.12,.55,sw));}
      }
     }else if(tileW>.0004&&vTile>7.005&&vTile<11.995){bool inn=max(abs(vWp.x),abs(vWp.z))<112.;t=inn?12.:7.;gCol=inn?vec3(.612,.579,.500):vec3(.0760,.2740,.0165);}
