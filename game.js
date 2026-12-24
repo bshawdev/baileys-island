@@ -713,6 +713,12 @@ function trackSq(a,r,ns,nc){const T=[],J=[],P=[],m=a-r,H=Math.PI/2,L=2*m/ns,d=H/
   for(let i=0;i<nc;i++){const t=q*H+i*d;J.push(on(t));T.push([...on(t+d/2),1]);for(let k=0;k<4;k++)P.push(on(t+k/4*d).slice(0,2))}
   for(let i=0;i<ns;i++){J.push([x+dx*L*i,z+dz*L*i,-t1]);T.push([x+dx*L*(i+.5),z+dz*L*(i+.5),-t1,0]);P.push([x+dx*L*i,z+dz*L*i])}}
  return{T,J,P,L,arc:r*d}}
+// a line of straight pieces that follows a circle becomes a finer one: every piece that bends a little at both of its ends is drawn as a true arc
+function fineArc(P,closed,step=2.2){const n0=P.length,dup=!closed&&n0>3&&Math.hypot(P[0][0]-P[n0-1][0],P[0][1]-P[n0-1][1])<.05;if(dup){const Q=fineArc(P.slice(0,-1),true,step);return[...Q,Q[0]]}
+ const n=n0,m=closed?n:n-1,at=i=>P[(i+n)%n],O=[],tau=i=>{if(!closed&&(i<=0||i>=n-1))return 0;const a=at(i-1),b=at(i),c=at(i+1),x=b[0]-a[0],z=b[1]-a[1],u=c[0]-b[0],w=c[1]-b[1];return Math.atan2(x*w-z*u,x*u+z*w)};
+ for(let i=0;i<m;i++){const a=at(i),b=at(i+1),l=Math.hypot(b[0]-a[0],b[1]-a[1]),t0=tau(i),t1=tau(i+1),A=Math.abs(t0),B=Math.abs(t1),d=Math.max(A,B);O.push(a);if(l<2.4||t0*t1<=0||d<.05||d>.3||Math.min(A,B)<.35*d)continue;
+  const R=l/(2*Math.sin(d/2)),k=Math.ceil(l/step),s=Math.sign(t0),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(let j=1;j<k;j++){const f=d*(j/k-.5),x=l/2+R*Math.sin(f),h=R*(Math.cos(f)-Math.cos(d/2))*s,q=a.map((v,e)=>v+(b[e]-v)*x/l);q[0]=a[0]+ux*x+uz*h;q[1]=a[1]+uz*x-ux*h;O.push(q)}}
+ if(!closed)O.push(P[n-1]);return O}
 function rsq(a,r,n=7){const p=[];for(const[sx,sz,d]of [[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]])for(let i=0;i<=n;i++){const t=(d+i*90/n)*Math.PI/180;p.push([sx*(a-r)+r*Math.cos(t),sz*(a-r)+r*Math.sin(t)])}return p}
 const lineD=(x,z,P,closed)=>{let d=1e9;const n=P.length;for(let i=closed?0:1;i<n;i++)d=Math.min(d,segDist(x,z,P[(i+n-1)%n],P[i]));return d};
 if(BIGW){
@@ -883,7 +889,11 @@ if(BIGW){
  const SL=[[0,0,55.8,55.8,6]];for(const s of [-1,1]){SL.push([s*83.6,0,19.4,55.8,5],[0,s*83.6,55.8,19.4,5]);for(const t of [-1,1]){SL.push([s*83.6,t*83.6,19.4,19.4,5],[s*168.4,t*168.4,32.4,32.4,5],[s*169.9,t*37.65,30.9,18.15,5],[t*37.65,s*169.9,18.15,30.9,5])}}
  const CELL=24,GR=new Map(),PDS=[],into=(o,u,v,r)=>{const m=r+4;for(let i=Math.floor((u-m)/CELL);i<=Math.floor((u+m)/CELL);i++)for(let j=Math.floor((v-m)/CELL);j<=Math.floor((v+m)/CELL);j++){const k=i*1000+j;(GR.get(k)||GR.set(k,[]).get(k)).push(o)}};
  for(const[n,u,v,yaw,o]of pl){const[w,d,r,W]=CP[n],s=o&&o.s||1,c=Math.cos(yaw),q=Math.sin(yaw),add=(lx,lz,hw,hd,rr0)=>{const o2={u:u+lx*c+lz*q,v:v-lx*q+lz*c,c,q,b:[0,0,hw,hd,rr0]};PDS.push(o2);into(o2,o2.u,o2.v,Math.hypot(hw,hd))};
-  add(0,0,w*s/2+1,d*s/2+1,r*s+1);for(const[,hw,sx]of W){const L=n==='aquarium'||n==='hotel'||n==='market'?20:15;add(sx*s,d*s/2+L/2-1,hw*s,L/2,.6)}}
+  add(0,0,w*s/2+1,d*s/2+1,r*s+1);
+  // a big house that stands across a corner of its square: its forecourt narrows towards the corner, so it stays on the square
+  const slant=Math.abs(Math.sin(2*yaw))>.5&&{aquarium:[[15,9.6],[10,14.6],[4.6,22]],market:[[15,11],[10,16],[4.6,23.6]],hotel:[[8.8,19.4]]}[n];
+  if(slant)for(const[hw,L]of slant)add(0,d*s/2+L/2-1,hw*s,L/2,2);
+  else for(const[,hw,sx]of W){const L=n==='aquarium'||n==='hotel'||n==='market'?20:15;add(sx*s,d*s/2+L/2-1,hw*s,L/2,.6)}}
  const CIR=[[0,6,24.5],[166,166,28.5]];for(const c of CIR)into({cir:c},c[0],c[1],c[2]);
  const rr0=(u,v,q)=>rr(u,v,q),slabAt=(u,v)=>{for(const q of SL)if(Math.abs(u-q[0])<q[2]&&Math.abs(v-q[1])<q[3]&&(q[0]*q[0]<2e4||q[1]*q[1]<2e4||rr(u,v,[0,0,200.8,200.8,37.8])<0))return q;return null};
  const dc=(u,v)=>{const a=Math.abs(u),b=Math.abs(v),S=slabAt(u,v),R=C.sd(u,v,C.ring,40);let q;
@@ -1799,7 +1809,7 @@ function cityArch(x,y,z,r,h){
  for(const [id,name,x,hex] of HQ_SHOPS){
   const c=col(hex,.56),z=181,back=169,front=193;
   box(tile,x,4.1,z,37,.2,27);
-  box(blue,x,10,back,34,12,.8);addBox(x,back,34,.8,17,2);
+  box(blue,x,10,back,BIGW?32:34,12,.8);addBox(x,back,34,.8,17,2);
   box(frost,x,16,z,35,2.3,26,1.01);addBox(x,z,35,26,17.15,14.85);
   box(c,x,17.64,z,34.5,1.39,25,.67);
   box(silver,x,18.4,z,31,.4,22,.18);
@@ -3094,7 +3104,7 @@ function layStreets(){
 }
 const GTOP=[]; // flat tops of the city blocks: their paving and lawns are painted by the ground shader
 if(BIGW){
- for(const r of LROADS){if(r.kind==='trail'||r.kind==='jungle'){{const RV=r.L.river,q=[];let c=[];for(const p of r.p){if(RV&&lineD(p[0]-r.L.x,p[1]-r.L.z,RV)<13.5){if(c.length>1)q.push(c);c=[]}else c.push(p)}if(c.length>1)q.push(c);if(r.kind==='jungle')for(const s of q){const e=s[s.length-1],o=SPANS.find(o=>o.id==='stone'&&dist2(o.p[0][0],o.p[0][1],e[0],e[1])<9);if(o)s.push(o.p[0].slice(0,2));street(s,r.w,r.kind,s.map(p=>landH(r.L,p[0],p[1])+.07))}}continue}street(r.kind!=='mine'?r.p:r.closed?(q=>[...q,q[0]])(crvN(r.p.slice(0,-1),3,true)):crvN(r.p,3),r.w,r.kind,r.L.g+.06)}
+ for(const r of LROADS){if(r.kind==='trail'||r.kind==='jungle'){{const RV=r.L.river,q=[];let c=[];for(const p of r.p){if(RV&&lineD(p[0]-r.L.x,p[1]-r.L.z,RV)<13.5){if(c.length>1)q.push(c);c=[]}else c.push(p)}if(c.length>1)q.push(c);if(r.kind==='jungle')for(const s of q){const e=s[s.length-1],o=SPANS.find(o=>o.id==='stone'&&dist2(o.p[0][0],o.p[0][1],e[0],e[1])<9);if(o)s.push(o.p[0].slice(0,2));street(s,r.w,r.kind,s.map(p=>landH(r.L,p[0],p[1])+.07))}}continue}street(fineArc(r.p),r.w,r.kind,r.L.g+.06)}
  // zebra crossings where Nova City's avenues meet
  {const N=LAND.nova;for(const u of [-105,105])for(const v of [-105,0,105])for(const[a,b]of [[u,v],[v,u]])for(const[dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){if(Math.abs(a+dx*20)>208||Math.abs(b+dz*20)>208)continue;ZEBRA.push([N.x+a+dx*8,N.z+b+dz*8]);for(let k=-3;k<=3;k++){const s=RD.a.length,x=N.x+a+dx*8+(dz?k*1.2:0),z=N.z+b+dz*8+(dx?k*1.2:0);RD.add(BOX,col(0xe8ecff,.34),[x,N.g+.09,z],[dx?2.6:.62,.02,dz?2.6:.62])}}}
  // ----- bridge decks -----
@@ -3148,7 +3158,7 @@ if(BIGW){
  }
  layStreets();
  // ----- a promenade follows the coast of the two flat cities, between the paving and the grass -----
- for(const[L,k,w,c,e]of [[LAND.nova,45,5.4,0xb6bfdc,K.cy],[LAND.coral,25.5,5,0xfff0da,0xffdf9a]]){const P=[];for(let i=0;i<=150;i++){const a=i/150*Math.PI*2,cu=Math.cos(a),sv=Math.sin(a);let r=L.R;for(let j=0;j<4;j++)r=(coastR(L,cu,sv)-k)/q4(cu,sv);const x=L.x+cu*r,z=L.z+sv*r;P.push([x,z])}
+ for(const[L,k,w,c,e]of [[LAND.nova,45,5.4,0xb6bfdc,K.cy],[LAND.coral,25.5,5,0xfff0da,0xffdf9a]]){const P=[];for(let i=0;i<=420;i++){const a=i/420*Math.PI*2,cu=Math.cos(a),sv=Math.sin(a);let r=L.R;for(let j=0;j<4;j++)r=(coastR(L,cu,sv)-k)/q4(cu,sv);const x=L.x+cu*r,z=L.z+sv*r;P.push([x,z])}
   // leave gaps where canals and roads cross it
   let run=[];const flush=()=>{if(run.length>1){strip(RD,run,w/2,-w/2,L.g+.09,col(c,.3),T.walk);for(const s of [-1,1])strip(RD,run,s*(w/2-.3),s*(w/2-.08),L.g+.1,col(e,.95),0)}run=[]};
   for(const p of P){const u=p[0]-L.x,v=p[1]-L.z;if(L.id==='coral'&&(Math.abs(u)<17||Math.abs(v)<17)||landRoadD(L,p[0],p[1])<3||SPANS.some(o=>o.kind==='high'&&lineD(p[0],p[1],o.p)<8)){flush();continue}run.push(p)}flush();
@@ -3157,7 +3167,7 @@ if(BIGW){
  // corner radius B = the same curve the road takes round that corner
  const B=3.4,bend=(p,a,x,b)=>{for(let i=0;i<=6;i++){const t=i/6,u=1-t;p.push([u*u*a[0]+2*u*t*x[0]+t*t*b[0],u*u*a[1]+2*u*t*x[1]+t*t*b[1]])}};
  const varc=(w,d,R)=>{const p=[];[[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]].forEach(([sx,sz,a0],q)=>{const r=R[q],n=r>20?8:4,at=i=>{const a=(a0+i*90/n)*Math.PI/180;return[sx*(w/2-r)+r*Math.cos(a),sz*(d/2-r)+r*Math.sin(a)]};if(r===B)bend(p,at(0),[sx*w/2,sz*d/2],at(n));else for(let i=0;i<=n;i++)p.push(at(i))});return p};
- const PAVP={},pave=(name,P,c,edge,w,far=1200,open)=>{PAVP[name]=P;KIT.def(name,{h:1,r:w*.7,near:far,far,shadow:false,hi:g=>{g.prism(P,open?[[-.6,1],[.26,1]]:[[-.6,1],[.2,1],[.26,.995]],col(c,.12),ST(13,{capC:col(c,.12),cap:open?0:undefined}));if(edge)g.prism(P,[[.06,1.0015],[.17,1.0015]],col(edge,1),{cap:0})}})};
+ const PAVP={},pave=(name,P0,c,edge,w,far=1200,open)=>{const P=fineArc(P0,true);PAVP[name]=P;KIT.def(name,{h:1,r:w*.7,near:far,far,shadow:false,hi:g=>{g.prism(P,open?[[-.6,1],[.26,1]]:[[-.6,1],[.2,1],[.26,.995]],col(c,.12),ST(13,{capC:col(c,.12),cap:open?0:undefined}));if(edge)g.prism(P,[[.06,1.0015],[.17,1.0015]],col(edge,1),{cap:0})}})};
  const N=LAND.nova;
  pave('nv_block',varc(96,96,[B,B,B,B]),0xb4b0ca,K.cy,95,1200,1);pave('nv_corner',varc(96,96,[45.5,B,B,B]),0xb4b0ca,K.cy,95,1200,1);
  {const P=[],R=64.51,v=k=>[R*Math.cos(k*Math.PI/24)-75,R*Math.sin(k*Math.PI/24)-75],f=4.5/(R*Math.sin(Math.PI/24)),a=v(0),b=v(1),x=[lerp(a[0],b[0],f),-70.5],l=dist2(a[0],a[1],b[0],b[1]),t=3.186,q=[x[0]+(b[0]-a[0])/l*t,x[1]+(b[1]-a[1])/l*t],w=([u,v])=>[v,u],E=25.5,F=-70.5;
@@ -3175,7 +3185,7 @@ if(BIGW){
   put('co_side',83.6,0,38.8,111.6);put('co_corner',83.6,83.6);fl(82,82,35,35);fl(83.6,72.6,38.8,16.8);fl(72.6,83.6,16.8,38.8);
   // the round outer corner in steps, so nobody floats above the street that runs round it
   put('co_out',168.4,168.4);fl(162.9,162.9,53.7,53.7);fl(168.4,149.5,64.8,27);fl(149.5,168.4,27,64.8);fl(167,156.8,61.9,41.5);fl(156.8,167,41.5,61.9);for(const k of [-1,1])put('co_strip',169.9,k*37.65,61.8,36.3)}
- {const lip=(P,cl)=>{const A=(cl?P.concat([P[0]]):P).map(([u,v])=>[C.x+u,C.z+v]);strip(W,A,-1.9,1.9,C.g+.34,col(0xffd9bd,.34),T.concrete);strip(W,A,-1.55,-1.3,C.g+.36,col(0xffdf9a,1));
+ {const lip=(P0,cl)=>{const P=fineArc(P0,cl),A=(cl?P.concat([P[0]]):P).map(([u,v])=>[C.x+u,C.z+v]);strip(W,A,-1.9,1.9,C.g+.34,col(0xffd9bd,.34),T.concrete);strip(W,A,-1.55,-1.3,C.g+.36,col(0xffdf9a,1));
    // the wall down to the canal bed
    for(let i=0;i+1<A.length;i++){const a=A[i],b=A[i+1],l=dist2(a[0],a[1],b[0],b[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,o=-1.9,s0=W.a.length;for(const[y0,y1,c]of [[-5,C.g-.35,col(0x8f7c84,.22)],[C.g-.35,C.g+.34,col(0xfff0da,.3)]]){const Q=(p,y)=>[p[0]+nx*o,y,p[1]+nz*o],V=[Q(a,y0),Q(b,y0),Q(b,y1),Q(a,y0),Q(b,y1),Q(a,y1)];for(const p of V)W.a.push(p[0],p[1],p[2],-nx,0,-nz,c[0],c[1],c[2],T.brick*2+c[3],(p[0]+p[2])/5,p[1]/3)}W.rec(s0,(a[0]+b[0])/2,(a[1]+b[1])/2,3);
     const n=Math.max(1,Math.round(l/4));for(let k=0;k<n;k++){const f=(k+.5)/n;addBox(lerp(a[0],b[0],f)+nx*.6,lerp(a[1],b[1],f)+nz*.6,4.4,4.4,C.g+.34,C.g-3,true)}}};
@@ -3626,7 +3636,7 @@ if(BIGW){
  const w={x:X(166),z:Z(166),y:gs,yaw:Math.PI/4,R:29.4};L.wheel=w;KIT.put('wheel_base',w.x,gs,w.z,w.yaw,{nobox:1});for(const s of [-1,1])for(const t of [-1,1]){const a=s*15.4,b=t*6.8;landSolid({x:w.x+a*Math.cos(w.yaw)+b*Math.sin(w.yaw),z:w.z-a*Math.sin(w.yaw)+b*Math.cos(w.yaw),r:2.6,top:gs+12,plane:true})}landSolid({x:w.x,z:w.z,r:7,top:gs+8,plane:true});landSolid({x:w.x,z:w.z,r:10,bot:gs+22,top:gs+58,plane:true});addBox(w.x,w.z,30,30,gs+1.05,gs-3,true);
  w.rim=KIT.put('wheel_rim',w.x,gs+36,w.z,w.yaw,{dyn:1});w.pods=Array.from({length:12},(_,i)=>KIT.put('wheel_pod',w.x,gs+36,w.z,w.yaw,{dyn:1,tint:[0xff7a80,0x5fe0d6,0xffc46a][i%3]}));
  for(let i=0;i<14;i++){const a=(i+.5)/14*Math.PI*2;put(i%2?'co_flow':'basket',166+26*Math.sin(a),166+26*Math.cos(a),a)}for(const[u,v]of [[140,166],[166,140]])put('bulbs',u,v,u>v?H2:0);
- for(const[a,b]of [[-1,-1],[1,-1],[-1,1]]){put('umbrella',a*143,b*153,0,{tint:PKT});put('umbrella',a*153,b*143,0,{tint:TQT})}
+ for(const[a,b]of [[-1,-1],[1,-1],[-1,1]]){put('umbrella',a*146.5,b*155,0,{tint:PKT});put('umbrella',a*155,b*146.5,0,{tint:TQT})}
  {const k=KIT.put('tankfish',0,0,0,0,{dyn:1});k.hide=true;L.tank=[];const yaw=Math.PI/4,c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<9;i++)L.tank.push({it:KIT.put('tankfish',0,0,0,0,{dyn:1,tint:[0xff7a2e,0xffd23d,0x5fd0ff,0xff6fb0,0xffffff][i%5]}),ph:i*1.7,sp:.5+.2*(i%3),y:6+i%4*1.9,s,c})}
  // rope fences with lights along the canals
  {const near=(x,z)=>SPANS.some(o=>o.p&&lineD(x,z,o.p)<7)||landRoadD(L,x,z)<2.4||KIT.types.get('dock').items.some(d=>dist2(d.x,d.z,x,z)<8.6),run=(P,cl)=>{const p=pathOf(P.map(([u,v])=>[X(u),Z(v)]),cl),n=Math.round(p.len/6.5);for(let i=0;i<n;i++){const q=pathAt(p,(i+.5)*p.len/n);if(near(q.x,q.z))continue;KIT.put('co_rope',q.x,C0(q.x,q.z),q.z,q.yaw)}},C0=(x,z)=>g0+.34;
@@ -3763,7 +3773,9 @@ if(BIGW){
    g.pad(SV,archP(13,12,14,0,1),12.4,5,2.4,{flat:1,raw:1,n:14,m:[.3,.3]});g.pane(DK,arcO(10.6,10.4,12),0,1,13.4,0,WG(5,4));g.pad(RD,archP(16.6,14,14,0,1).slice(2,-2),11,3,1,{raw:1,n:10,m:[.24,.05]});
    for(let i=0;i<4;i++)g.rb(SV2,0,1.05-i*.26,16.2+i*1.1,18+i*1.6,.34,1.3,.1);for(const s of [-1,1])for(const x of [16,24,32,39])post(g,s*x,17.2,2);
    // great pipes into the rock
-   for(const s of [-1,1]){pipe(g,[[s*36,33,-5],[s*43,33,-4],[s*46.5,29,-3],[s*46.5,16,-2],[s*46.5,1,-1]],2.7,[[s*46.5,20,-2.3],[s*46.5,9,-1.6]]);pipe(g,[[s*40,25,-9],[s*50,24,-9],[s*56,20,-9],[s*58,12,-9]],2.2,[[s*50,24,-9,0,H2]])}},
+   for(const s of [-1,1]){pipe(g,[[s*36,33,-5],[s*43,33,-4],[s*46.5,29,-3],[s*46.5,16,-2],[s*46.5,7,-1.4],[s*46.5,-1.6,-1]],2.7,[[s*46.5,20,-2.3],[s*46.5,9,-1.6]]);pipe(g,[[s*40,25,-9],[s*50,24,-9],[s*56,20.4,-9],[s*58.4,14,-9],[s*58.6,6,-9],[s*58.6,-1.6,-9]],2.2,[[s*50,24,-9,0,H2],[s*58.6,8,-9]]);
+    // both stand in the ground on a wide foot
+    for(const[x,z,r]of [[46.5,-1.1,2.7],[58.6,-9,2.2]]){g.cyl(ST2,s*x,.3,z,r*1.62,1.0,r*1.56,28,0,MET);g.cyl(SV,s*x,1.05,z,r*1.36,.6,r*1.2,28,0,MET);g.cyl(AM,s*x,.62,z,r*1.6,.16,r*1.6,28);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;g.cyl(DK,s*x+Math.cos(a)*r*1.47,.92,z+Math.sin(a)*r*1.47,.26,.3,.22,8)}}}},
   lo:g=>{g.box(ST2,0,6,5,66,12,16);g.box(SV,0,8,11,30,14,6);g.box(C(0xffb030,.95),0,6,14.2,10,9,.4);for(const[x,y,R]of [[0,33,15.4],[-28,24,11.6],[28,24,11.6]]){g.cyl(SV,x,y,-4,R*1.42,15,R*1.42,16,[H2,0,0]);g.cyl(RD,x,y,3.8,R*1.06,1.4,R*1.06,16,[H2,0,0]);g.cyl(C(0xff9a24,1),x,y,4.6,R*.86,.6,R*.86,16,[H2,0,0])}g.box(SV,0,52,-3,25,14,10);g.box(CYN,0,53,2.4,10.6,2,.2);for(const s of [-1,1])g.box(SV2,s*46.5,16,-2,5,32,5)}});
  const EN0=C(0xa5a2b2,.32);
  KIT.def('turbine',{dyn:true,h:2,r:1.6,near:460,far:3600,hi:g=>{g.cyl(C(0x8a2c08,.5),0,0,-.1,.84,.06,.84,32,[H2,0,0]);const n=16,rot=([u,v],a)=>[u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a)];
@@ -3808,7 +3820,6 @@ if(BIGW){
  L.rocks=[];L.top=(u,v)=>{let h=gy(u,v);for(const q of L.rocks){const dx=u-q.u,dz=v-q.v;if(dx*dx+dz*dz>q.S*q.S*190)continue;const c=Math.cos(q.yaw),s=Math.sin(q.yaw),lx=(dx*c-dz*s)/q.S,lz=(dx*s+dz*c)/q.S;if(lz>.4||lz<-11.4)continue;for(const[x,w,H]of L.cols[q.k])if(Math.abs(lx-x)<w*.5)h=Math.max(h,q.y+H*q.sy)}return h};
  for(const[mu,mv,e,T]of L.mesas){let base=0;T.forEach(([r,t],k)=>{const S=mu?1.03:1.55,N=240,A=[0];for(let i=1;i<=N;i++){const a=(i-.5)/N*Math.PI*2;A.push(A[i-1]+r*Math.hypot(Math.sin(a)*e,Math.cos(a))*Math.PI*2/N)}
    const n=Math.max(5,Math.round(A[N]/(11.8*S)));for(let i=0,j=0;i<n;i++){const s=(i+.35*(k&1))/n*A[N];while(j<N-1&&A[j+1]<s)j++;const a=(j+(s-A[j])/(A[j+1]-A[j]))/N*Math.PI*2,w=T[0][0]*(.05*Math.sin(5*a+mu)+.035*Math.sin(9*a+mv)),rr=r-w-.2,u=mu+Math.cos(a)*rr*e,v=mv+Math.sin(a)*rr;
-   if(mu===0&&Math.abs(u)<52&&v<-20)continue; // the engine fills this face
    const q={u,v,k:(i*7+k*3+Math.round(Math.abs(mu)))%4,y:g0+base,yaw:Math.atan2(Math.cos(a)/e,Math.sin(a))+.14*(hsh(i,mu+k)-.5),S,sy:t/10*(.98+.06*hsh(mu+i*1.7,k+mv))};L.rocks.push(q);KIT.put('tcliff'+q.k,X(u),q.y,Z(v),q.yaw,{keep:1,sy:q.sy,s:S,nobox:1})}base+=t});
   // green ledges and crystals on top
   for(let i=0;i<(mu?5:16);i++){const a=i*2.4+mu,r=T[0][0]*(.35+.5*hsh(i,mu)),u=mu+Math.cos(a)*r*e,v=mv+Math.sin(a)*r;if(mu===0&&Math.abs(u)<45&&v<14)continue;KIT.put(i%4===0?'crystal':i%3===1?'tboulder':i%2?'p_bush':'p_bush2',X(u),L.top(u,v),Z(v),a,{s:i%4===0?1.3+hsh(i,2):1.5})}}
@@ -9631,7 +9642,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground77';
+ groundMat.customProgramCacheKey=()=>'ground78';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC,uTrl;\n'+HQGL())}
@@ -9661,7 +9672,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(mountain){float gk=(vCol.g-vCol.b)/(vCol.g+vCol.b+.0001);
     // flat ledges between the rocks carry turf too
     float lg=min(.5,(inverseTransformDirection(normalize(vNormal),viewMatrix).y-.655)*3.4+.42*(vnz(vWp.xz*.33)*.7+vnz(vWp.xz*1.1)*.3-.5))*step(20.,vWp.y);bool lb=lg>gk;gk=max(gk,lg);mtG=gk>0.;
-    if(mtG){t=7.;gCol=mix(vec3(.030,.125,.010),lb?vec3(.046,.196,.011):vCol,smoothstep(0.,lb?.4:.7,gk));}
+    if(mtG){t=7.;gCol=mix(vec3(.030,.125,.010),lb?vec3(.046,.196,.011):vec3(min(vCol.r,vCol.g*.42),vCol.g,min(vCol.b,vCol.g*.09)),smoothstep(0.,lb?.4:.7,gk));}
     else gCol=mix(vec3(.150,.050,.285),vec3(.255,.095,.45),smoothstep(20.,140.,vWp.y))*(1.-.5*smoothstep(-.2,0.,gk));
    }`:''}
    // The new lands pick their surface per pixel from the painted colour, so paving, trails and cliffs meet cleanly.
@@ -9951,6 +9962,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const X=cx+j,Z=cz+k;if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]|=bit}}};
   for(const r of ROADS)for(let i=0;i+1<r.length;i++)mark(r[i][0],r[i][1],r[i+1][0],r[i+1][1],13);mark(RUNWAY[0][0],RUNWAY[0][1],RUNWAY[1][0],RUNWAY[1][1],28);mark(HQRUN[0][0],HQRUN[0][1],HQRUN[1][0],HQRUN[1][1],28);
   for(const r of LROADS)if(r.L===LAND.nova||r.L===LAND.coral)for(let i=0;i+1<r.p.length;i++)mark(r.p[i][0],r.p[i][1],r.p[i+1][0],r.p[i+1][1],r.w-1,2); // no grass on the new cities' roads
+  if(BIGW)for(const L of [LAND.nova,LAND.coral])for(let i=0;i+1<L.prom.length;i++)mark(L.prom[i][0],L.prom[i][1],L.prom[i+1][0],L.prom[i+1][1],3.9,2); // nor on the walks along their coast
   for(const[r,w]of [[HQ_FEED,15],[HQ_LOOP,14],[[[-712,120],[-592,120]],20],[[[-292,120],[-270,120]],20]])for(let i=0;i+1<r.length;i++)mark(r[i][0],r[i][1],r[i+1][0],r[i+1][1],w,3); // the roads of the base
   for(const o of SPANS)if(o.kind==='high'||o.kind==='arch')for(let i=0;i+1<o.p.length;i++){const a=o.p[i],b=o.p[i+1];if(a[2]-H(a[0],a[1])<3)mark(a[0],a[1],b[0],b[1],10,3)} // nor where the bridges come ashore
   for(const b of boxes){for(let x=b.x0-1;x<=b.x1+1;x+=CS)for(let z=b.z0-1;z<=b.z1+1;z+=CS){const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X>=0&&Z>=0&&X<MW&&Z<MH)mask[Z*MW+X]=1}}
