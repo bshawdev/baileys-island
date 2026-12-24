@@ -347,7 +347,7 @@ try{const THREE=await import('three');
 }catch(e){console.warn('three.js could not load, using the classic renderer',e)}
 try{if(window.KM_GZ&&window.DecompressionStream){const s=atob(window.KM_GZ),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);window.KM_BIN=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}}catch(e){console.warn('models off',e)}try{delete window.KM_GZ}catch(e){}
 if(window.TEX_JPG){window.TEXI={};try{await Promise.all(Object.entries(window.TEX_JPG).map(async([k,u])=>{const im=new Image();im.src=u;await im.decode();window.TEXI[k]=im}))}catch(e){console.warn('textures off',e)}}
-const g=document.createElement('script');g.src='game.js?v=54';document.body.appendChild(g);
+const g=document.createElement('script');g.src='game.js?v=55';document.body.appendChild(g);
 </script>
 </body>
 </html>
