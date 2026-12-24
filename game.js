@@ -6911,15 +6911,15 @@ const BFX=(()=>{
   cell(10,s=>{x.fillStyle='#fff';x.beginPath();x.moveTo(s*.06,s*.5);x.bezierCurveTo(s*.3,s*.12,s*.7,s*.14,s*.94,s*.5);x.bezierCurveTo(s*.7,s*.86,s*.3,s*.88,s*.06,s*.5);x.fill();x.fillStyle='rgba(120,120,120,.45)';x.beginPath();x.moveTo(s*.06,s*.5);x.bezierCurveTo(s*.3,s*.88,s*.7,s*.86,s*.94,s*.5);x.closePath();x.fill();x.strokeStyle='rgba(255,255,255,1)';x.lineWidth=s*.03;x.beginPath();x.moveTo(s*.08,s*.5);x.lineTo(s*.92,s*.5);x.stroke()});
   cell(11,s=>{x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.arc(s/2,s/2,s*.42,0,7);x.fill();x.lineWidth=s*.045;x.strokeStyle='rgba(255,255,255,.95)';x.beginPath();x.arc(s/2,s/2,s*.42,0,7);x.stroke();x.lineCap='round';x.lineWidth=s*.06;x.beginPath();x.arc(s/2,s/2,s*.29,3.5,4.5);x.stroke();rad(s*.66,s*.68,s*.09,[[0,'rgba(255,255,255,.9)'],[1,'rgba(255,255,255,0)']])});
   const t=new TH.CanvasTexture(cv);t.colorSpace=TH.NoColorSpace;t.generateMipmaps=true;t.minFilter=TH.LinearMipmapLinearFilter;t.anisotropy=4;return t}
- const VS=`attribute vec3 iP;attribute vec4 iC;attribute vec4 iD;attribute vec3 iV;varying vec2 vUv;varying vec4 vC;
+ const VS=`attribute vec3 iP;attribute vec4 iC;attribute vec4 iD;attribute vec3 iV;attribute float iG;varying vec2 vUv;varying vec4 vC;varying float vG;
 void main(){vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);vec3 U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  vec2 q=position.xy;vec2 d=vec2(cos(iD.y),sin(iD.y));if(iD.z>7.5&&iD.z<8.5||iD.z>9.5&&iD.z<10.5)q.y*=.14+.86*abs(cos(iD.y*1.7)); // flakes and leaves tumble
  if(iD.w>0.){vec2 sv=vec2(dot(iV,R),dot(iV,U));float l=length(sv);if(l>1e-3)d=sv/l;q.x*=1.+iD.w*l;}
- vec2 r=vec2(q.x*d.x-q.y*d.y,q.x*d.y+q.y*d.x);vec3 wp=iP+(R*r.x+U*r.y)*iD.x;
+ vec2 r=vec2(q.x*d.x-q.y*d.y,q.x*d.y+q.y*d.x);vec3 wp=iP+(R*r.x+U*r.y)*iD.x;vG=clamp((wp.y-iG)/max(.4,iD.x*.24),-1.,9.);
  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
  vec2 uu=uv*.96+.02;vUv=vec2((uu.x+mod(iD.z,4.))*.25,(uu.y+2.-floor(iD.z/4.))/3.);vC=iC;}`;
- const FS=`uniform sampler2D uT;varying vec2 vUv;varying vec4 vC;
-void main(){vec4 t=texture2D(uT,vUv);float a=t.a*vC.a;if(a<.004)discard;gl_FragColor=vec4(vC.rgb*t.rgb,a);
+ const FS=`uniform sampler2D uT;varying vec2 vUv;varying vec4 vC;varying float vG;
+void main(){vec4 t=texture2D(uT,vUv);float a=t.a*vC.a*smoothstep(.04,1.,vG);if(a<.004)discard;gl_FragColor=vec4(vC.rgb*t.rgb,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
@@ -6928,9 +6928,9 @@ void main(){vec4 t=texture2D(uT,vUv);float a=t.a*vC.a;if(a<.004)discard;gl_FragC
   const g=new TH.InstancedBufferGeometry();
   g.setAttribute('position',new TH.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],3));
   g.setAttribute('uv',new TH.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);
-  const data=new Float32Array(max*14),ib=new TH.InstancedInterleavedBuffer(data,14);ib.setUsage(TH.DynamicDrawUsage);
+  const data=new Float32Array(max*15),ib=new TH.InstancedInterleavedBuffer(data,15);ib.setUsage(TH.DynamicDrawUsage);
   g.setAttribute('iP',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('iC',new TH.InterleavedBufferAttribute(ib,4,3));
-  g.setAttribute('iD',new TH.InterleavedBufferAttribute(ib,4,7));g.setAttribute('iV',new TH.InterleavedBufferAttribute(ib,3,11));g.instanceCount=0;
+  g.setAttribute('iD',new TH.InterleavedBufferAttribute(ib,4,7));g.setAttribute('iV',new TH.InterleavedBufferAttribute(ib,3,11));g.setAttribute('iG',new TH.InterleavedBufferAttribute(ib,1,14));g.instanceCount=0;
   const m=new TH.ShaderMaterial({uniforms:{uT:{value:atlas}},vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,blending:additive?TH.AdditiveBlending:TH.NormalBlending});
   const o=new TH.Mesh(g,m);o.frustumCulled=false;o.renderOrder=additive?8:7;scene.add(o);
   const sys={list:[],o,
@@ -6942,14 +6942,14 @@ void main(){vec4 t=texture2D(uT,vUv);float a=t.a*vC.a;if(a<.004)discard;gl_FragC
      if(p.c2){const w=u<.5?u*2:(u-.5)*2,a0=u<.5?c0:c1,a1=u<.5?c1:p.c2;r=a0[0]+(a1[0]-a0[0])*w;gg=a0[1]+(a1[1]-a0[1])*w;b=a0[2]+(a1[2]-a0[2])*w}
      else{r=c0[0]+(c1[0]-c0[0])*u;gg=c0[1]+(c1[1]-c0[1])*u;b=c0[2]+(c1[2]-c0[2])*u}
      const al=(p.a==null?1:p.a)*Math.min(1,u/(p.fi||.08))*Math.pow(1-u,p.ap||1);
-     d[k]=p.x;d[k+1]=p.y;d[k+2]=p.z;d[k+3]=r;d[k+4]=gg;d[k+5]=b;d[k+6]=al;d[k+7]=sz;d[k+8]=p.r||0;d[k+9]=p.f||0;d[k+10]=p.st||0;d[k+11]=p.vx||0;d[k+12]=p.vy||0;d[k+13]=p.vz||0;k+=14}
-    g.instanceCount=k/14;if(ib.clearUpdateRanges){ib.clearUpdateRanges();ib.addUpdateRange(0,Math.max(14,k))}ib.needsUpdate=true}};
+     d[k]=p.x;d[k+1]=p.y;d[k+2]=p.z;d[k+3]=r;d[k+4]=gg;d[k+5]=b;d[k+6]=al;d[k+7]=sz;d[k+8]=p.r||0;d[k+9]=p.f||0;d[k+10]=p.st||0;d[k+11]=p.vx||0;d[k+12]=p.vy||0;d[k+13]=p.vz||0;d[k+14]=p.gy==null?-1e5:p.gy;k+=15}
+    g.instanceCount=k/15;if(ib.clearUpdateRanges){ib.clearUpdateRanges();ib.addUpdateRange(0,Math.max(15,k))}ib.needsUpdate=true}};
   return sys};
  // A flat glowing ring (shockwave, ripple or smoke ring) with any facing.
- function mkRing(scene){const m=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3()},uA:{value:0},uW:{value:.12}},transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,
+ function mkRing(scene){const m=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3()},uA:{value:0},uW:{value:.12},uG:{value:new TH.Vector2(-9,1)}},transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,
    vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform vec3 uC;uniform float uA,uW;varying vec2 vU;void main(){float d=length(vU);float e=1.-smoothstep(.94,1.,d);
-float r=e*smoothstep(1.-uW*2.4,1.-uW*.35,d);float inner=e*.16*smoothstep(.25,1.,d);float a=(r+inner)*uA;if(a<.004)discard;gl_FragColor=vec4(uC,a);
+   fragmentShader:`uniform vec3 uC;uniform float uA,uW;uniform vec2 uG;varying vec2 vU;void main(){float d=length(vU);float e=1.-smoothstep(.94,1.,d);
+float r=e*smoothstep(1.-uW*2.4,1.-uW*.35,d);float inner=e*.16*smoothstep(.25,1.,d);float a=(r+inner)*uA*smoothstep(uG.x,uG.x+uG.y,vU.y);if(a<.004)discard;gl_FragColor=vec4(uC,a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
@@ -6957,14 +6957,16 @@ float r=e*smoothstep(1.-uW*2.4,1.-uW*.35,d);float inner=e*.16*smoothstep(.25,1.,
  F.install=(th,scene)=>{TH=th;atlas=drawAtlas();A=F.spriteSys(scene,4000,true);N=F.spriteSys(scene,2500,false);
   for(let i=0;i<28;i++)RINGS.push(mkRing(scene));
   light=new TH.PointLight(0xffa040,0,70,1.4);scene.add(light);F.inst=true};
- const P=o=>{if(!F.inst)return;(o.add===false?N:A).push(o)};F.P=P;
+ const GC=[0,0,0,-1];
+ const P=o=>{if(!F.inst)return;if(o.gy==null&&Math.max(o.s0,o.s1||0)>2.6){if(GC[3]!==time||Math.abs(GC[0]-o.x)>2.5||Math.abs(GC[1]-o.z)>2.5){GC[0]=o.x;GC[1]=o.z;GC[3]=time;GC[2]=Math.max(SPACE.on||TEMPLE_IN()?-1e5:SEA,groundAt(o.x,o.z,o.y+1))}o.gy=GC[2]}(o.add===false?N:A).push(o)};F.P=P;
  F.ring=(x,y,z,nx,ny,nz,r0,r1,L,c,a,w,add)=>{if(!F.inst)return;let best=RINGS[0];for(const q of RINGS){if(q.t>=q.L){best=q;break}if(q.L-q.t<best.L-best.t)best=q}
-  const q=best;q.t=0;q.L=L;q.r0=r0;q.r1=r1;q.a=a;q.o.position.set(x,y,z);const n=new TH.Vector3(nx,ny,nz).normalize();q.o.quaternion.setFromUnitVectors(new TH.Vector3(0,0,1),n);
+  const q=best;q.t=0;q.L=L;q.gy=Math.abs(ny)<.3?groundAt(x,z,y+1):-1e6;q.r0=r0; // a standing ring fades out just above the ground
+  q.r1=r1;q.a=a;q.o.position.set(x,y,z);const n=new TH.Vector3(nx,ny,nz).normalize();q.o.quaternion.setFromUnitVectors(new TH.Vector3(0,0,1),n);
   q.m.uniforms.uC.value.set(c[0],c[1],c[2]);q.m.uniforms.uW.value=w||.12;q.m.blending=add===false?TH.NormalBlending:TH.AdditiveBlending};
  F.flash=(x,y,z,hex,k)=>{if(!F.inst||k<LT.k*Math.exp(-LT.t*9)*.8)return;light.position.set(x,y,z);light.color.setHex(hex);LT.k=k;LT.t=0};
  F.step=dt=>{if(!F.inst||!dt)return;A.step(dt);N.step(dt);for(const q of RINGS)if(q.t<q.L)q.t+=dt;LT.t+=dt};
  F.sync=()=>{if(!F.inst)return;const on=F.ok();if(!on){A.list.length=0;N.list.length=0}A.sync(on);N.sync(on);
-  for(const q of RINGS){if(!on||q.t>=q.L){q.o.visible=false;continue}const u=q.t/q.L,e=1-Math.pow(1-u,3),r=q.r0+(q.r1-q.r0)*e;q.o.visible=true;q.o.scale.set(r,r,r);q.m.uniforms.uA.value=q.a*Math.pow(1-u,1.4)*Math.min(1,u/.06)}
+  for(const q of RINGS){if(!on||q.t>=q.L){q.o.visible=false;continue}const u=q.t/q.L,e=1-Math.pow(1-u,3),r=q.r0+(q.r1-q.r0)*e;q.o.visible=true;q.o.scale.set(r,r,r);q.m.uniforms.uG.value.set((q.gy-q.o.position.y)/r+.02,Math.min(1,2.4/r));q.m.uniforms.uA.value=q.a*Math.pow(1-u,1.4)*Math.min(1,u/.06)}
   light.intensity=on?160*LT.k*Math.exp(-LT.t*9):0};
  // ---- building blocks ----
  const glow=(x,y,z,s,c,L,a,s1)=>P({x,y,z,vx:0,vy:0,vz:0,L,s0:s,s1:s1==null?s*1.12:s1,c0:c,a:a==null?1:a,f:0,fi:.01,ap:1.5});
