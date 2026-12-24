@@ -5376,10 +5376,10 @@ void main(){float r=length(vU),a=atan(vU.y,vU.x)/6.28318+.5;if(r>1.)discard;vec3
  // the Omega ball: boiling violet and white light, and the thin dome of the shock wave racing ahead of it
   const NO=`float vh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(vh(i),vh(i+vec3(1.,0.,0.)),f.x),mix(vh(i+vec3(0.,1.,0.)),vh(i+vec3(1.,1.,0.)),f.x),f.y),mix(mix(vh(i+vec3(0.,0.,1.)),vh(i+vec3(1.,0.,1.)),f.x),mix(vh(i+vec3(0.,1.,1.)),vh(i+vec3(1.,1.,1.)),f.x),f.y),f.z);}`,VSN='varying vec3 vN,vV,vO;void main(){vO=position;vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
   const sg=new TH.SphereGeometry(1,64,40);core=add(sg,new TH.ShaderMaterial({uniforms:uni,toneMapped:false,vertexShader:VSN,fragmentShader:`varying vec3 vN,vV,vO;uniform float uT;${NO}void main(){float f=max(dot(normalize(vN),normalize(vV)),0.);vec3 q=vO*3.2+vec3(0.,-uT*.9,uT*.35);float n=vn(q)*.55+vn(q*2.3+4.)*.3+vn(q*5.1)*.15,fl=pow(1.-abs(2.*vn(q*1.6+n*1.5)-1.),9.);
- vec3 c=mix(vec3(.30,.05,.95),vec3(.95,.42,1.25),smoothstep(.25,.62,n));c=mix(c,vec3(1.35,1.25,1.5),smoothstep(.55,1.05,f+.55*(n-.5)));c+=vec3(.9,1.2,1.5)*fl*.9;c+=vec3(.35,.75,1.5)*pow(1.-f,3.)*1.6;gl_FragColor=vec4(c,1.);
+ vec3 c=mix(vec3(.16,.02,.62),vec3(.62,.2,1.05),smoothstep(.25,.62,n));c=mix(c,vec3(1.12,1.02,1.25),smoothstep(.72,1.12,f+.55*(n-.5)));c+=vec3(.7,1.,1.3)*fl*.75;c+=vec3(.25,.6,1.3)*pow(1.-f,3.)*1.4;gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`}),1);
-  dome=add(sg,new TH.ShaderMaterial({uniforms:uni,transparent:true,depthWrite:false,side:TH.DoubleSide,blending:TH.AdditiveBlending,toneMapped:false,vertexShader:VSN,fragmentShader:`varying vec3 vN,vV,vO;uniform float uT;${NO}void main(){float f=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-f,3.2),n=vn(vO*6.+vec3(0.,-uT*1.6,0.));vec3 c=(vec3(.25,.75,1.4)*r*1.5+vec3(.7,.35,1.4)*r*r*1.6)*(.65+.7*n);gl_FragColor=vec4(c,1.);
+  dome=add(sg,new TH.ShaderMaterial({uniforms:uni,transparent:true,depthWrite:false,side:TH.DoubleSide,blending:TH.AdditiveBlending,toneMapped:false,vertexShader:VSN,fragmentShader:`varying vec3 vN,vV,vO;uniform float uT;${NO}void main(){float f=abs(dot(normalize(vN),normalize(vV))),r=pow(1.-f,3.2),n=vn(vO*6.+vec3(0.,-uT*1.6,0.));vec3 c=(vec3(.16,.6,1.25)*r*1.1+vec3(.6,.3,1.3)*r*r*1.3)*(.5+.8*n);gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`}),5);for(const m of [core,dome])m.matrixAutoUpdate=true;
   G.ok=true};
@@ -10628,7 +10628,7 @@ function stepOmega(dt){OM.t+=dt;if(ENDX.on){ENDX.step(dt);return}const t=OM.t,cy
   const r=OM.r,p=[OMC[0],cy,OMC[1]];for(const n of [OM.core,OM.shell,OM.outer,OM.ring,OM.ring2])n.vis=true;OM.outer.p=p;const ro=r*(1.18+.04*Math.sin(t*14));OM.outer.s=[ro,ro,ro];
   OM.core.p=p;OM.core.s=[r*.82,r*.82,r*.82];OM.shell.p=p;OM.shell.s=[r,r,r];OM.shell.alpha=.42+.08*Math.sin(t*20);
   const rr=r*(1.3+.3*Math.sin(rt*2)),rr2=r*1.7;OM.ring.p=p;OM.ring.r=[Math.PI/2,0,0];OM.ring.s=[rr,rr,rr*.06];OM.ring2.p=[p[0],p[1]+r*.1,p[2]];OM.ring2.r=[Math.PI/2+.25,t,0];OM.ring2.s=[rr2,rr2,rr2*.03];
-  if(RAY.ball(p,r*.94,r*(1.32+.5*Math.min(1,rt/3)))){for(const n of [OM.core,OM.shell,OM.outer,OM.ring,OM.ring2])n.vis=false;const g1=[p[0],p[1]+2,p[2]],q=r*(1.75+.3*Math.sin(rt*2));RAY.ring(g1,[q,0,0],[0,0,q],.55,[.55,.35,1.25],t*.6);RAY.star(p,r*2.3,.55,[.55,.35,1.25],Math.floor(t*12)*.17)}
+  if(RAY.ball(p,r*.94,r*(1.32+.5*Math.min(1,rt/3)))){for(const n of [OM.core,OM.shell,OM.outer,OM.ring,OM.ring2])n.vis=false;const g1=[p[0],p[1]+2,p[2]],q=r*(1.75+.3*Math.sin(rt*2));RAY.ring(g1,[q,0,0],[0,0,q],.55,[.55,.35,1.25],t*.6);RAY.star(p,r*2,.2,[.45,.25,1.2],Math.floor(t*12)*.17)}
   OM.dT+=dt;if(OM.dT>.25){OM.dT=0;destroyAt(p[0],p[2],r);digAt(p[0],p[2],r,Math.min(r*.5,60));if(DIG.ok)DIG.blast(p[0],p[2],r);flushDestruction();
    for(const c of traffic)if(dist2(c.x,c.z,p[0],p[2])<r)c.root.vis=false;for(const q of peds)if(dist2(q.x,q.z,p[0],p[2])<r)q.root.vis=false;for(const f of FRS)if(dist2(f.x,f.z,p[0],p[2])<r)f.root.vis=false;
    if(Math.random()<.6)SFX.boom()}
