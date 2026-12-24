@@ -9357,7 +9357,7 @@ function animate(dt){time+=dt;
  else if(P.mode===4){const w=H(P.x,P.z)<-.6&&!onDeck(P.x,P.z,P.y);F.boat.p[1]=w?Math.sin(time*2.2+P.x*.05)*.15:0;F.boat.r[0]=w?Math.sin(time*1.7)*.04-clamp(P.spd/40,0,.08):0;F.boat.r[2]=w?Math.sin(time*1.3)*.04+P.steer*.06:0}
  GLBV.step(dt,t);GLBA.step(t);CougarGLB.step(dt);REVX.step(dt,t);
  const g2=act&&act.m.goal(act);arrow.vis=!!g2&&state!=='title';
- if(g2){arrow.p=[P.x,P.y+HGT()+2.6+Math.sin(time*3)*.25,P.z];const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);const cy=Math.atan2(P.x-eye[0],P.z-eye[2]);arrow.r=[-.86,cy,0];arrowK.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.5,Math.atan2(dx,dz)-cy,0]}
+ if(g2){{const lo=BIGW&&P.mode===0,k=lo?.6:.82;arrow.p=[P.x,P.y+HGT()+(lo?1.02:2.6)+Math.sin(time*3)*(lo?.12:.25),P.z];if(BIGW)arrowK.s=[k,k,k]}const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);const cy=Math.atan2(P.x-eye[0],P.z-eye[2]);arrow.r=[-.86,cy,0];arrowK.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.5,Math.atan2(dx,dz)-cy,0]}
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('show')}
  if(bT>0){bT-=dt;if(bT<=0)nextBanner()}}
 
