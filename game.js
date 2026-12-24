@@ -1718,7 +1718,7 @@ function cityArch(x,y,z,r,h){
  for(let j=0;j<10;j++){
   const x=-710.75-1.5*j,h=.16*(j+1);
   box(frost,x,4.13+h/2,120,1.5,h,22);
-  for(const s of [-1,1])box(trim,x,4.55+h/2,120+s*11.56,1.5,h+.98,1.28);
+  for(const s of [-1,1])box(trim,x+.03,4.55+h/2,120+s*11.56,1.5,h+.98,1.28);
   box(ice,x+.75,4.13+h-.07,120,.05,.074,21)
  }
  // Concentric arches, extruded along X.
@@ -1749,7 +1749,7 @@ function cityArch(x,y,z,r,h){
    box(ice,-750,(y+u)/2,(v+z)/2+s*2,2,l+.5,.35,0,rot)
   }
  }
- for(const [y,r,h,c] of [[74,15,4,blue],[76,15,.65,ice],[78,12,3,silver],[80,10,1,ice],[81,8,2,blue]])disc(c,-750,y,120,r,h,drum);
+ for(const [y,r,h,c] of [[74,15,4,blue],[76,15.3,.65,ice],[78,12,3,silver],[80,10,1,ice],[81,8,2,blue]])disc(c,-750,y,120,r,h,drum);
  // Shared barrel roof. The cut half of the cylinder is the flat soffit.
  const shell=cylP(1,1,48);
  for(let i=2;i<shell.p.length;i+=3)shell.p[i]=Math.min(0,shell.p[i]);
@@ -5435,8 +5435,14 @@ const CLD=sphP(14,9),clouds=addRoot(node(build(g=>{for(let i=0;i<46;i++){const a
 const bladeMesh=build(g=>{g.add(SPH,col(0x39424e),Z3,[.6,.6,.6]);for(let i=0;i<4;i++){const a=i*Math.PI/2;g.add(BOX,col(0xf4f6f8),[Math.sin(a)*3.8,Math.cos(a)*3.8,0],[.9,7,.15],[0,0,-a],{t:T.wood,r:1})}});
 const mills=windmills.map(w=>{const n=addRoot(node(bladeMesh));n.p=[w.x+Math.sin(w.yw)*1.5,w.y,w.z+Math.cos(w.yw)*1.5];n.r=[0,w.yw,0];if(BIGW)n.mesh=null;return n});
 const lantern=addRoot(node(build(g=>g.add(SPH,col(0xfff3a0,1),Z3,[1.6,1.8,1.6]))));lantern.p=[LH.x,LH.y+23.2,LH.z];if(BIGW)lantern.mesh=null;
-const globe=addRoot(node(build(g=>g.add(sphP(56,36),null,Z3,[13,13,13],Z3,{f:(x,y,z)=>{const nz=Math.sin(x*3.1+1)*Math.sin(y*2.7)+Math.sin(z*3.7+2)*.8+Math.sin((x+z)*5)*.35;
- return Math.abs(y)>.9?ice:nz>-.1?col(0x47efff,.92):col(0x126ad5,.74)}}))));globe.p=[HQ[0],96,HQ[1]];globe.r[0]=.68;
+// the outlines of the real continents (from the Earth map of the space station), as steps between points on a 1024 x 512 map
+const EARTHL='_7Ur0C4-L200R2v6j0paH1016o8065406ca16V10N15R21_19733527g5350985q54315b3x11d5n3n0v9p0p5t254B20j590d6x15l054z22z16laf27690550bP11r9d0naz14f8v354x14F31p2f6X11fap2t8f8P1a0ch6H1415630375h1h4768448p6B21f7p1l57525m243I168be1k72b5bf907e733jc7gh15mJ10b4v5H12f552beN35D16F1194z12paH1016o8065406ca16V10N15R21_199519i7350985q54315b3x11d5n3n0v9.W-1In9058ha088283gf.UE1Gifeb60k5e2866c1iP107.CQ1Ak2oao1ca6g5e0k9w13a4aac0mow12i96fad4d3jjnhf19fp521m56h5770dd3b2bej09c749en674.KT1Ag6em8882ae68085a088a2blb9x1b7076507b.YQ1Ye50F1u8ko683al1f49.ON1Ge06882k52fb34eegsec824dfh0p7995.-i-d52de504qhq0g3aekgy166e6ce0o7C10k9m0E1583kcmc466c0237719ef1f854fa389m5450943a063or4f89y1dcp2nkn2d35ndl1b7h3jvr5nll0l7.AV1W8513c56jcd2ba2667I1967.YuC690541cc065.ItG473x1406i6i363.WG1M2n4jc1884814b.AeK26804540684a1057729.Mx2C4f195v9D3097B10f5j0d570fax11d4rdz12b3j07fr0nd3018b8X14haj0b89074d1320o511l5790ba3cz1134P12927670757ab057f5l1v9T18hapmpa186ca263a08ga2a3cj3b65c389a026da08ca2834921898b1j4f35b501e34d4bab219hj1575720e40661im416f6aa2e34B121q46826604ji1cpmdo4e3y126gg6cogm3i2a5k188e2a61uegcA1069i1egu4oae8o44I13kfcf2bc70pcbc5891n5b0l47ste9kx119z143785i3I1lkl05hdb690jl174340mie0g8G10c8agc2442kmK140ab4pG1z1e3a2cg4ge0446m8560ki80eb2dfj1b8781640c4dC1da7el1j7b6d71330585o2ce2c82635ngfi1e9kl2943622a635h5095d03303c9sdW12idg08604pg364o80qp0b87k3m0g7o329c7w1883.Iz1w215z1224g8a0.-sO1t0957095b1H1094t054D20r475b1L20b4z1254r214ka28541a3079120e5i34509ad03327db37b4p0p7z117848a2c580aa06P10b3P18n5z35vc2ab886c20472586860e8a06426k38bk0c5c4s2y1gaaa4ee8ee80C16iima4888e424762287208a6463b81ss6k86y1em0gci4ca6aka23709d0nj1556j15909eh4b77d4vgbq043i0e48g86275d07abib2dgha3gfq0a571550hi0m5263408q05730552d55h7ln5076905337d7p13k6808ba0c74fjf1n990fd2787w1d4088a10d850787g0a804g0267cmci2c309c307n73753r5j9h12bujO190ap6caC10s888ak863gqss641cjc9k1mbs1k92beb3f2787.yC1yb60im6gio0g50dbtX1.CvM9e38749a5abi063a0aasg27lh2560qg6ece83198560ema4c184c144065e76r2p553b09c30nbd1550b55B12ta91.-A1G847eb82666067a028kg0434j0j5f6b033.-E1Q760445c8a8q56b0972dbf09.IfA3ebc126560686c22856505570d9';
+function earthLand(x){const A='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';x.beginPath();
+ for(const s of EARTHL.split('.')){let i=0,X=0,Y=0;const P=[],num=()=>{let v=0,k=0,d;do{d=A.indexOf(s[i++]);v|=(d&31)<<k;k+=5}while(d&32);return v&1?-(v+1)/2:v/2};while(i<s.length)P.push([X+=num(),Y+=num()]);
+  for(const o of [-1024,0,1024]){const n=P.length;for(let j=0;j<=n;j++){const p=P[j%n],q=P[(j+1)%n],mx=(p[0]+q[0])/2+o,my=(p[1]+q[1])/2;j?x.quadraticCurveTo(p[0]+o,p[1],mx,my):x.moveTo(mx,my)}x.closePath()}}}
+const globeTex=canvasTex(2048,1024,(x,w,h)=>{const s=x.createLinearGradient(0,0,0,h);s.addColorStop(0,'#1a4fae');s.addColorStop(.5,'#0c2f86');s.addColorStop(1,'#1a4fae');x.fillStyle=s;x.fillRect(0,0,w,h);
+ x.save();x.scale(w/1024,h/512);x.lineJoin='round';earthLand(x);x.strokeStyle='rgba(64,180,255,.5)';x.lineWidth=9;x.stroke();const l=x.createLinearGradient(0,0,0,512);l.addColorStop(0,'#d8fdff');l.addColorStop(.2,'#54e6ff');l.addColorStop(.75,'#2fd2f8');l.addColorStop(1,'#d8fdff');x.fillStyle=l;x.fill();x.strokeStyle='#c8fbff';x.lineWidth=1.8;x.stroke();x.restore()},true);
+const globe=addRoot(node(texMesh(a=>sphereUV(a,13,72),globeTex)));globe.p=[HQ[0],96,HQ[1]];globe.r[0]=.68;
 const meridian=torP(.009,56,4);
 kid(globe,build(g=>{
  for(let i=0;i<4;i++)g.add(meridian,ice,Z3,[13.03,13.03,13.03],[0,i*Math.PI/4,0]);
@@ -9746,8 +9752,13 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    m=new TH.MeshLambertMaterial({map:ct,emissiveMap:ct,emissive:0xffffff,emissiveIntensity:.82,side:TH.DoubleSide});
    TEXM.set(t,m);return m
   }
+  if(t===globeTex){ // the globe on the tower: crisp land and a soft rim of light
+   m=new TH.MeshBasicMaterial({map:ct,side:TH.DoubleSide,color:new TH.Color(1.12,1.12,1.12)});m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vGn,vGv;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvGn=normalMatrix*normal;vGv=-mvPosition.xyz;');sh.fragmentShader='varying vec3 vGn,vGv;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(.08,.62,1.)*pow(1.-abs(dot(normalize(vGn),normalize(vGv))),2.6)*.95;\n#include <opaque_fragment>')};
+   m.customProgramCacheKey=()=>'globe1';TEXM.set(t,m);return m
+  }
   if(t===ringTex||hqLitSigns.has(t)){
    m=new TH.MeshBasicMaterial({map:ct,alphaTest:t===ringTex?0:.45,side:TH.DoubleSide,color:new TH.Color(1.65,1.65,1.65)});
+   if(t===ringTex){m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,vec2(gl_FrontFacing?vMapUv.x:-vMapUv.x,vMapUv.y));')};m.customProgramCacheKey=()=>'ring1'} // the name reads the right way round from inside the ring too
    TEXM.set(t,m);return m
   }
   m=new TH.MeshStandardMaterial({map:ct,alphaTest:.5,roughness:SBART?1:.7,side:TH.DoubleSide});if(SBART){m.onBeforeCompile=TOON;m.customProgramCacheKey=()=>'tx20'}TEXM.set(t,m);return m}
