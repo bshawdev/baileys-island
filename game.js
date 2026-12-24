@@ -8432,7 +8432,7 @@ function showNextModal(){const m=mq.shift();if(!m)return;modalOpen=true;state='m
  $('modal').classList.remove('hide');$('modalC').querySelectorAll('button[data-i]').forEach(el=>el.addEventListener('click',()=>{const b=(m.buttons||[{}])[+el.dataset.i];closeModal();b&&b.fn&&b.fn()}))}
 function closeModal(){$('modal').classList.add('hide');modalOpen=false;if(state==='modal')state='play';showGo();if(mq.length)showNextModal()}
 function closeTop(){if(!$('panel').classList.contains('hide'))closePanel();else if(modalOpen)closeModal()}
-function startGame(){initAudio();state='play';$('start').classList.add('hide');['hud','forms'].forEach(i=>$(i).classList.remove('hide'));
+function startGame(){initAudio();state='play';SPACE.fov=0;$('start').classList.add('hide');['hud','forms'].forEach(i=>$(i).classList.remove('hide'));
  if(!touchUI())$('keys').classList.remove('hide');modeUI();hud();toast(GP.on?'Drive into a glowing beacon, then press '+BN(12)+' to start a mission!':'Drive into a glowing beacon, then tap the button to start a mission!',4.5);hintT=6;perf.t=0;perf.n=0;
  if(touchUI()&&innerHeight>innerWidth)setTimeout(()=>toast('Tip: turn your device sideways for a bigger view.',4),5000);setTimeout(tutPrompt,1600)}
 function helpText(){const t=touchUI();
@@ -9279,7 +9279,7 @@ const bQuad=t=>texMesh(a=>BIGW?quadUV(a,3.8,3.8,0,0,0):quadUV(a,7,3.5,0,0,0),t);
 for(const m of MISSIONS){const[x,z]=BEACONS[m.id];const y=Math.max(groundAt(x,z,99),0);const hex=parseInt(FORM_COL[m.form].slice(1),16);
  const ring=addRoot(node(BIGW?MK['pad'+hex]||(MK['pad'+hex]=OLD.padM(hex)):M('zone',hex)));ring.p=[x,y+(BIGW?.02:.4),z];ring.s=BIGW?[1,1,1]:[5,5,5];const pl=addRoot(node(M('pillar',hex)));pl.p=[x,y+25,z];pl.s=BIGW?[.7,50,.7]:[1.6,50,1.6];pl.alpha=.3;
  if(BIGW){const gl=kid(ring,MK['glow'+hex]||(MK['glow'+hex]=OLD.glowM(hex)));gl.alpha=.2}
- const sg=addRoot(node(bQuad(beaconSign(m,!!S.mdone[m.id]))));sg.p=[x,y+(BIGW?6.6:8),z];sg.bill=true;m.b={x,z,y,ring,pl,sg}}
+ const sg=addRoot(node(bQuad(beaconSign(m,!!S.mdone[m.id]))));sg.p=[x,y+(BIGW?6.6:8),z];sg.bill=true;m.b={x,z,y,ring,pl,sg};if(BIGW)ring.vis=pl.vis=sg.vis=false} // shown once the game is on
 function refreshBeacon(m){m.b.sg.mesh=bQuad(beaconSign(m,!!S.mdone[m.id]))}
 let act=null,nearM=null;
 function checkBeacons(){let best=null,bd=1e9;for(const m of MISSIONS){const b=m.b,vis=!act&&mShow(m);b.ring.vis=b.pl.vis=b.sg.vis=vis;if(!vis)continue;
@@ -9388,7 +9388,7 @@ function camRoom(dt,m,fx,fz){const cy=P.y+CTR(m),ax=cam.x-P.x,ay=cam.y-cy,az=cam
 const SEEU={value:null}; // Bolt's place and size on screen for see-through leaves; w=0 switches it off
 function seeAt(p){SEEU.value.set(p.x,p.y+CTR(p.mode),p.z,state==='play'&&!camOv&&!CUT&&!SPACE.on?[2.3,3,4.2,4.4,4,3.4][p.mode]||3:0)}
 function camera(dt){
- if(state==='title'){if(BIGW){/* the title: the lighthouse, the town and the sea */eye[0]=294+15*Math.sin(time*.08);eye[1]=11+1.5*Math.sin(time*.11);eye[2]=462+8*Math.cos(time*.06);tgt[0]=212;tgt[1]=29;tgt[2]=210;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}const a=time*.06;eye[0]=Math.cos(a)*190;eye[1]=85;eye[2]=Math.sin(a)*190;tgt[0]=0;tgt[1]=12;tgt[2]=0;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}
+ if(state==='title'){if(BIGW){/* the title: the lighthouse, the town and the sea */const wd=W_/H_>1.35;SPACE.fov=wd?.8:0;eye[0]=(wd?330:294)+(wd?9:15)*Math.sin(time*.08);eye[1]=(wd?9.4:11)+1.3*Math.sin(time*.11);eye[2]=(wd?470:462)+8*Math.cos(time*.06);tgt[0]=wd?215:212;tgt[1]=wd?34:29;tgt[2]=wd?190:210;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}const a=time*.06;eye[0]=Math.cos(a)*190;eye[1]=85;eye[2]=Math.sin(a)*190;tgt[0]=0;tgt[1]=12;tgt[2]=0;cam.x=P.x;cam.y=P.y+20;cam.z=P.z+30;return}
  dragT-=dt;if(dragT<=0){const k2=1-Math.exp(-dt*(Math.abs(P.spd)>1.5||P.mode===3?1.8:.7));camYaw-=camYaw*k2;camPitch-=camPitch*k2}
  const m=P.mode,cy=P.yaw+camYaw,fx=Math.sin(cy),fz=Math.cos(cy),k=1-Math.exp(-dt*3);
  cam.d+=(camDist(m)-cam.d)*k;cam.h+=(camH(m)-cam.h)*k;const cp=Math.cos(camPitch),dd=cam.d*cp;
@@ -10025,10 +10025,13 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  // the tops of the city blocks, painted by the same ground shader
  if(BIGW&&GTOP.length){const d=[];for(const{x,y,z,P}of GTOP){const V=(a,b)=>d.push(a,y,b,0,1,0,.66,.64,.73,24,a/7,b/7);for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],k=(p[1]-z)*(q[0]-x)-(p[0]-x)*(q[1]-z)>0;V(x,z);V(...(k?p:q));V(...(k?q:p))}}const o=new TH.Mesh(geo12(new Float32Array(d)),SBART?groundMat:MAT);o.matrixAutoUpdate=false;o.receiveShadow=true;worldG.add(o)}
  // ---- water (the game's own water shader, ported) ----
- const WU={uLava:VFX.lava,uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uCam:{value:new TH.Vector3()},uSun:{value:new TH.Vector3()},uFog:{value:new TH.Vector3()},uFogR:{value:new TH.Vector2()},uT:{value:0},uDay:{value:1},uLow:{value:0},uDeep:{value:new TH.Vector3()},uSkyC:{value:new TH.Vector3()},uSpecC:{value:new TH.Vector3()},uHm:{value:tHm},uNm:{value:(()=>{const t=new TH.DataTexture(waterNormalData(),256,256,TH.RGBAFormat);t.wrapS=t.wrapT=TH.RepeatWrapping;t.magFilter=TH.LinearFilter;t.minFilter=TH.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t})()}};
+ const WU={uLava:VFX.lava,uCity:{value:[0,1,2,3].map(()=>new TH.Vector4())},uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uCam:{value:new TH.Vector3()},uSun:{value:new TH.Vector3()},uFog:{value:new TH.Vector3()},uFogR:{value:new TH.Vector2()},uT:{value:0},uDay:{value:1},uLow:{value:0},uDeep:{value:new TH.Vector3()},uSkyC:{value:new TH.Vector3()},uSpecC:{value:new TH.Vector3()},uHm:{value:tHm},uNm:{value:(()=>{const t=new TH.DataTexture(waterNormalData(),256,256,TH.RGBAFormat);t.wrapS=t.wrapT=TH.RepeatWrapping;t.magFilter=TH.LinearFilter;t.minFilter=TH.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t})()}};
+ // towns that throw golden light on the sea: middle, radius, height; the four nearest are drawn
+ const CITYL=BIGW?[[0,0,128,27],[HQ[0],HQ[1],104,30],[SHOP[0],SHOP[1]+10,52,13],[ZC[0],ZC[1],72,12],[LAND.nova.x,LAND.nova.z,226,42],[LAND.coral.x,LAND.coral.z,214,17],[LAND.titan.x,LAND.titan.z,230,30],[LAND.wilds.x-60,LAND.wilds.z+70,120,13]]:[];
+ function cityGlow(){const L=CITYL.map(q=>[q,Math.max(0,Math.hypot(eye[0]-q[0],eye[2]-q[1])-q[2])]).sort((a,b)=>a[1]-b[1]);for(let i=0;i<4;i++){const[q,d]=L[i],f=.98*(1-sstep(520,760,d));WU.uCity.value[i].set(q[0],q[1],q[2],q[3]+f)}}
  DIG.install(TH,renderer,geo12,worldG,tHm);DIG.uni(WU);RAY.install(TH,scene,camera);
  const waterMat=new TH.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,vertexShader:`varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-  fragmentShader:`varying vec3 vW;uniform vec3 uCam,uSun,uFog,uDeep,uSkyC,uSpecC,uTop,uHor;uniform vec2 uFogR;uniform float uT,uDay,uLow,uLava;uniform sampler2D uHm,uNm;
+  fragmentShader:`varying vec3 vW;uniform vec3 uCam,uSun,uFog,uDeep,uSkyC,uSpecC,uTop,uHor;uniform vec2 uFogR;uniform float uT,uDay,uLow,uLava;uniform vec4 uCity[4];uniform sampler2D uHm,uNm;
   ${DIG.head}
   float fogf(float d){float f=clamp((d-uFogR.x)/(uFogR.y-uFogR.x),0.,1.);return f*f*(3.-2.*f);}
   void main(){
@@ -10067,6 +10070,15 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
    c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.57,.82,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*mix(.69-.49*shore,.62,pond);
+   if(night>.05&&uLow<.5&&v.y>0.){ // the lit windows of the nearest towns, mirrored in broken golden streaks (docs/art/ref/old-pickups-screen.jpg)
+    vec3 cr=reflect(-v,normalize(vec3(-slope.x*.24,1.,-slope.y*.24)));float cl=max(length(cr.xz),.03),ce=cr.y/cl,gold=0.;vec2 ch=cr.xz/cl;
+    for(int i=0;i<4;i++){vec4 q=uCity[i];float cf=fract(q.w),ct=floor(q.w);if(cf<.01)continue;
+     vec2 lq=q.xy-p;float al=dot(lq,ch),of=dot(lq,vec2(-ch.y,ch.x)),dd=q.z*q.z-of*of;if(al<0.||dd<0.)continue;
+     float cd=al-sqrt(dd),lh=ce*cd*.34;if(cd<6.||lh>ct)continue; // the streaks are drawn about three times as long as in a real mirror
+     float cn=fract(sin(floor(of*.17+q.x)*12.9898)*43758.5453);
+     gold+=cf*smoothstep(.5,2.4,lh)*smoothstep(ct,ct*.2,lh)*(.05+.95*cn*cn)*(1.-smoothstep(320.,760.,cd));}
+    gold=min(gold,1.);c=mix(c,mix(vec3(.96,.47,.06),vec3(1.,.77,.27),gold),night*gold*.86*(1.-.7*shore)*(1.-pond));
+   }
    if(uLava>.01){ // lava light, mirrored in broken streaks on the waves
     vec2 lq=vec2(-620.,620.)-p;float ll=length(lq);
     if(ll<640.){
@@ -10507,7 +10519,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     batch.updateDetail()
    }
    syncSet(worldSet,MAT);syncSet(roadSet,MATR);syncTerrain();
-   WU.uCam.value.set(eye[0],eye[1],eye[2]);WU.uSun.value.fromArray(ENV.L);WU.uFog.value.fromArray(FOGC);WU.uFogR.value.set(FOGR[0],FOGR[1]);WU.uT.value=time;WU.uDay.value=ENV.day;WU.uLow.value=S.gfx==='low'?1:0;
+   if(BIGW)cityGlow();WU.uCam.value.set(eye[0],eye[1],eye[2]);WU.uSun.value.fromArray(ENV.L);WU.uFog.value.fromArray(FOGC);WU.uFogR.value.set(FOGR[0],FOGR[1]);WU.uT.value=time;WU.uDay.value=ENV.day;WU.uLow.value=S.gfx==='low'?1:0;
    WU.uDeep.value.fromArray(ENV.deep);WU.uSkyC.value.fromArray(ENV.skyC);WU.uSpecC.value.fromArray(ENV.spec);poolO.visible=ENV.night>.05;poolMat.uniforms.uI.value=ENV.night*1.3}
   // nodes
   stamp++;const put=(n,alpha)=>{let o=n.o3;if(!o||o.userData.m!==n.mesh){if(o){scene.remove(o)}const g=geoOf(n.mesh);if(!g)return;
