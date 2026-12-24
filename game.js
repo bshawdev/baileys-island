@@ -4291,7 +4291,7 @@ if(BIGW){
  // docks everywhere on the island get planks with light strips and lamp posts
  KIT.def('pk_dock',{h:2,r:5,near:200,far:900,hi:g=>{for(let i=0;i<7;i++)g.rb(C([0xb5743f,0xa8683a,0xbd7d47][i%3],.32),0,-.22,-3.42+i*1.14,1,.42,1.08,.1,[0,H2*0,0],PW);g.box(C(0x6b4327,.28),0,-.5,0,.94,.3,8)},lo:g=>g.box(C(0xb0713d,.32),0,-.2,0,1,.44,8)});
  KIT.def('pk_dockrail',{h:1,r:5,near:200,far:500,hi:g=>{g.rb(NV,0,.06,0,.5,.44,8,.16,0,GL);g.box(CY,0,.29,0,.2,.06,7.8)},lo:g=>g.box(CY,0,.16,0,.4,.3,8)});
- KIT.def('pk_dockpost',{h:10,r:1.4,near:180,far:700,solid:.7,top:2.4,hi:g=>{const O=ngon(1,18),R=(c,y0,y1,a,b=a,o=GL)=>g.prism(O,[[y0,a],[y1,b]],c,o);R(C(0x5d3b25,.26),-9,-2.6,.72,.72,PW);R(NV,-2.6,.5,.84);R(WH,.5,.72,.92);R(AM,.72,1.7,.72);R(ND,1.7,2.1,.9,.86);R(ND,2.1,2.3,.86,.4);for(let i=0;i<4;i++){const a=i*H2+.78;g.rb(ND,.72*Math.cos(a),1.2,.72*Math.sin(a),.16,1,.16,.05)}},lo:g=>{g.prism(ngon(.8,6),[[-9,1],[.6,1]],NV);g.prism(ngon(.74,6),[[.6,1],[1.8,1]],AM)}});
+ KIT.def('pk_dockpost',{h:10,r:1.4,near:180,far:700,solid:.7,top:2.4,hi:g=>{const O=ngon(1,18),R=(c,y0,y1,a,b=a,o=GL)=>g.prism(O,[[y0,a],[y1,b]],c,o);R(C(0x5d3b25,.26),-17,-2.6,.72,.72,PW);R(NV,-2.6,.5,.84);R(WH,.5,.72,.92);R(AM,.72,1.7,.72);R(ND,1.7,2.1,.9,.86);R(ND,2.1,2.3,.86,.4);for(let i=0;i<4;i++){const a=i*H2+.78;g.rb(ND,.72*Math.cos(a),1.2,.72*Math.sin(a),.16,1,.16,.05)}},lo:g=>{g.prism(ngon(.8,6),[[-17,1],[.6,1]],NV);g.prism(ngon(.74,6),[[.6,1],[1.8,1]],AM)}});
  for(const[x0,z0,x1,z1,w,top]of PIERS){const L=dist2(x0,z0,x1,z1),yaw=Math.atan2(x1-x0,z1-z0),n=Math.max(1,Math.round(L/8)),c=Math.cos(yaw),s=Math.sin(yaw),k=L/n/8;
   for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t),it=KIT.put('pk_dock',x,top,z,yaw,{keep:1});compose(it.M,x,top,z,0,yaw,0,w,1,k*1.004);for(const q of [-1,1]){const a=x+q*c*(w/2-.2),b=z-q*s*(w/2-.2),r=KIT.put('pk_dockrail',a,top,b,yaw,{keep:1});compose(r.M,a,top,b,0,yaw,0,1,1,k)}}
   for(let i=0;i<=n;i++){if(i%2&&i!==n)continue;const t=i/n;for(const q of [-1,1]){const x=lerp(x0,x1,t)+q*c*(w/2+.5),z=lerp(z0,z1,t)-q*s*(w/2+.5);KIT.put('pk_dockpost',x,top,z,0,{keep:1});if(i===n||i===0)LAMPS.push([x,z,top-.02])}}}
@@ -8067,7 +8067,8 @@ function stepPeds(dt){pedVoice-=dt;for(const p of peds){const by=p.by==null?WALK
  const d=dist2(P.x,P.z,x,z);p.wave=d<9&&Math.abs(P.spd)<1&&P.y<by+8&&p.off<.2&&state==='play';if(p.wave){p.pause=Math.max(p.pause,.5)}
  if(d<7&&Math.abs(P.y-by)<6&&Math.abs(P.spd)>3&&p.cool<=0){p.vy=5.5;p.off=2.4;p.cool=2.5;if(pedVoice<=0){pedVoice=1.5;tone(520,760,.12,'triangle',.08);tone(760,500,.14,'triangle',.07,.12)}}
  p.off=Math.max(0,p.off-dt*.7);p.jy+=p.vy*dt;p.vy-=20*dt;if(p.jy<=0){p.jy=0;p.vy=0}
- p.x=x+ix/il*p.off;p.z=z+iz/il*p.off;p.root.p=[p.x,(p.gy?landH(p.L,p.x,p.z):by)+p.jy,p.z];p.root.r[1]=(p.off>.3||p.wave)?angLerp(p.root.r[1],Math.atan2(P.x-p.x,P.z-p.z),.2):yaw;
+ p.x=x+ix/il*p.off;p.z=z+iz/il*p.off;let fy=p.gy?landH(p.L,p.x,p.z):by;if(p.L&&d<110){const f=footAt(p.x,p.z,fy+.95);if(f>fy&&f<fy+.95)fy=f} // up onto plinths, steps and platforms
+ p.fy=p.fy==null||Math.abs(fy-p.fy)>1.6?fy:p.fy+(fy-p.fy)*Math.min(1,dt*9);p.root.p=[p.x,p.fy+p.jy,p.z];p.root.r[1]=(p.off>.3||p.wave)?angLerp(p.root.r[1],Math.atan2(P.x-p.x,P.z-p.z),.2):yaw;
  const sw=p.pause>0?0:Math.sin(p.walk)*.55;p.legL.r[0]=sw;p.legR.r[0]=-sw;p.armL.r[0]=-sw*.8;p.armR.r[0]=sw*.8;if(p.jy>0){p.armL.r[0]=p.armR.r[0]=-2.6}if(p.wave){p.armR.r[0]=-2.7;p.armR.r[2]=Math.sin(time*9+p.s)*.35}else p.armR.r[2]=0}}
 
 /* =====================================================================
@@ -15242,8 +15243,8 @@ if(BIGW){
  const N=LAND.nova,C=LAND.coral,T=LAND.titan,W=LAND.wilds,ny=N.g+.27,cy=C.g+.27;
  folk(N,box(157.5,52.5,86,86,9),3,ny);folk(N,box(-157.5,-52.5,86,86,9),2,ny);folk(N,box(52.5,-157.5,86,86,9),2,ny);folk(N,box(-52.5,157.5,86,86,9),2,ny);folk(N,ngon(35.4,20),5,N.g+.03);
  folk(C,box(0,0,104,104,7),4,cy);folk(C,ngon(13.5,14).map(([u,v])=>[u,v+6]),4,cy);for(const s of [-1,1]){folk(C,box(s*84,0,32,104,6),2,cy);folk(C,box(0,s*84,104,32,6),2,cy)}
- folk(T,[[-78,-70],[0,-72.6],[78,-70],[60,-69],[0,-70.6],[-60,-69]].map(([u,v])=>[u*.42,v]),3,T.g+1.32);folk(T,box(-50,-116,18,60,4),2,T.g+.05,{gy:1});
- folk(W,ngon(29,16).map(([u,v])=>[u+W.clear[0],v+W.clear[1]]),3,W.g,{gy:1});folk(W,box(96,42,44,16,5),2,W.g+.16);
+ folk(T,[[-34,-62.9],[-8,-64.1],[8,-64.1],[34,-62.9],[34,-63.9],[8,-64.7],[-8,-64.7],[-34,-63.9]],3,T.g+1.32);folk(T,box(-50,-116,18,60,4),2,T.g+.05,{gy:1});
+ folk(W,ngon(29,16).map(([u,v])=>[u+W.clear[0],v+W.clear[1]]),3,W.g,{gy:1});folk(W,box(96,42,44,16,5),2,W.g+.16,{gy:1});
  // ----- jungle animals -----
  const X=u=>W.x+u,Z=v=>W.z+v,gy=(x,z)=>landH(W,x,z);
  const add=(kind,s,o)=>{const a=FAUNA.create(kind),root=addRoot(a.root);root.s=[s,s,s];root.vis=false;const b=Object.assign({kind,a,root,s,t:hsh(BEAST.length,7)*9,ph:BEAST.length*1.7,x:0,y:0,z:0,yaw:0,clip:'idle',ct:0},o);BEAST.push(b);return b};
@@ -17723,6 +17724,12 @@ if(BIGW)TEMPLE=(()=>{
  K.reset=reset;K.dbg={seq:()=>seq.slice(si),blk,TG,go:(x,z,y)=>{[P.x,P.z]=loc(x,z);P.y=y0+(y||0)}};
  return K})();
 /*</LANDS-B8>*/
+// ----- nothing hangs in the water: rocks reach the bottom, the round pad stands on a pillar, and land plants do not grow under the sea -----
+if(BIGW){for(const n of ['p_bush','p_bush2','p_tree','p_flw','p_flp','p_fly','broad','fern','jbush','orchid','vinerock','jpalm']){const t=KIT.types.get(n);if(t)for(const it of t.items.slice())if(!it.hide&&it.y<-.35)KIT.drop(it)}
+ const low=(x,z,r)=>{let m=H(x,z);for(let i=0;i<6;i++)m=Math.min(m,H(x+r*Math.cos(i*1.047),z+r*Math.sin(i*1.047)));return m};
+ for(const n of ['jrock','tboulder']){const t=KIT.types.get(n),g=new KB();t.hi(g);let y0=1e9,y1=-1e9;for(let i=1;i<g.a.length;i+=12){if(g.a[i]<y0)y0=g.a[i];if(g.a[i]>y1)y1=g.a[i]}
+  for(const it of t.items){if(it.hide||it.y>1.2||it.y<-60)continue;const b=low(it.x,it.z,1.6*it.s)-.35;if(it.y+y0*it.sy<b+.45)continue;const top=it.y+y1*it.sy,q=(top-b)/(y1-y0);it.s*=1+Math.min(.4,(q/it.sy-1)*.14);it.y=b-y0*q;it.sy=q;compose(it.M,it.x,it.y,it.z,it.pitch,it.yaw,it.roll,it.s,q,it.s)}t.dirty=true}
+ const b=low(180,-650,4);KIT.put('pier_nova',180,b-.6,-650,0,{sy:-b+.1,s:1.7,keep:1})}
 // ----- far versions taken from the real models, so nothing turns into plain boxes in the distance. The number is how big a corner may be before it is merged away. -----
 if(BIGW){const F={hub:2.2,hq_blos:.85,st_press:2.1,sh_upgrade:1.5,ap_term:1.8,hb_back:1.5,cs_station:1.1,lab:1.6,zoo_gate:1.3,zoo_hall:1.35,st_board:1.1,hb_side:1.35,zh_zebra:1.27,zh_hippo:1.27,sh_paint:1.3,fm_barn:1.3,ap_hangar:1.4,ap_hangar2:1.4,hq_bk:1.24,lm_blimp:1.2,tw_tower:2.2,hb_paint:1.12,hq_lb:.9,cot_n:1,cot_p:1,cot_t:1,zoo_tickets:.75,zoo_snacks:.75,ap_jet:.6,rf_cafe:.7,ap_tower:1.42,rf_garden:.7,lm_mill:.94,lm_boat:.63,rf_solar:.6,fm_silo:1.1,fm_pump:.7,st_light:1.4,rf_sky:.7,ow_wall:.85,ow_wall2:.6,fm_tractor:.42,tc_hatch:.42,tc_hatchr:.42,tc_hatchb:.42,tc_taxi:.42,tc_van:.42,tc_pickup:.42,tc_police:.42,tc_ice:.45,tc_bus:.42,tc_ambulance:.42,pk_planter:.6,pk_stallb:.5,pk_stallp:.5,st_wall:.4,watertaxi:.45,sailboat:.63,archbridge:1.6,ncar:.42,ftaxi:.45,mono_nose:.55,mono_car:.55,busstop:.5,sg_frame:.45,dock:.53,pk_dock:.4,dish:.6,tdock:1.1,stonebridge:1.1,ropeseg:.4,sh_pad:.9,sh_padp:.9,sh_pady:.9,fm_fan:.5,nv_fount:.7};
  // slim things turn see-through when they stand between the camera and Bolt, like the leaves do
