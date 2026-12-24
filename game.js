@@ -3028,10 +3028,11 @@ const KIT=(()=>{
   // one loose piece that can be hung on anything that moves (Bolt's upgraded vehicles). plane: clip plane of the owner
   const soloM=new Map();K.solo=(fn,o)=>{const k=o.fx?2:o.two?1:0;let set=soloM.get(o.plane||0);if(!set)soloM.set(o.plane||0,set=[]);let m=set[k];if(!m){const src=[mat,matD,fx][k];m=set[k]=src.clone();m.onBeforeCompile=src.onBeforeCompile;m.customProgramCacheKey=src.customProgramCacheKey;if(o.plane){m.clippingPlanes=[o.plane];m.clipShadows=true}}
    const g=new KB();fn(g);const A=new Float32Array(g.a);if(!o.fx)SEP(A,!!o.two,!!o.lo,o.near>180);const geo=geo12(A);geo.setAttribute('aTint',new TH.InstancedBufferAttribute(new Float32Array([1,1,1,.5]),4));const q=new TH.InstancedMesh(geo,m,1);q.setMatrixAt(0,new TH.Matrix4());q.frustumCulled=false;if(o.fx)q.renderOrder=4;return q};
+  const KDM=new TH.MeshDepthMaterial({depthPacking:TH.RGBADepthPacking}); // one shadow material for all pieces, so three.js needn't switch back and forth
   function mesh(t,which){const key=which==='hi'?'mh':'ml';if(t[key])return t[key];let geo;if(t.plant!=null)geo=which==='hi'?EXT.proto(t.plant):EXT.far(t.plant);else{const g=new KB();(which==='hi'?t.hi:t.lo)(g);const A=new Float32Array(g.a);if(!t.fx)SEP(A,!!t.two,which==='lo',t.near>180);geo=geo12(A);if(which==='hi'||!t.hi)SOL.take(t,A);const ib=geo.attributes.position.data;if(ib&&ib.onUpload)ib.onUpload(function(){this.array=EMPTYF});if(geo.index)geo.index.onUpload(function(){this.array=EMPTYF})} // the graphics card has its own copy, so ours can go
    const cap=Math.max(1,t.items.length+(t.dyn?12:0));const m=new TH.InstancedMesh(geo,t.plant!=null?(t.plant?EXT.mat:EXT.pine):t.fx?fx:t.two?matD:mat,cap);m.instanceMatrix.setUsage(TH.DynamicDrawUsage);
    if(t.plant==null){const ti=new TH.InstancedBufferAttribute(new Float32Array(cap*4),4);ti.setUsage(TH.DynamicDrawUsage);geo.setAttribute('aTint',ti)}
-   m.frustumCulled=false;m.castShadow=!t.fx&&!t.small&&which==='hi'&&t.shadow!==false;m.receiveShadow=!t.fx;m.count=0;m.visible=false;m.name='kit:'+t.name+':'+which;if(t.small||t.fx||t.name.startsWith('rf_')&&t.h<6||which==='lo'&&(t.plant!=null||t.h<5))m.layers.set(1); // not in the mirror of the wet streets: small things, roof gear, far woods
+   m.frustumCulled=false;m.matrixAutoUpdate=false;m.customDepthMaterial=KDM;m.castShadow=!t.fx&&!t.small&&which==='hi'&&t.shadow!==false;m.receiveShadow=!t.fx;m.count=0;m.visible=false;m.name='kit:'+t.name+':'+which;if(t.small||t.fx||t.name.startsWith('rf_')&&t.h<6||which==='lo'&&(t.plant!=null||t.h<5))m.layers.set(1); // not in the mirror of the wet streets: small things, roof gear, far woods
    if(t.fx)m.renderOrder=4;scene.add(m);m.userData.cap=cap;return t[key]=m}
   const EMPTYF=new Float32Array(0),last={x:1e9,y:0,z:0,a:0,b:0,c:0,q:''};let order=null,oi=0,still=0;
   // while a menu is open or Bolt stands still, quietly build the pieces nearby, so arriving somewhere stays smooth
@@ -3047,9 +3048,13 @@ const KIT=(()=>{
    K.seen=0;const uw=UWU.value>.5,lim=(K.runs=(K.runs||0)+1)>150&&state==='play'&&!window.__allkit?9:1e9;let spent=0; // building a new model takes a moment, so only a few are built per frame while playing
    for(const t of types.values()){
     if(!t.items.length||(t.inside==='space'?!spc:t.inside?!inn:off)){if(t.mh)t.mh.visible=false;if(t.ml)t.ml.visible=false;continue}
-    if(same&&!t.dirty&&!split)continue;t.dirty=false;
+    if(same&&!t.dirty&&!split)continue;
+    // where the pieces of this kind stand: kinds that are all too far away are skipped in one go
+    let B=t.bb;if(!B||t.dirty||B.n!==t.items.length){B=t.bb||(t.bb={});B.n=t.items.length;B.x0=B.z0=1e9;B.x1=B.z1=-1e9;for(const it of t.items){if(it.x<B.x0)B.x0=it.x;if(it.x>B.x1)B.x1=it.x;if(it.z<B.z0)B.z0=it.z;if(it.z>B.z1)B.z1=it.z}}
+    t.dirty=false;
     const near=t.near*(uw?Math.max(dk,.66):dk),n2=near*near,f2=uw?Math.min(9600,(t.far*(low?.72:1))**2):(t.far*(t.far<1200?fk*dk:low?.27:1))**2;let nh=0,nl=0;
-    for(let i=0;i<t.items.length;i++){const it=t.items[i];if(it.hide||it.piece&&!it.piece.alive)continue;
+    const bx=Math.max(B.x0-cx,cx-B.x1,0),bz=Math.max(B.z0-cz,cz-B.z1,0);
+    if(split||bx*bx+bz*bz<=f2)for(let i=0;i<t.items.length;i++){const it=t.items[i];if(it.hide||it.piece&&!it.piece.alive)continue;
      let dx=it.x-cx,dy=it.y-cy,dz=it.z-cz,d2=dx*dx+dy*dy+dz*dz;if(split){const a=it.x-SPL.P.x,b=it.z-SPL.P.z;d2=Math.min(d2,a*a+b*b)}
      if(d2>f2||uw&&t.small&&dx*dx+dz*dz<19)continue;const hi=d2<n2;if(!hi&&!t.lo&&t.plant==null)continue;
      if(!split&&(d2>14400||t.small)){sp.center.set(it.x,it.y+t.h*.5*it.sy,it.z);sp.radius=Math.max(t.h*.55*it.sy,t.r*1.45*it.s);if(!fr.intersectsSphere(sp))continue}
@@ -9648,6 +9653,8 @@ if(R3){(()=>{const TH=window.THREE,X=window.T3X||{};
  renderer.outputColorSpace=TH.SRGBColorSpace;renderer.toneMapping=SBART&&TH.NeutralToneMapping!=null?TH.NeutralToneMapping:TH.ACESFilmicToneMapping;renderer.toneMappingExposure=SBART?1:.9;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=TH.PCFSoftShadowMap;
  const scene=new TH.Scene(),camera=new TH.PerspectiveCamera(60,1,NEAR,FAR);camera.layers.enable(1);scene.add(camera);
+ // The mirror and the picture itself show the same moment, so the places of all things are worked out once per frame. Hidden things are left alone.
+ scene.updateMatrixWorld=function(force){if(this.placed&&!force){this.placed=false;camera.updateMatrixWorld();return}for(const c of this.children)if(c.visible||force||c===camera)c.updateMatrixWorld(force)};
  const worldG=new TH.Group();scene.add(worldG);
  // ---- lights ----
  const sun=new TH.DirectionalLight(0xffffff,3);sun.castShadow=true;const MOB=touchUI();sun.shadow.mapSize.set(MOB?1024:4096,MOB?1024:4096);
@@ -10355,19 +10362,28 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    IMS=put(stones([[.60,.54,.78],[.76,.70,.88],[.52,.46,.71]]),ms,.14)} // the approved beach sand has a few purple-grey pebbles
   const okS=(x,z)=>{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;const h=H(x,z);if(h<.8||h>3.2)return false;const c=terrainColor(h,x,z,0);return c[0]>.8&&c[1]<.8&&c[0]>c[2]*1.6&&groundAt(x,z,h+60)<=h+.25};
   const okD=(x,z)=>{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;const h=H(x,z);if(h<2.4||h>40||TI.footD&&TI.footD(x-TI.x,z-TI.z)<1.4||groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.4};
-  const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
+  const CX=new Float64Array(16384).fill(1e9),CZ=new Float64Array(16384),CE=new Float32Array(16384),CK=new Uint8Array(16384),CV=new Float32Array(16384*7);let lx=1e9,lz=1e9,lastSpacing=0,CS_=0;
   const hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
   return{update(){gU.uT.value=time;const far=SPACE.on||TEMPLE_IN()||state==='title'||eye[1]>H(eye[0],eye[2])+70;IM.visible=IMF.visible=!far;const tn=!!TI&&!far&&Math.abs(P.x-TI.x)<400&&Math.abs(P.z-TI.z)<400;if(IMT)IMT.visible=IMP.visible=tn;if(IMS)IMS.visible=!far;if(far)return;
    const cx=P.x+Math.sin(P.yaw)*RG*.35,cz=P.z+Math.cos(P.yaw)*RG*.35;const SP=S.gfx==='low'?3.2:spacing,NC=Math.ceil(RG*2/SP);
    if(SP===lastSpacing&&Math.hypot(cx-lx,cz-lz)<3.5)return;
    lx=cx;lz=cz;lastSpacing=SP;
+   // What grows on a spot is worked out once and remembered for a while: kind, place, size and turn.
+   if(SP!==CS_){CS_=SP;CX.fill(1e9)}
    let n=0,nf=0,nt=0,np=0,ns=0;const gx0=Math.floor((cx-RG)/SP),gz0=Math.floor((cz-RG)/SP);
-   for(let i=0;i<NC;i++)for(let j=0;j<NC;j++){const gx=gx0+i,gz=gz0+j,x=(gx+hs(gx,gz))*SP,z=(gz+hs(gz,gx))*SP,dd=Math.hypot(x-cx,z-cz);if(dd>RG)continue;
-    if(IMS&&hs(gx*17,gz*5)<.17&&okS(x,z)){const s=(.35+.95*hs(gx*3,gz*7)**2)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,H(x,z)-.03,z);sc.set(s,s*(.8+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);if(ns<IMS.instanceMatrix.count)IMS.setMatrixAt(ns++,m4t);continue}
-    if(tn&&Math.abs(x-TI.x)<320&&Math.abs(z-TI.z)<320){const k=hs(gx*11,gz*13),dr=k<.32;if(k>.56||!okD(x,z))continue;const s=(dr?.5+.6*hs(gx*3,gz*7):.55+1.15*hs(gx*3,gz*7)**2)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,H(x,z)-.03,z);sc.set(s,s*(.75+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);
-     if(dr){if(nt<IMT.instanceMatrix.count)IMT.setMatrixAt(nt++,m4t)}else if(np<IMP.instanceMatrix.count)IMP.setMatrixAt(np++,m4t);continue}
-    if(!ok(x,z))continue;
-    const s=(.58+hs(gx*3,gz*7)*.61)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,tuftY(x,z)-.03,z);sc.set(s,s*(.8+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);if(hs(gx*11,gz*13)<(SBART?.09:.07)&&nf<IMF.instanceMatrix.count)IMF.setMatrixAt(nf++,m4t);else IM.setMatrixAt(n++,m4t)}
+   for(let i=0;i<NC;i++)for(let j=0;j<NC;j++){const gx=gx0+i,gz=gz0+j,c=(gx&127)*128+(gz&127),o=c*7;
+    if(CX[c]!==gx||CZ[c]!==gz||CE[c]<time||CE[c]>time+90){
+     const x=(gx+hs(gx,gz))*SP,z=(gz+hs(gz,gx))*SP;let k=0,y=0,s=0,sy=0;CX[c]=gx;CZ[c]=gz;CE[c]=time+25+40*hs(gx*7,gz*3);
+     if(IMS&&hs(gx*17,gz*5)<.17&&okS(x,z)){k=1;s=.35+.95*hs(gx*3,gz*7)**2;sy=.8+hs(gx,gz*3)*.5;y=H(x,z)-.03}
+     else if(tn&&Math.abs(x-TI.x)<320&&Math.abs(z-TI.z)<320){const q=hs(gx*11,gz*13),dr=q<.32;if(q<=.56&&okD(x,z)){k=dr?2:3;s=dr?.5+.6*hs(gx*3,gz*7):.55+1.15*hs(gx*3,gz*7)**2;sy=.75+hs(gx,gz*3)*.5;y=H(x,z)-.03}}
+     else if(ok(x,z)){k=hs(gx*11,gz*13)<(SBART?.09:.07)?4:5;s=.58+hs(gx*3,gz*7)*.61;sy=.8+hs(gx,gz*3)*.5;y=tuftY(x,z)-.03}
+     const a=hs(gz*5,gx*9)*6.283;CK[c]=k;CV[o]=x;CV[o+1]=y;CV[o+2]=z;CV[o+3]=s;CV[o+4]=sy;CV[o+5]=Math.cos(a);CV[o+6]=Math.sin(a)}
+    const k=CK[c];if(!k)continue;const x=CV[o],z=CV[o+2],dd=Math.sqrt((x-cx)*(x-cx)+(z-cz)*(z-cz));if(dd>RG)continue;
+    let m,e;if(k===1){m=IMS;e=ns}else if(k===2){m=IMT;e=nt}else if(k===3){m=IMP;e=np}else if(k===4){m=IMF;e=nf}else{m=IM;e=n}
+    if(k===4&&e>=m.instanceMatrix.count){m=IM;e=n}if(e>=m.instanceMatrix.count||k===2&&!tn||k===3&&!tn)continue;
+    if(m===IM)n++;else if(k===1)ns++;else if(k===2)nt++;else if(k===3)np++;else nf++;
+    const s=CV[o+3]*(1-sstep(RG*.75,RG,dd)*.6),C=CV[o+5]*s,N=CV[o+6]*s,A=m.instanceMatrix.array,q=e*16;
+    A[q]=C;A[q+1]=0;A[q+2]=-N;A[q+3]=0;A[q+4]=0;A[q+5]=s*CV[o+4];A[q+6]=0;A[q+7]=0;A[q+8]=N;A[q+9]=0;A[q+10]=C;A[q+11]=0;A[q+12]=x;A[q+13]=CV[o+1];A[q+14]=z;A[q+15]=1}
    IM.count=n;IM.instanceMatrix.needsUpdate=true;IMF.count=nf;IMF.instanceMatrix.needsUpdate=true;if(IMS){IMS.count=ns;IMS.instanceMatrix.needsUpdate=true}if(tn){IMT.count=nt;IMT.instanceMatrix.needsUpdate=true;IMP.count=np;IMP.instanceMatrix.needsUpdate=true}}}})();
  // ---- v23 sci-fi / neon set dressing: road light strips, building roof trims, the airship ----
  const NEON=(()=>{if(!SBART)return null;
@@ -10456,7 +10472,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    pl.setFromNormalAndCoplanarPoint(N,RP);pl.applyMatrix4(vc.matrixWorldInverse);cp.set(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant);const pm=vc.projectionMatrix.elements;
    q.x=(Math.sign(cp.x)+pm[8])/pm[0];q.y=(Math.sign(cp.y)+pm[9])/pm[5];q.z=-1;q.w=(1+pm[10])/pm[14];cp.multiplyScalar(2/cp.dot(q));pm[2]=cp.x;pm[6]=cp.y;pm[10]=cp.z+1-.003;pm[14]=cp.w;vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
    sift();K.z=0;U.uRefl.value=dummy;const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;const prev=renderer.getRenderTarget();
-   renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate=au;
+   renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,vc);scene.placed=true;renderer.setRenderTarget(prev);renderer.shadowMap.autoUpdate=au;
    U.uRefl.value=rt.texture;K.set(SF.streak*(1+2*ENV.night),SF.rflDay*(1-ENV.night)+SF.rflNight*ENV.night,1);had=true}}})();
  const TFXR=(()=>{const mkM=()=>new TH.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1,blending:TH.AdditiveBlending,depthWrite:false,side:TH.DoubleSide,toneMapped:false,fog:false});
   const g=(geo,m)=>{const o=new TH.Mesh(geo,m||mkM());o.visible=false;o.frustumCulled=false;o.renderOrder=6;o.castShadow=o.receiveShadow=false;scene.add(o);return o};
