@@ -2904,9 +2904,9 @@ const KIT=(()=>{
    // what a stone shows from close by: patches with crisp borders, small pores, worn light edges. x: tone, y: pores, z: edges
    vec3 stoneD(vec3 p,vec3 n,float fw,float sd){
     float q=k3(p*vec3(1.05,1.45,1.05)+sd)*5.,i=floor(q),f=q-i,w=min(.5,.05+fw*2.2),t=mix(kh(vec2(i,sd)),kh(vec2(i+1.,sd)),smoothstep(.5-w,.5+w,f));
-    float g=k3(p*8.5+sd),h=k3(p*19.+sd),po=smoothstep(.70,.80,g)*.8+smoothstep(.74,.84,h)*.45;
+    float s1=1.-smoothstep(.02,.06,fw),s2=1.-smoothstep(.008,.026,fw),g=k3(p*8.5+sd),h=k3(p*19.+sd),po=smoothstep(.70,.80,g)*.8*s1+smoothstep(.74,.84,h)*.45*s2;
     float cv=clamp(length(fwidth(n))/max(fw,.0005)*.34-.10,0.,1.);
-    return vec3(t-.5+.35*(h-.5),po,cv);}\n`;
+    return vec3(t-.5+.35*(h-.5)*s2,po,cv);}\n`;
   const FRAG0=CNETG+DIG.head+GLOG+`uniform float uGK;uniform float uUW;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vSe;varying float vKs;varying float vLy;uniform float uK,uKN;
    float kh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1.,0.)),f.x),mix(kh(i+vec2(0.,1.)),kh(i+vec2(1.,1.)),f.x),f.y);}
@@ -2940,7 +2940,7 @@ const KIT=(()=>{
     vec3 stone=kb*(.72+.42*n)*form,moss=mix(vec3(.035,.15,.012),vec3(.17,.42,.035),n*.7);
     float drip=smoothstep(.55,.95,n)*smoothstep(.2,-.6,-wN.y)*(1.-abs(wN.y))*.55,mk=clamp(up+drip,0.,1.),fw=length(fwidth(vKW)),nr=1.-smoothstep(.05,.26,fw);
     if(nr>0.){vec3 d=stoneD(vKW,wN,fw,3.);stone*=mix(1.,(1.+.24*d.x)*(1.-.11*d.y)*(1.+.42*d.z),nr);
-     float m=k3(vKW*3.4+11.),m2=k3(vKW*9.5+2.);mk=mix(mk,smoothstep(.30,.52,mk+(m-.5)*.55+(m2-.5)*.25),nr);moss*=mix(1.,.62+.95*m2*(.55+.75*m),nr);}
+     float m=k3(vKW*3.4+11.),m2=mix(.5,k3(vKW*9.5+2.),1.-smoothstep(.02,.06,fw));mk=mix(mk,smoothstep(.30,.52,mk+(m-.5)*.55+(m2-.5)*.25),nr);moss*=mix(1.,.62+.95*m2*(.55+.75*m),nr);}
     kb=mix(stone,moss*(.75+.45*wN.y),mk*smoothstep(.02,.3,vG));kRo=.82;kEmi=kb*(.12+.42*uKN);
    }else if(st<6.5){
     // sandstone: tops catch the sky, sides fall into shade, thin seams split the faces into blocks
@@ -3006,7 +3006,7 @@ const KIT=(()=>{
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
     .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;${BIGW?GLOA('vKW','uKN','1.-min(1.,max(kEmi.r,max(kEmi.g,kEmi.b))*1.1)'):''}{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.93)outgoingLight/=1.+1.6*max(0.,pk-.86);}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit84'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit85'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
