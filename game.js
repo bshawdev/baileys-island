@@ -5970,7 +5970,7 @@ if(BIGW){
   lo:g=>{g.prism(ngon(18.5,40),[[0,1],[.24,1]],LV,{cap:0});const N=26;for(let i=0;i<N;i++){const a=(i+.5)/N*T2;g.box(i%2?R2:W3,17.9*Math.sin(a),.24,17.9*Math.cos(a),4.3,.26,.9,[0,a,0])}ringB(g,LV,9,9.36,.3,40)}});
  KIT.put('ac_track',AX,Y,AZ,0,{keep:1,nobox:1});
  // the ramps: a steel wedge with coloured grip boards, white rails and arrows of light
- KIT.def('ac_ramp',{h:1.8,r:5.8,near:150,far:700,hi:g=>{const A=.2463,S1=ST(1),q=C(0xffffff,.62);g.wall(NP,[[-4.34,.1],[-4.2,.2],[0,1.19],[4.2,.2],[4.34,.1]],-3.22,3.22,{side:1});
+ KIT.def('ac_ramp',{h:1.8,r:5.8,near:150,far:700,hi:g=>{const A=.2463,S1=ST(1),q=C(0xffffff,.62);g.wall(NP,[[-4.34,.1],[-4.2,.135],[0,1.19],[4.2,.135],[4.34,.1]],-3.22,3.22,{side:1});
    for(const s of [-1,1])for(let i=0;i<4;i++){const d=.62+i*.98,z=s*d,y=1.205-d*.2515;g.rb(q,0,y,z,5.9,.075,.8,.035,[s*A,0,0],S1)}
    for(const s of [-1,1])for(const k of [-1,1])for(const d0 of [1.0,2.55]){const z=s>0?d0:-d0-.1,y=1.262-Math.abs(z)*.2515;g.box(CYG,k*.41,y,z,.2,.05,1.25,[s*A,-k*.72,0])}
    for(const s of [-1,1]){g.tube(W3,[[s*3.3,.16,-4.35],[s*3.3,.7,-2.2],[s*3.3,1.24,0],[s*3.3,.7,2.2],[s*3.3,.16,4.35]],.15,{seg:10,sub:3});g.tube(CY,[[s*3.44,.1,-3.9],[s*3.44,.52,-2.1],[s*3.44,.94,0],[s*3.44,.52,2.1],[s*3.44,.1,3.9]],.045,{seg:6,sub:2});for(const z of [-4.3,4.3]){g.cyl(ND,s*3.3,.2,z,.26,.34,.22,14);g.ball(AM,s*3.3,.44,z,.17)}}},
@@ -9622,7 +9622,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      vec4 raw=atl(tl,vUv2);float isGd=step(3.5,t)*step(t,7.5)+step(11.5,t)*step(t,12.5)+step(22.5,t)*step(t,23.5),isBl=isGd*(1.-step(5.5,t)*step(t,6.5));
      vec2 u2=vec2(-vUv2.y,vUv2.x)*.61+vec2(.37,.71);vec4 r2=atl(tl,u2);raw=mix(raw,r2,isBl*smoothstep(.3,.7,vnz(vWp.xz*.08+3.1)));
      vec4 avg=texture2D(uAv,(tl+.5)/5.);float vdist=length(vViewPosition);vec4 tx=mix(raw,avg,smoothstep(70.,260.,vdist));
-     vec3 base=tx.rgb*mix(vec3(1.),vCol,tx.a);float mn=vnz(vWp.xz*.016)*.6+vnz(vWp.xz*.07)*.4;base*=mix(vec3(1.),mix(${SBART?'vec3(.88,.92,.86),vec3(1.1,1.08,1.02)':'vec3(.72,.76,.66),vec3(1.26,1.22,1.1)'},mn),isGd);float em=vGlow*(vGlow<.5?(1.-uNight*.75):1.);
+     vec3 base=tx.rgb*mix(vec3(1.),vCol,tx.a);float mn=vnz(vWp.xz*.016)*.6+vnz(vWp.xz*.07)*.4;base*=mix(vec3(1.),mix(${SBART?'vec3(.88,.92,.86),vec3(1.1,1.08,1.02)':'vec3(.72,.76,.66),vec3(1.26,1.22,1.1)'},mn),isGd);float em=vGlow*(vGlow<.497?(1.-uNight*.75):1.);
      ${BIGW?`// lit rooms (docs/art/ref/old-airport-stadium.jpg, hq-buildings.jpg): golden light from the ceiling, things standing along the floor
      if(t<.5&&vGlow>.855&&vGlow<.885&&vCol.r>.97&&abs(vCol.g-.4157)<.03&&abs(vCol.b-.0532)<.02){
       float id=floor(vUv2.x/64.);vec2 q=vec2(vUv2.x-id*64.,vUv2.y);float px=fwidth(q.x)+fwidth(q.y),nr=1.-smoothstep(.10,.42,px);id+=floor((vWp.x+vWp.z)*.013)*7.;
@@ -9649,7 +9649,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      float cur=step(14.5,t)*step(t,15.5),isF=step(.5,t)*step(t,3.5)+cur;vec2 cell=floor(vUv2*(1.+cur*2.));float hs=fract(sin(dot(cell+vec2(t*7.13,t*3.1),vec2(12.9898,78.233)))*43758.5453);
      float on=max(step(2.5,t)*step(t,3.5),step(.5,hs));totalEmissiveRadiance+=pow(mix(vec3(1.,.8,.55),vec3(.55,.78,1.),step(.62,hs)*(1.-step(2.5,t)*step(t,3.5))),vec3(2.2))*uNight*(isF*(1.-raw.a)*on*.8+step(23.5,t)*step(.6,hs)*${SBART?'.4':'1.15'});
      totalEmissiveRadiance+=base*2.*uNight*step(16.5,t)*step(t,18.5)*(1.-raw.a);`+(SBART?'totalEmissiveRadiance+=vec3(.22,.75,1.)*'+SF.winDay.toFixed(2)+'*(1.-uNight)*(isF*(1.-raw.a)+step(23.5,t));':'')).replace('#include <opaque_fragment>',(SBART?RFS:'')+(BIGW?'if(t<.5||t>3.5&&t<4.5||t>11.5&&t<12.5){float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.7*(1.-min(max(em-.25,0.)*2.,1.))*max(0.,pk-.84);}\n':'')+'#include <opaque_fragment>');TOON(sh)};
-  m.customProgramCacheKey=()=>(SBART?'bs24':'bi16')+(o&&o.polygonOffset?'r':'')+(mo?'m':'');return m}
+  m.customProgramCacheKey=()=>(SBART?'bs25':'bi17')+(o&&o.polygonOffset?'r':'')+(mo?'m':'');return m}
  const HULL=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3()},uPx:{value:new TH.Vector2(.004,.004)},uCol:{value:new TH.Color(0x303c49)}},side:TH.BackSide,toneMapped:false,
   vertexShader:'uniform vec3 uC;uniform vec2 uPx;void main(){vec3 rd=position-uC;vec3 d=normalize(mix(normal,rd/max(length(rd),1e-4),.7));vec4 pv=modelViewMatrix*vec4(position,1.);vec3 dv=mat3(modelViewMatrix)*d;vec4 cp=projectionMatrix*pv;vec2 sd=(projectionMatrix*vec4(dv,0.)).xy;float k=smoothstep(95.,30.,-pv.z);if(dot(sd,sd)>1e-10)cp.xy+=normalize(sd)*uPx*cp.w*k;gl_Position=cp;}',
   fragmentShader:'uniform vec3 uCol;void main(){gl_FragColor=vec4(uCol,1.);\n#include <colorspace_fragment>\n}'});
@@ -9852,7 +9852,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
- groundMat.customProgramCacheKey=()=>'ground82';
+ groundMat.customProgramCacheKey=()=>'ground83';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLwnN,uLwnC,uTrl;\n'+HQGL())}
