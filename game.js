@@ -5188,7 +5188,15 @@ if(BIGW){
  KIT.put('hg_hall',-733,5.73,98.55,0,{keep:1});KIT.put('hg_glow',-733,5.73,98.55,0,{keep:1});
 }
 // the ring road of the practice course beside the Robot Academy (its kerbs, ramps and gear are in LANDS-B43)
-if(BIGW){const R=[];for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,row=[];for(let j=0;j<=8;j++){const r=9.2+j*1.035;row.push([-642+r*Math.sin(a),4.2,176+r*Math.cos(a)])}R.push(row)}OLD.lay(OLD.road,R,col(0x242039,.13),T.asphalt)}
+if(BIGW){const R=[];for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,row=[];for(let j=0;j<=8;j++){const r=9.2+j*1.035;row.push([-642+r*Math.sin(a),4.2,176+r*Math.cos(a)])}R.push(row)}OLD.lay(OLD.road,R,col(0x242039,.13),T.asphalt);
+ // its painted lines: edges, a dashed middle, the start grid, arrows
+ const Y=4.225,W=col(0xf4f0ff,.5),K=col(0x1b2150,.3),A=col(0xffbe2a,.66),arc=(r0,r1,a0,a1,n)=>OLD.lay(OLD.road,Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return[r0,r1].map(r=>[-642+r*Math.sin(a),Y,176+r*Math.cos(a)])}),W),
+  bar=(x,z,yaw,l,w,c)=>{const d=[Math.sin(yaw),Math.cos(yaw)],e=[-d[1],d[0]];OLD.lay(OLD.road,[-1,1].map(s=>[-1,1].map(k=>[-642+x+d[0]*s*l/2+e[0]*k*w/2,Y,176+z+d[1]*s*l/2+e[1]*k*w/2])),c)};
+ arc(16.95,17.12,0,Math.PI*2,110);arc(9.6,9.77,0,Math.PI*2,72);
+ for(let i=0;i<26;i++){const a=(i+.5)/26*Math.PI*2;if(Math.abs(Math.cos(a)*13.5)<4.6||Math.abs(Math.sin(a)*13.5)<1.6&&Math.cos(a)<0)continue;arc(13.4,13.6,a-.056,a+.056,4)}
+ for(let j=0;j<10;j++)for(let i=0;i<3;i++)bar((i-1)*.7,-10.28-j*.7,0,.7,.7,(i+j)%2?K:W);
+ for(const z of [-11.7,-15.2]){bar(-2.1,z,0,2.6,.14,W);for(const s of [-1,1])bar(-3.4,z+s*1.25,Math.PI/2,2.6,.14,W)}
+ for(const b of [.62,.86,Math.PI*.5+.75,Math.PI+.55,Math.PI+.8,Math.PI*1.5+.75])for(const s of [-1,1]){const yw=Math.PI/2-b,c=Math.cos(yw),q=Math.sin(yw);bar(13.5*Math.sin(b)+s*.6*c,-13.5*Math.cos(b)-s*.6*q,yw-s*.78,1.75,.4,A)}}
 /*</LANDS-B29>*/
 /*<LANDS-B6>*/
 // ===== life on the new lands: everything that moves, stepped only when someone can see it =====
@@ -5957,13 +5965,7 @@ if(BIGW){
    // the plinth and the kerbs: red and white stones outside, a low grey kerb round the lawn
    g.prism(ngon(18.5,96),[[-.3,1],[.12,1],[.2,.994]],LV,{cap:0});g.add(torP(.0036,96,6),CY,[0,.1,0],[18.56,18.56,18.56],[H2,0,0]);
    const N=52;for(let i=0;i<N;i++){const a=(i+.5)/N*T2;g.rb(i%2?R2:W3,17.98*Math.sin(a),.225,17.98*Math.cos(a),2.13,.3,.98,.11,[0,a,0],GL)}
-   g.prism(ngon(9.34,96),[[-.2,1],[.3,1],[.36,.99],[.36,.966],[.28,.958],[-.2,.958]],LV,{cap:0});
-   // painted lines: edges, a dashed middle, the start grid, arrows
-   ringB(g,W3,16.95,17.12,.265);ringB(g,W3,9.6,9.77,.265);
-   for(let i=0;i<26;i++){const a=(i+.5)/26*T2,d=Math.abs(Math.abs(Math.sin(a))-1);if(Math.abs(Math.cos(a)*RR)<4.6||Math.abs(Math.sin(a)*RR)<1.6&&Math.cos(a)<0)continue;ringB(g,W3,RR-.1,RR+.1,.265,4,a-.056,a+.056)}
-   for(let j=0;j<10;j++)for(let i=0;i<3;i++)g.box((i+j)%2?NP:W3,(i-1)*.7,.255,-9.93-.35-j*.7,.7,.03,.7);
-   for(const z of [-11.7,-15.2])for(const s of [-1,1])g.box(W3,-3.4,.255,z+s*1.25,2.6,.03,.14);for(const z of [-11.7,-15.2])g.box(W3,-2.1,.255,z,.14,.03,2.6);
-   for(const b of [.62,.86,Math.PI*.5+.75,Math.PI+.55,Math.PI+.8,Math.PI*1.5+.75])for(const s of [-1,1]){const x=RR*Math.sin(b),z=-RR*Math.cos(b),yw=H2-b,c=Math.cos(yw),q=Math.sin(yw),u=s*.62,v=-.1;g.box(YL,x+u*c+v*q,.255,z-u*q+v*c,.4,.03,1.75,[0,yw-s*.78,0])}},
+   g.prism(ngon(9.34,96),[[-.2,1],[.3,1],[.36,.99],[.36,.966],[.28,.958],[-.2,.958]],LV,{cap:0})},
   lo:g=>{g.prism(ngon(18.5,40),[[0,1],[.24,1]],LV,{cap:0});const N=26;for(let i=0;i<N;i++){const a=(i+.5)/N*T2;g.box(i%2?R2:W3,17.9*Math.sin(a),.24,17.9*Math.cos(a),4.3,.26,.9,[0,a,0])}ringB(g,LV,9,9.36,.3,40)}});
  KIT.put('ac_track',AX,Y,AZ,0,{keep:1,nobox:1});
  // the ramps: a steel wedge with coloured grip boards, white rails and arrows of light
