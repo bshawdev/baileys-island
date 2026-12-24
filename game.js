@@ -15818,8 +15818,9 @@ function stepCougarCut(dt){
  // --- the Y pulses, then its light leaves the mountain and flies into the middle of the pitch
  YG.vis=t<1.05;YG.alpha=1-ease(.78,1.05);
  if(t<.8)for(let i=0;i<4;i++){const q=YGLOW[(Math.random()*YGLOW.length)|0],p=.5+.5*Math.sin((t+CGT.hold)*8);wakeP(q[0],q[1]+.8,q[2]+.8,rn(2),2,3,.5,4+8*p,.36+.3*p,0)}
- if(fly>0&&fly<1){const f=fly*fly*(1.6-.6*fly),a=[x+44,y+150,z-52],b=[x+16,y+118,z+26],u=1-f,q=[0,1,2].map(i=>u*u*u*Y[i]+3*u*u*f*a[i]+3*u*f*f*b[i]+f*f*f*[x,y+2,z+4][i]);
-  wakeP(q[0],q[1],q[2],0,0,0,.14,22,1,0,4);for(let i=0;i<6;i++)wakeP(q[0]+rn(5),q[1]+rn(5),q[2]+rn(5),rn(9),rn(9),rn(9),.6,5+6*Math.random(),.8,0,2.6);wakeP(q[0],q[1],q[2],rn(30),rn(30),rn(30),.5,4,1,4,3)}
+ if(fly>0&&fly<1){const a=[x+42,y+122,z-72],b=[x+12,y+66,z+6],at=w=>{const f=w*w*(1.6-.6*w),u=1-f;return[0,1,2].map(i=>u*u*u*Y[i]+3*u*u*f*a[i]+3*u*f*f*b[i]+f*f*f*[x,y+2,z+4][i])},f0=clamp((prev-.75)/.8,0,1),n=Math.max(1,Math.min(9,Math.ceil((fly-f0)*110)));
+  for(let j=1;j<=n;j++){const q=at(f0+(fly-f0)*j/n);wakeP(q[0],q[1],q[2],rn(3),rn(3),rn(3),.62,11,.62,0,2.8);for(let i=0;i<2;i++)wakeP(q[0]+rn(6),q[1]+rn(6),q[2]+rn(6),rn(10),rn(10)-4,rn(10),.7,3+4*Math.random(),.8,i?4:0,2.6)}
+  const q=at(fly);wakeP(q[0],q[1],q[2],0,0,0,.12,24,1,0,4)}
  if(beat(.8))SFX.gal();
  if(beat(1.55)){SFX.rumble();SFX.core();CAMKICK=.8;if(BFX.ok()){BFX.flash(x,y+8,z,0x54faff,5);BFX.ring(x,y+.9,z,0,1,0,2,74,.8,BFX.C(0x2ce4ff,3),1.1,.09,true)}for(let j=0;j<40;j++){const a=j/40*6.283,s=30+30*Math.random();wakeP(x,y+2,z,Math.cos(a)*s,14+26*Math.random(),Math.sin(a)*s,.8,5,.9,j%2?0:4,2.6)}}
  // --- the pitch slides apart over a lit shaft
@@ -15841,7 +15842,7 @@ function stepCougarCut(dt){
  bossPose(dt);
  // --- the camera: the Y, the opening pitch, the leap, and the face
  const e0=mix3([x+46,y+32,z+156],[x+20,y+39,z+99],ease(0,1.9)),e1=mix3(e0,[x+58,y+15,z+164],ease(2.2,3.5)),e2=mix3(e1,[x+28,y+22,z+130],ease(4.35,5.0)),
-  g0=mix3([Y[0]-4,Y[1]-6,Y[2]],[x,y+1,z],ease(.8,1.55)),g1=mix3(g0,[x+4,y+50,z+8],ease(2.15,3.4)),g2=mix3(g1,[x,y+73,z+22],ease(4.2,4.9)),k=CAMKICK*.55;
+  g0=mix3([Y[0]-4,Y[1]-6,Y[2]],[x,y+1,z],ease(.92,1.62)),g1=mix3(g0,[x+4,y+50,z+8],ease(2.15,3.4)),g2=mix3(g1,[x,y+73,z+22],ease(4.2,4.9)),k=CAMKICK*.55;
  camOv=[e2[0]+Math.sin(time*47)*k,e2[1]+Math.sin(time*55)*k,e2[2],g2[0],g2[1]+Math.sin(time*51+1)*k,g2[2]];
  let f=1-ease(0,.22);f=Math.max(f,ease(CGEND-.3,CGEND-.02));fade(f,'#05031a','');
  if(t>=CGEND){CUT='';cine(false);camOv=null;state='play';YG.alpha=1;YG.vis=false;V12.yk=0;B.y=y;CGT.nose=0;if(OLD.pitch)OLD.pitch(0);bossFight();let q=1;const iv=setInterval(()=>{q-=.12;fade(Math.max(0,q),'#05031a');if(q<=0)clearInterval(iv)},40)}
