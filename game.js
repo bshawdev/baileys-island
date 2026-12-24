@@ -723,7 +723,12 @@ function fineArc(P,closed,step=2.2){const n0=P.length,dup=!closed&&n0>3&&Math.hy
   const R=l/(2*Math.sin(d/2)),k=Math.ceil(l/step),s=Math.sign(t0),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(let j=1;j<k;j++){const f=d*(j/k-.5),x=l/2+R*Math.sin(f),h=R*(Math.cos(f)-Math.cos(d/2))*s,q=a.map((v,e)=>v+(b[e]-v)*x/l);q[0]=a[0]+ux*x+uz*h;q[1]=a[1]+uz*x-ux*h;O.push(q)}}
  if(!closed)O.push(P[n-1]);return O}
 function rsq(a,r,n=7){const p=[];for(const[sx,sz,d]of [[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]])for(let i=0;i<=n;i++){const t=(d+i*90/n)*Math.PI/180;p.push([sx*(a-r)+r*Math.cos(t),sz*(a-r)+r*Math.sin(t)])}return p}
-const lineD=(x,z,P,closed)=>{let d=1e9;const n=P.length;for(let i=closed?0:1;i<n;i++)d=Math.min(d,segDist(x,z,P[(i+n-1)%n],P[i]));return d};
+// distance to a line of points. Long lines are looked through in groups of six pieces: a group whose box is further away than the best so far is skipped.
+const LBB=new WeakMap();
+const lineD=(x,z,P,closed)=>{let d=1e9;const n=P.length;if(closed||n<12){for(let i=closed?0:1;i<n;i++)d=Math.min(d,segDist(x,z,P[(i+n-1)%n],P[i]));return d}
+ let c=LBB.get(P);if(!c||c.n!==n||c.a!==P[0]||c.z!==P[n-1]){const B=[];for(let i=1;i<n;i+=6){let a=1e9,b=-1e9,e=1e9,f=-1e9;for(let j=i-1;j<Math.min(n,i+6);j++){const p=P[j];a=Math.min(a,p[0]);b=Math.max(b,p[0]);e=Math.min(e,p[1]);f=Math.max(f,p[1])}B.push(a,b,e,f)}LBB.set(P,c={n,a:P[0],z:P[n-1],B,k:0})}
+ const B=c.B,K=B.length/4,k0=c.k;let kb=k0;for(let q=0;q<K;q++){const k=q?q<=k0?q-1:q:k0,o=k*4,dx=x<B[o]?B[o]-x:x>B[o+1]?x-B[o+1]:0,dz=z<B[o+2]?B[o+2]-z:z>B[o+3]?z-B[o+3]:0;if(dx*dx+dz*dz>d*d+1e-6)continue;for(let i=k*6+1,e=Math.min(n,i+6);i<e;i++){const v=segDist(x,z,P[i-1],P[i]);if(v<d){d=v;kb=k}}}
+ c.k=kb;return d};
 if(BIGW){
  // ----- Coral Harbor: a ring canal with four arms to the sea -----
  const C=LAND.coral;C.ring=117.5;
@@ -3106,16 +3111,19 @@ function layStreets(){
   const p2=a.P[e?n-2:1],q2=b.P[f?m-2:1];if(((p2[0]-p[0])*(q2[0]-q[0])+(p2[1]-p[1])*(q2[1]-q[1]))/(D(p,p2)*D(q,q2))>-.6)continue;
   a.mate.add(b);a[e?'nx1':'nx0']=q2;a.sc[e?n-1:0]=Math.max(a.w,b.w)/a.w;a.Y[e?n-1:0]=b.Y[f?m-1:0]=Math.max(a.Y[e?n-1:0],b.Y[f?m-1:0])}}
  for(const r of RNET){if(r.nx0)r.pre=r.nx0;if(r.nx1)r.post=r.nx1}
- const measure=r=>{r.S=[0];for(let i=1;i<r.P.length;i++)r.S.push(r.S[i-1]+D(r.P[i],r.P[i-1]));r.len=r.S[r.S.length-1];const X=r.P.map(p=>p[0]),Z=r.P.map(p=>p[1]),m=r.h+2;r.bb=[Math.min(...X)-m,Math.max(...X)+m,Math.min(...Z)-m,Math.max(...Z)+m];r.N=mitres(r.P,r)};
+ // which pieces of a road can cover a spot, in squares of 16 m
+ const grid=r=>{const G=r.G=new Map(),e=r.h*Math.max(...r.sc)+.01;for(let i=0;i+1<r.P.length;i++){const a=r.P[i],b=r.P[i+1],x1=Math.floor((Math.max(a[0],b[0])+e)/16),z1=Math.floor((Math.max(a[1],b[1])+e)/16);for(let x=Math.floor((Math.min(a[0],b[0])-e)/16);x<=x1;x++)for(let z=Math.floor((Math.min(a[1],b[1])-e)/16);z<=z1;z++){const k=x*4096+z,l=G.get(k);l?l.push(i):G.set(k,[i])}}};
+ const measure=r=>{r.S=[0];for(let i=1;i<r.P.length;i++)r.S.push(r.S[i-1]+D(r.P[i],r.P[i-1]));r.len=r.S[r.S.length-1];const X=r.P.map(p=>p[0]),Z=r.P.map(p=>p[1]),m=r.h+2;r.bb=[Math.min(...X)-m,Math.max(...X)+m,Math.min(...Z)-m,Math.max(...Z)+m];r.N=mitres(r.P,r);
+  grid(r)};
  // the nearest spot of a road's centre line; nothing beyond its ends
- const near=(r,x,z)=>{let b=null;const P=r.P,n=P.length;for(let i=0;i+1<n;i++){const ax=P[i][0],az=P[i][1],vx=P[i+1][0]-ax,vz=P[i+1][1]-az,l=Math.hypot(vx,vz)||1e-6;let t=((x-ax)*vx+(z-az)*vz)/(l*l);if(!r.cl&&(i===0&&t<0||i===n-2&&t>1))continue;t=clamp(t,0,1);const d=Math.hypot(x-ax-vx*t,z-az-vz*t);if(!b||d<b.d)b={d,dx:vx/l,dz:vz/l,s:r.S[i]+l*t,k:lerp(r.sc[i],r.sc[i+1],t)}}return b};
+ const near=(r,x,z,L)=>{let b=null;const P=r.P,n=P.length,N=L?L.length:n-1;for(let j=0;j<N;j++){const i=L?L[j]:j;const ax=P[i][0],az=P[i][1],vx=P[i+1][0]-ax,vz=P[i+1][1]-az,l=Math.hypot(vx,vz)||1e-6;let t=((x-ax)*vx+(z-az)*vz)/(l*l);if(!r.cl&&(i===0&&t<0||i===n-2&&t>1))continue;t=clamp(t,0,1);const d=Math.hypot(x-ax-vx*t,z-az-vz*t);if(!b||d<b.d)b={d,dx:vx/l,dz:vz/l,s:r.S[i]+l*t,k:lerp(r.sc[i],r.sc[i+1],t)}}return b};
  // how deep a spot lies in a road that crosses the way (dx,dz)
- const deep=(o,x,z,dx,dz)=>{if(x<o.bb[0]||x>o.bb[1]||z<o.bb[2]||z>o.bb[3])return-1;const q=near(o,x,z);return q&&Math.abs(dx*q.dz-dz*q.dx)>.4?o.h*q.k-q.d:-1};
+ const deep=(o,x,z,dx,dz)=>{if(x<o.bb[0]||x>o.bb[1]||z<o.bb[2]||z>o.bb[3])return-1;const L=o.G.get(Math.floor(x/16)*4096+Math.floor(z/16));if(!L)return-1;const q=near(o,x,z,L);return q&&Math.abs(dx*q.dz-dz*q.dx)>.4?o.h*q.k-q.d:-1};
  const meet=(r,x,z,dx,dz)=>{let b=null,m=0;for(const o of r.X){const d=deep(o,x,z,dx,dz);if(d>m){m=d;b=o}}return b?[b,m]:null};
  const cross=r=>r.X=RNET.filter(o=>!r.mate.has(o)&&!(o.bb[0]>r.bb[1]+6||o.bb[1]<r.bb[0]-6||o.bb[2]>r.bb[3]+6||o.bb[3]<r.bb[2]-6));
  RNET.forEach(measure);RNET.forEach(cross);
  for(const r of RNET){if(r.cl)continue;for(const e of [0,1]){if(e?r.post:r.pre)continue;const n=r.P.length,p=r.P[e?n-1:0],q=r.P[e?n-2:1],l=D(p,q),dx=(p[0]-q[0])/l,dz=(p[1]-q[1])/l;let hit=false;
-  for(let u=0;u<=9;u+=.1){if([-1,0,1].some(k=>{const m=meet(r,p[0]+dx*u-dz*k*r.h,p[1]+dz*u+dx*k*r.h,dx,dz);return!m||m[1]<.6}))continue;hit=true;if(u){const a=e?'push':'unshift';r.P[a]([p[0]+dx*u,p[1]+dz*u]);r.Y[a](r.Y[e?n-1:0]);r.sc[a](1)}break}
+  for(let u=0;u<=9;u+=.1){if([-1,0,1].some(k=>{const m=meet(r,p[0]+dx*u-dz*k*r.h,p[1]+dz*u+dx*k*r.h,dx,dz);return!m||m[1]<.6}))continue;hit=true;if(u){const a=e?'push':'unshift';r.P[a]([p[0]+dx*u,p[1]+dz*u]);r.Y[a](r.Y[e?n-1:0]);r.sc[a](1);grid(r)}break}
   // a road that starts on top of an old one slides out from under it instead of ending in a step
   if(!hit&&r.lip){const[c,g,t]=ROADART[r.kind],y=r.Y[e?n-1:0];strip(RD,[[p[0]+dx*5,p[1]+dz*5],p],r.h,-r.h,[y-.55,y],col(c,g),T[t])}}}
  RNET.forEach(measure);RNET.forEach(cross);
@@ -6301,7 +6309,10 @@ const BoltGLB=(()=>{
  // The pictures of a new model go to the graphics chip one per frame, and only then does the model come into the game.
  // Sending them all at the moment it first shows would hold the game up.
  const UPQ=[];
- function hand(g,done){if(!R3S||!R3S.up||!g.scene){done();return}const s=new Set();g.scene.traverse(n=>{for(const m of [].concat(n.material||[]))for(const k in m){const t=m[k];if(t&&t.isTexture&&t.image)s.add(t)}});UPQ.push({T:[...s],big:[...s].some(t=>t.image.width>1500),done})}
+ // Shapes travel in short numbers to keep the files small; here they go back into metres before anything measures them.
+ function unq(g){const TH=window.THREE;g.scene.traverse(n=>{const q=n.isMesh&&n.userData.q;if(!q)return;const a=n.geometry.attributes.position,N=a.count,F=new Float32Array(N*3);for(let i=0;i<N;i++){F[i*3]=a.getX(i)*q[0]+q[1];F[i*3+1]=a.getY(i)*q[0]+q[2];F[i*3+2]=a.getZ(i)*q[0]+q[3]}
+  n.geometry.setAttribute('position',new TH.BufferAttribute(F,3));n.geometry.boundingBox=n.geometry.boundingSphere=null;delete n.userData.q})}
+ function hand(g,done){if(g.scene)unq(g);if(!R3S||!R3S.up||!g.scene){done();return}const s=new Set();g.scene.traverse(n=>{for(const m of [].concat(n.material||[]))for(const k in m){const t=m[k];if(t&&t.isTexture&&t.image)s.add(t)}});UPQ.push({T:[...s],big:[...s].some(t=>t.image.width>1500),done})}
  function tick(){const q=UPQ[0];if(!q)return;const t=q.T.shift();if(t){try{if(q.big)half(t)}catch(e){console.warn('picture',e)}try{R3S.up(t);free(t)}catch(e){console.warn('picture',e)}return}UPQ.shift();q.done()}
  // Laptops without their own graphics card, tablets and phones get the pictures at half size: a quarter of the memory, and at their picture size it looks the same.
  let small=null;function half(t){if(small==null)small=/Android|iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||/Intel|UHD|Iris|Mali|Adreno|Radeon Graphics|Radeon\(TM\) Graphics|Vega/i.test(window.QF&&QF.name||'');
