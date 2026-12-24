@@ -6449,10 +6449,10 @@ const FRG=(()=>{
  const Q=[];let busy=false; // one model at a time, so a visit to the base doesn't fetch ten at once
  function next(){const id=Q.shift();if(!id){busy=false;return}busy=true;fetchOne(id)}
  function load(id){M[id]={st:1,at:performance.now(),free:[]};Q.push(id);if(!busy)next()}
- function fetchOne(id){const m=M[id];m.at=performance.now();BoltGLB.load('fr_'+id,g=>{const box=new TH.Box3();let ex=null;g.scene.traverse(n=>{if(n.userData&&n.userData.h)ex=n.userData});if(!ex){box.setFromObject(g.scene);ex={h:box.max.y-box.min.y||1.9,y0:box.min.y}}
+ function fetchOne(id){const m=M[id];BoltGLB.load('fr_'+id,g=>{const box=new TH.Box3();let ex=null;g.scene.traverse(n=>{if(n.userData&&n.userData.h)ex=n.userData});if(!ex){box.setFromObject(g.scene);ex={h:box.max.y-box.min.y||1.9,y0:box.min.y}}
    m.scene=g.scene;m.h=ex.h;m.y0=ex.y0;m.s=H2T[id]/ex.h;m.clips={};for(const c of g.animations)m.clips[c.name]=c;m.mats=new Set();g.scene.traverse(n=>{if(n.isMesh){n.material.side=TH.FrontSide;m.mats.add(n.material)}});for(const q of m.mats){q.onBeforeCompile=lamp;q.customProgramCacheKey=()=>'friend1'}m.st=2;m.free.push(make(id));next()},()=>{m.st=0;next()})}
  // 0: show the friend built from parts, 1: the model is on its way, 2: it is here
- G.state=id=>{if(!G.on)return friendLite()&&performance.now()<20000?1:0;if(!H2T[id]||OL())return 0;const m=M[id];if(!m){load(id);return 1}return m.st===1&&performance.now()-m.at>40000?0:m.st};
+ G.state=id=>{if(!G.on)return friendLite()&&performance.now()<20000?1:0;if(!H2T[id]||OL())return 0;const m=M[id];if(!m){load(id);return 1}if(m.st===1&&performance.now()-m.at>40000)m.slow=true;return m.st===1&&m.slow?0:m.st};
  function make(id){const m=M[id];if(m.free.length)return m.free.pop();const o=window.T3X.SkeletonUtils.clone(m.scene),root=new TH.Group(),b={},acts={};root.rotation.order='YXZ';root.visible=false;o.scale.setScalar(m.s);o.position.y=-m.y0*m.s;root.add(o);
   o.traverse(n=>{if(n.isBone)b[n.name.replace(/^mixamorig:?/,'')]=n;if(n.isMesh){n.castShadow=n.receiveShadow=true;n.boundingSphere=new TH.Sphere(new TH.Vector3(0,m.y0+m.h/2,0),m.h*.8)}});
   const mixer=new TH.AnimationMixer(o);for(const k in m.clips){const a=acts[k]=mixer.clipAction(m.clips[k]);}
