@@ -1082,7 +1082,7 @@ function ribbon(g,pts,w,c,lift,dash,flatY){const S=[];
   if(!c&&w===9&&townEnd((x0+x1)/2,(z0+z1)/2))continue;
   const a=q(x0,z0,hw),b=q(x0,z0,-hw),e=q(x1,z1,-hw),f=q(x1,z1,hw);if(c){g.tri(a,b,e,c,[uv(a),uv(b),uv(e)],0);g.tri(a,e,f,c,[uv(a),uv(e),uv(f)],0)}else{face(a,b,e,UP[i],UP[i],UP[i+1]);face(a,e,f,UP[i],UP[i+1],UP[i+1])}
   if(dash){acc+=L;const mx=(x0+x1)/2,mz=(z0+z1)/2,inter=inTown(mx,mz)&&(Math.abs(dx)>.5?nearGrid(mx):nearGrid(mz));
-   if(!inter&&!onRamp(mx,mz)&&Math.floor(acc/7)%2===0){const A=q(x0,z0,dash),B=q(x0,z0,-dash),E=q(x1,z1,-dash),F=q(x1,z1,dash);for(const p of [A,B,E,F])p[1]+=.04;const dc=dash>.5||flatY===ROADY?col(0xf4f4f4,.35):col(0xf2c64a);g.tri(A,B,E,dc);g.tri(A,E,F,dc)}}}}
+   if(!inter&&!onRamp(mx,mz)&&Math.floor(acc/7)%2===0){const A=q(x0,z0,dash),B=q(x0,z0,-dash),E=q(x1,z1,-dash),F=q(x1,z1,dash);for(const p of [A,B,E,F])p[1]+=.04;const dc=dash>.5||flatY===ROADY?col(0xf4f4f4,.35):BIGW?col(0xffbe3a,.6):col(0xf2c64a);g.tri(A,B,E,dc);g.tri(A,E,F,dc)}}}}
 const RD=new GB();RD.pieces=[];(g=>{for(const r of ROADS){const town=inTown(r[0][0],r[0][1])&&inTown(r[1][0],r[1][1]);ribbon(g,r,9,null,town?.08:.24,.2,town?ROADY:null)}
  ribbon(g,BIGW?[[-106,170],[106,170]]:RUNWAY,22,null,.16,BIGW?0:.9);ribbon(g,HQRUN,22,null,.16,BIGW?0:.9,4.06);if(BIGW)for(const s of [-1,1]){const c=[HQRUN[s<0?0:1][0],4.06,245],uv=p=>[p[0]/8,p[2]/8];for(let i=0;i<14;i++){const P=k=>{const a=-Math.PI/2+k/14*Math.PI;return[c[0]+s*11*Math.cos(a),4.06,245+11*Math.sin(a)]},a=P(s>0?i+1:i),b=P(s>0?i:i+1);g.tri(c,a,b,col(0xffffff),[uv(c),uv(a),uv(b)],T.asphalt)}}
  // runway paint at the robot base: thresholds, touchdown bars, centre and edge lines, and the two amber taxi lines
@@ -9773,12 +9773,13 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
    if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
     float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     outgoingLight+=(1.-uNight)*base*.15+uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
+    ${pine?'outgoingLight-=reflectedLight.directSpecular*.86;':''} // needles do not shine
     // Bolt's own light must not burn white spots into leaves right above him
     float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.5*max(0.,pk-.5);
     #include <opaque_fragment>`);
    sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
   };
-  plantMat.customProgramCacheKey=()=>pine?'pine45':'grove42';
+  plantMat.customProgramCacheKey=()=>pine?'pine46':'grove42';
   return plantMat
  }
  SEEU.value=new TH.Vector4();
