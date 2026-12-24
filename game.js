@@ -3010,12 +3010,12 @@ const KIT=(()=>{
    if(depth)return;
    sh.uniforms.uSee=SEEU;sh.fragmentShader='uniform vec4 uSee;\n'+FRAG0+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    ${DIG.gone('vKW','vKs')}
-   if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
+   if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),vSe>.5?0.:1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=kRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=kMe;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
     .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;${BIGW?GLOA('vKW','uKN','1.-min(1.,max(kEmi.r,max(kEmi.g,kEmi.b))*1.1)'):''}{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.93)outgoingLight/=1.+1.6*max(0.,pk-.86);}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit85'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit86'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
@@ -9859,9 +9859,9 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
   plantMat.onBeforeCompile=sh=>{
    compilePlant(sh);sh.uniforms.uSee=SEEU;
-   // leaves between the camera and Bolt open up, so a tree never hides him
+   // leaves between the camera and Bolt open up, so a tree never hides him; low flowers at his feet stay whole
    sh.fragmentShader='uniform vec4 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-   if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&smoothstep(hr*.5,hr,hd)<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
+   if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
     float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
     outgoingLight+=(1.-uNight)*base*.15+uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
     ${pine?'outgoingLight-=reflectedLight.directSpecular*.86;':''} // needles do not shine
@@ -9870,7 +9870,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     #include <opaque_fragment>`);
    sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
   };
-  plantMat.customProgramCacheKey=()=>pine?'pine54':'grove50';
+  plantMat.customProgramCacheKey=()=>pine?'pine55':'grove51';
   return plantMat
  }
  SEEU.value=new TH.Vector4();
