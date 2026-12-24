@@ -3861,6 +3861,7 @@ if(BIGW){
   if(n%2===0&&footD(u+Math.cos(yaw+2.2)*R*1.1,v+Math.sin(yaw+2.2)*R*1.1)>2){const a=yaw+2.2;put3('crystal',u+Math.cos(a)*R*1.1,v+Math.sin(a)*R*1.1,a,{s:1+.7*hsh(i,66)})}n++}
  // ----- boulders on the shore, desert plants everywhere -----
  for(let i=0;i<150;i++){const a=i/150*Math.PI*2+.05*hsh(i,1),k=coastR(L,Math.cos(a),Math.sin(a))/q4(Math.cos(a),Math.sin(a))-(i%3)*8-1,u=k*Math.cos(a),v=k*Math.sin(a);if(!clear(u,v,6)||Math.abs(v-50)<26&&u<-250||hsh(i,5)<.18)continue;put3('tboulder',u,v,a*3,{s:1.2+(i%3===0?2.2:1.1)*hsh(i,2)});if(i%2)put3(i%4===1?'p_bush':'p_bush2',u*.965,v*.965,a,{s:1.6})}
+ L.footD=footD;
  for(let i=0;i<620;i++){const u=(hsh(i,11)*2-1)*285,v=(hsh(i,12)*2-1)*285;if(q4(u,v)>coastR(L,u,v)-20||!clear(u,v,2.4)||boxesAt(X(u),Z(v)).some(b=>X(u)>b[0]-3&&X(u)<b[1]+3&&Z(v)>b[2]-3&&Z(v)<b[3]+3)||footD(u,v)<1.8||L.crops.some(q=>dist2(u,v,q[0],q[1])<q[2]*.95))continue;const h=gy(u,v);if(h>g0+2&&Math.abs(gy(u+3,v)-gy(u-3,v))>2)continue;const k=hsh(i,13);put3(k<.42?'p_bush':k<.62?'p_fly':k<.8?'tboulder':k<.9?'p_bush2':'crystal',u,v,i,{s:k<.8&&k>=.62?.5+hsh(i,14)*.7:k>=.9?.7+.5*hsh(i,15):1.5+.9*hsh(i,14)})}
  // ----- wind turbines on the outer mesas -----
  L.rotors=[];for(const[mu,mv,e,T]of L.mesas){if(!mu)continue;const y=L.top(mu,mv),yaw=Math.atan2(mu,mv)+.5*Math.sin(mu),k=T[0][0]>25?1:.72;KIT.put('wturb',X(mu),y-.4,Z(mv),yaw,{s:k});L.rotors.push({it:KIT.put('wrotor',X(mu)+Math.sin(yaw)*2.5*k,y-.4+28*k,Z(mv)+Math.cos(yaw)*2.5*k,yaw,{dyn:1,s:k}),yaw,ph:mu})}
@@ -10193,15 +10194,15 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    if(!hqg){const tc=terrainColor(h,x,z,0);if(!(tc[1]>tc[0]*1.12&&tc[1]>tc[2]*1.18))return false}if(groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.3};
   // Broad leaves with a shaded base, curved shoulders and a short
   // warm highlight. Five triangles per leaf, four leaves on mobile.
-  const mkTuft=(nb,flw)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(...c.map(lin));nor.push(0,1,0)};
+  const mkTuft=(nb,flw,pal)=>{const pos=[],colr=[],nor=[],lin=v=>Math.pow(v,2.2),P3=(x,y,z,c)=>{pos.push(x,y,z);colr.push(...c.map(lin));nor.push(0,1,0)};
    for(let i=0;i<nb;i++){
     const a=i*2.4,ca=Math.cos(a),sa=Math.sin(a),h=i?.32+.18*Math.sin(i*4)**2:.59;
     const point=(r,w,t,c)=>[ca*r-sa*w,h*t,sa*r+ca*w,c];
-    const root=[.065,.22,.095],mid=[.14,.54,.19],rim=[.32,.72,.21],r=i?.45:.1;
+    const [root,mid,rim,edge,tip]=pal||[[.065,.22,.095],[.14,.54,.19],[.32,.72,.21],[.48,.8,.23],[.79,.92,.36]],r=i?.45:.1;
     const A=point(0,-.085,0,root),B=point(0,.085,0,root);
     const C=point(r*.39,-.164,.62,mid),D=point(r*.39,.164,.62,rim);
-    const E=point(r*.8,-.105,.91,rim),F=point(r*.8,.105,.91,[.48,.8,.23]);
-    const G=point(r,0,1,[.79,.92,.36]);
+    const E=point(r*.8,-.105,.91,rim),F=point(r*.8,.105,.91,edge);
+    const G=point(r,0,1,tip);
     for(const v of [A,B,C,B,D,C,C,D,E,D,F,E,E,F,G])P3(...v)}
    if(flw)for(let i=0;i<4;i++){const c=[[1,.92,.3],[1,.45,.62],[.98,.98,.95],[.72,.5,1]][(Math.random()*4)|0],x=(Math.random()-.5)*.7,z=(Math.random()-.5)*.7,y=.36+Math.random()*.2,r=.07;
     P3(x,0,z,[.15,.3,.1]);P3(x+.012,0,z,[.15,.3,.1]);P3(x,y,z,[.2,.4,.14]);for(let k=0;k<5;k++){const a0=k/5*6.283,a1=(k+1)/5*6.283;P3(x,y+.01,z,[1,.85,.25]);P3(x+Math.cos(a0)*r,y,z+Math.sin(a0)*r,c);P3(x+Math.cos(a1)*r,y,z+Math.sin(a1)*r,c)}}
@@ -10232,16 +10233,35 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   mat.customProgramCacheKey=()=>'meadow46';DIG.dress(mat,'meadow');
   const spacing=SBART?(MOB?2.45:1.86):MOB?1.9:1.25,RG=MOB?38:56,N=Math.ceil(RG*2/spacing)**2,IM=new TH.InstancedMesh(geo,mat,N);IM.frustumCulled=false;IM.receiveShadow=true;IM.castShadow=false;IM.count=0;IM.layers.set(1);scene.add(IM);
   const IMF=new TH.InstancedMesh(geoF,mat,Math.ceil(N/(SBART?8:6)));IMF.frustumCulled=false;IMF.receiveShadow=true;IMF.count=0;IMF.layers.set(1);scene.add(IMF);
+  // Titan Ridge has its own cover: dry golden grass and small copper stones between the rocks
+  const TI=BIGW?LAND.titan:null;let IMT=null,IMP=null;
+  if(TI){for(const q of LROADS)if(q.L===TI)for(let i=0;i+1<q.p.length;i++)mark(q.p[i][0],q.p[i][1],q.p[i+1][0],q.p[i+1][1],q.w+1.6,2);
+   const stones=(()=>{const pos=[],colr=[],nor=[],ico=new TH.IcosahedronGeometry(1,0).getAttribute('position'),h2=(a,b)=>{const v=Math.sin(a*91.7+b*47.3)*9871.13;return v-Math.floor(v)};
+    [[0,0,.34,.2,[.74,.42,.30]],[.46,.2,.2,.13,[.80,.50,.36]],[-.22,.44,.15,.1,[.66,.36,.27]]].forEach(([x,z,r,h,c],k)=>{
+     for(let i=0;i<ico.count;i+=3){const V=[0,1,2].map(j=>{const a=ico.getX(i+j),b=ico.getY(i+j),d=ico.getZ(i+j),q=.82+.36*h2(Math.round(a*9)+k*3,Math.round(b*9)*7+Math.round(d*9));return[x+a*r*q,b*h*q+h*.45,z+d*r*q]});
+      const[A,B,C]=V,u=B.map((v,j)=>v-A[j]),w=C.map((v,j)=>v-A[j]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;
+      for(const v of V){pos.push(...v);nor.push(...n.map(q=>q/l));const t=clamp(v[1]/(h*1.5),0,1);colr.push(...c.map(q=>Math.pow(q*(.62+.5*t),2.2)))}}});
+    const e=new TH.BufferGeometry();e.setAttribute('position',new TH.Float32BufferAttribute(pos,3));e.setAttribute('color',new TH.Float32BufferAttribute(colr,3));e.setAttribute('normal',new TH.Float32BufferAttribute(nor,3));return e})();
+   const dry=mkTuft(MOB?4:6,false,[[.36,.19,.10],[.70,.42,.17],[.86,.60,.25],[.93,.70,.32],[1,.86,.50]]);
+   const mk=sway=>{const m=new TH.MeshLambertMaterial({vertexColors:true,side:sway?TH.DoubleSide:TH.FrontSide});m.onBeforeCompile=sh=>{sh.uniforms.uT=gU.uT;sh.uniforms.uDay=WU.uDay;
+     if(sway){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float sw=sin(uT*1.7+gw.x*.23+gw.z*.17)*.5+sin(uT*3.3+gw.x*.7)*.2;transformed.x+=sw*.13*position.y;transformed.z+=sw*.07*position.y;');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',TH.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;',''))}
+     sh.fragmentShader='uniform float uDay;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.70,.74),uDay);totalEmissiveRadiance+=diffuseColor.rgb*'+(sway?'vec3(.24,.20,.22)':'vec3(.42,.36,.38)')+'*(1.-uDay);')};
+    m.customProgramCacheKey=()=>'desert2'+(sway?'a':'b');DIG.dress(m,'meadow');return m};
+   IMT=new TH.InstancedMesh(dry,mk(true),Math.ceil(N*.34));IMP=new TH.InstancedMesh(stones,mk(false),Math.ceil(N*.26));for(const q of [IMT,IMP]){q.frustumCulled=false;q.receiveShadow=true;q.count=0;q.layers.set(1);scene.add(q)}}
+  const okD=(x,z)=>{const X=Math.floor((x-x0)/CS),Z=Math.floor((z-z0)/CS);if(X<0||Z<0||X>=MW||Z>=MH||mask[Z*MW+X])return false;const h=H(x,z);if(h<2.4||h>40||TI.footD&&TI.footD(x-TI.x,z-TI.z)<1.4||groundAt(x,z,h+60)>h+.25)return false;return Math.abs(H(x+1.5,z)-h)+Math.abs(H(x,z+1.5)-h)<1.4};
   const m4t=new TH.Matrix4(),qt=new TH.Quaternion(),ve=new TH.Vector3(),sc=new TH.Vector3(),yA=new TH.Vector3(0,1,0);let lx=1e9,lz=1e9,lastSpacing=0;
   const hs=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
-  return{update(){gU.uT.value=time;const far=SPACE.on||TEMPLE_IN()||state==='title'||eye[1]>H(eye[0],eye[2])+70;IM.visible=IMF.visible=!far;if(far)return;
+  return{update(){gU.uT.value=time;const far=SPACE.on||TEMPLE_IN()||state==='title'||eye[1]>H(eye[0],eye[2])+70;IM.visible=IMF.visible=!far;const tn=!!TI&&!far&&Math.abs(P.x-TI.x)<400&&Math.abs(P.z-TI.z)<400;if(IMT)IMT.visible=IMP.visible=tn;if(far)return;
    const cx=P.x+Math.sin(P.yaw)*RG*.35,cz=P.z+Math.cos(P.yaw)*RG*.35;const SP=S.gfx==='low'?3.2:spacing,NC=Math.ceil(RG*2/SP);
    if(SP===lastSpacing&&Math.hypot(cx-lx,cz-lz)<3.5)return;
    lx=cx;lz=cz;lastSpacing=SP;
-   let n=0,nf=0;const gx0=Math.floor((cx-RG)/SP),gz0=Math.floor((cz-RG)/SP);
-   for(let i=0;i<NC;i++)for(let j=0;j<NC;j++){const gx=gx0+i,gz=gz0+j,x=(gx+hs(gx,gz))*SP,z=(gz+hs(gz,gx))*SP,dd=Math.hypot(x-cx,z-cz);if(dd>RG)continue;if(!ok(x,z))continue;
+   let n=0,nf=0,nt=0,np=0;const gx0=Math.floor((cx-RG)/SP),gz0=Math.floor((cz-RG)/SP);
+   for(let i=0;i<NC;i++)for(let j=0;j<NC;j++){const gx=gx0+i,gz=gz0+j,x=(gx+hs(gx,gz))*SP,z=(gz+hs(gz,gx))*SP,dd=Math.hypot(x-cx,z-cz);if(dd>RG)continue;
+    if(tn&&Math.abs(x-TI.x)<320&&Math.abs(z-TI.z)<320){const k=hs(gx*11,gz*13),dr=k<.32;if(k>.56||!okD(x,z))continue;const s=(dr?.5+.6*hs(gx*3,gz*7):.55+1.15*hs(gx*3,gz*7)**2)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,H(x,z)-.03,z);sc.set(s,s*(.75+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);
+     if(dr){if(nt<IMT.instanceMatrix.count)IMT.setMatrixAt(nt++,m4t)}else if(np<IMP.instanceMatrix.count)IMP.setMatrixAt(np++,m4t);continue}
+    if(!ok(x,z))continue;
     const s=(.58+hs(gx*3,gz*7)*.61)*(1-sstep(RG*.75,RG,dd)*.6);qt.setFromAxisAngle(yA,hs(gz*5,gx*9)*6.283);ve.set(x,tuftY(x,z)-.03,z);sc.set(s,s*(.8+hs(gx,gz*3)*.5),s);m4t.compose(ve,qt,sc);if(hs(gx*11,gz*13)<(SBART?.09:.07)&&nf<IMF.instanceMatrix.count)IMF.setMatrixAt(nf++,m4t);else IM.setMatrixAt(n++,m4t)}
-   IM.count=n;IM.instanceMatrix.needsUpdate=true;IMF.count=nf;IMF.instanceMatrix.needsUpdate=true}}})();
+   IM.count=n;IM.instanceMatrix.needsUpdate=true;IMF.count=nf;IMF.instanceMatrix.needsUpdate=true;if(tn){IMT.count=nt;IMT.instanceMatrix.needsUpdate=true;IMP.count=np;IMP.instanceMatrix.needsUpdate=true}}}})();
  // ---- v23 sci-fi / neon set dressing: road light strips, building roof trims, the airship ----
  const NEON=(()=>{if(!SBART)return null;
   const own=(x,z,r)=>{let k=0;for(const q of ROADS.concat([RUNWAY]))for(let i=0;i+1<q.length;i++){if(q===r)continue;if(segDist(x,z,q[i],q[i+1])<(q===RUNWAY?11.6:5.1))return true}return false};
