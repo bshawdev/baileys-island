@@ -2162,7 +2162,7 @@ function farmRenderer(TH,scene,geo12,plastic){
    actors.forEach((a,i)=>a.joints.forEach((j,k)=>pose.set(j.W,16*(i*stride+k))))
   }
  }
- return camera=>{
+ const sync=camera=>{
   frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const [id,type] of farmTypes){
    const near=[],far=[];
@@ -2179,7 +2179,12 @@ function farmRenderer(TH,scene,geo12,plastic){
    if(type.close)type.close(near);
    if(type.distant)type.distant(far)
   }
- }
+ };
+ // make the models ahead of time, one per call
+ sync.prep=()=>{for(const [id,type] of farmTypes){if(!type.actors.length)continue;
+  if(!type.close){type.close=batch(type,type.parts,true);type.close([]);return true}
+  if(!type.distant){type.distant=batch(type,farmShape(id,true),false);type.distant([]);return true}}return false};
+ return sync
 }
 function poseFarm(a,t,speed,dt,hop=0){
  const pig=a.id==='pig',hen=a.id==='hen',cow=a.id==='cow',sheep=a.id==='sheep';
@@ -6281,9 +6286,14 @@ const BoltGLB=(()=>{
  // shared world-space clip plane for the materialize effect (REVX); far away when idle
  function plane(T){if(!RP)RP=new T.Plane(new T.Vector3(0,1,0),1e6);return RP}
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+ // The pictures of a new model go to the graphics chip one per frame, and only then does the model come into the game.
+ // Sending them all at the moment it first shows would hold the game up.
+ const UPQ=[];
+ function hand(g,done){if(!R3S||!R3S.up||!g.scene){done();return}const s=new Set();g.scene.traverse(n=>{for(const m of [].concat(n.material||[]))for(const k in m){const t=m[k];if(t&&t.isTexture&&t.image)s.add(t)}});UPQ.push({T:[...s],done})}
+ function tick(){const q=UPQ[0];if(!q)return;const t=q.T.shift();if(t){try{R3S.up(t)}catch(e){}return}UPQ.shift();q.done()}
  function load(name,setup){
   const bad=e=>console.warn(name+' model',e);
-  const ok=g=>{try{setup(g)}catch(e){bad(e)}};
+  const ok=g=>hand(g,()=>{try{setup(g)}catch(e){bad(e)}});
   try{
    const loader=new window.T3X.GLTFLoader(),emb=window.GLB_B64?.[name];
    if(emb){loader.parse(b64(emb),'',ok,bad);delete window.GLB_B64[name]}
@@ -6324,7 +6334,7 @@ const BoltGLB=(()=>{
  function swap(form,show){
   if(show!==form.shown){form.shown=show;if(state==='play')flash()}
  }
- return {load,paint,recolor,flash,swap,plane,hook}
+ return {load,paint,recolor,flash,swap,plane,hook,hand,tick}
 })();
 
 // Bolt's robot form is now a Meshy model made from ChatGPT's approved Bolt design
@@ -6394,7 +6404,7 @@ const MISSG=(()=>{
  const G={ready:0,inst:false};let TH=null,scene=null;const M=[];
  const b64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
  G.install=(T,sc)=>{const X=window.T3X||{};if(!X.GLTFLoader)return;TH=T;scene=sc;G.inst=true;const L=new X.GLTFLoader();
-  ['missionary1','missionary2'].forEach((k,i)=>{const ok=g=>{try{M[i]=mk(g)}catch(e){console.warn(k,e)}G.ready=M.filter(Boolean).length},bad=e=>console.warn(k,e);
+  ['missionary1','missionary2'].forEach((k,i)=>{const ok=g=>BoltGLB.hand(g,()=>{try{M[i]=mk(g)}catch(e){console.warn(k,e)}G.ready=M.filter(Boolean).length}),bad=e=>console.warn(k,e);
    const emb=window.GLB_B64&&window.GLB_B64[k];if(emb){L.parse(b64(emb),'',ok,bad);try{delete window.GLB_B64[k]}catch(e){}}else L.load('assets/models/'+k+'.glb',ok,undefined,bad)})};
  function mk(g){const root=new TH.Group(),m=g.scene,box=new TH.Box3().setFromObject(m),h=(box.max.y-box.min.y)||1.9,s=2.1/h;
   m.scale.setScalar(s);m.position.y=-box.min.y*s;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
@@ -6944,9 +6954,9 @@ const REVX=(()=>{
  // render the new model once with everything clipped away, so its program compiles now and not on first use
  X.warm=o=>{if(o)WQ.push(o)};
  function warmStep(cur){
-  if(warmNow){for(const m of mats(warmNow))m.clippingPlanes=[BoltGLB.plane(TH)];if(warmNow!==cur)warmNow.visible=false;warmNow=null}
+  if(warmNow){for(const m of mats(warmNow))m.clippingPlanes=[BoltGLB.plane(TH)];warmNow.traverse(n=>{if(n.__fc!=null){n.frustumCulled=n.__fc;delete n.__fc}});if(warmNow!==cur)warmNow.visible=false;warmNow=null}
   const o=WQ.shift();if(!o||!KILL)return;if(o===cur)return;
-  for(const m of mats(o))m.clippingPlanes=[KILL];o.visible=true;warmNow=o
+  for(const m of mats(o))m.clippingPlanes=[KILL];o.traverse(n=>{if(n.isMesh){n.__fc=n.frustumCulled;n.frustumCulled=false}});o.visible=true;warmNow=o // also when it stands outside the picture
  }
  function ready(i){return i===0?GLBR.ready:i<5?GLBV.has(i):GLBA.has(S.animal)}
  function cur(){if(P.mode===0)return GLBR.shown?['r',GLBR.root()]:null;if(P.mode<5)return GLBV.shown?['v'+GLBV.shown,GLBV.root()]:null;return GLBA.shown?['a'+GLBA.shown,GLBA.root()]:null}
@@ -7073,11 +7083,15 @@ float r=e*smoothstep(1.-uW*2.4,1.-uW*.35,d);float inner=e*.16*smoothstep(.25,1.,
   const q=best;q.t=0;q.L=L;q.gy=Math.abs(ny)<.3?groundAt(x,z,y+1):-1e6;q.r0=r0; // a standing ring fades out just above the ground
   q.r1=r1;q.a=a;q.o.position.set(x,y,z);const n=new TH.Vector3(nx,ny,nz).normalize();q.o.quaternion.setFromUnitVectors(new TH.Vector3(0,0,1),n);
   q.m.uniforms.uC.value.set(c[0],c[1],c[2]);q.m.uniforms.uW.value=w||.12;q.m.blending=add===false?TH.NormalBlending:TH.AdditiveBlending};
- F.flash=(x,y,z,hex,k)=>{if(!F.inst||k<LT.k*Math.exp(-LT.t*9)*.8)return;light.position.set(x,y,z);light.color.setHex(hex);LT.k=k;LT.t=0};
+ F.flash=(x,y,z,hex,k)=>{if(!F.inst||k<LT.k*Math.exp(-LT.t*9)*.8)return;light.position.set(x,y,z);light.color.setHex(hex);LT.k=k;LT.t=0;LT.p=[x,y,z];LT.h=hex};
+ // the transformation borrows this lamp: one shared lamp keeps the number of lights the same all the time
+ let LEND=null,lent=false;F.lend=l=>{LEND=l||null};
  F.step=dt=>{if(!F.inst||!dt)return;A.step(dt);N.step(dt);for(const q of RINGS)if(q.t<q.L)q.t+=dt;LT.t+=dt};
  F.sync=()=>{if(!F.inst)return;const on=F.ok();if(!on){A.list.length=0;N.list.length=0}A.sync(on);N.sync(on);
   for(const q of RINGS){if(!on||q.t>=q.L){q.o.visible=false;continue}const u=q.t/q.L,e=1-Math.pow(1-u,3),r=q.r0+(q.r1-q.r0)*e;q.o.visible=true;q.o.scale.set(r,r,r);q.m.uniforms.uG.value.set((q.gy-q.o.position.y)/r+.02,Math.min(1,2.4/r));q.m.uniforms.uA.value=q.a*Math.pow(1-u,1.4)*Math.min(1,u/.06)}
-  light.intensity=on?160*LT.k*Math.exp(-LT.t*9):0};
+  const I=on?160*LT.k*Math.exp(-LT.t*9):0;
+  if(LEND&&LEND.i>.01&&I<8){lent=true;light.distance=45;light.decay=2;light.position.set(LEND.x,LEND.y,LEND.z);light.color.setRGB(LEND.c[0],LEND.c[1],LEND.c[2],TH.LinearSRGBColorSpace);light.intensity=LEND.i}
+  else{if(lent){lent=false;light.distance=70;light.decay=1.4;if(LT.p){light.position.set(LT.p[0],LT.p[1],LT.p[2]);light.color.setHex(LT.h)}}light.intensity=I}};
  // ---- building blocks ----
  const glow=(x,y,z,s,c,L,a,s1)=>P({x,y,z,vx:0,vy:0,vz:0,L,s0:s,s1:s1==null?s*1.12:s1,c0:c,a:a==null?1:a,f:0,fi:.01,ap:1.5});
  const sparks=(x,y,z,dx,dy,dz,n,spd,L,c,spread,gr,c1)=>{for(let i=0;i<n;i++){const q=rdir();let vx=dx+q[0]*spread,vy=dy+q[1]*spread,vz=dz+q[2]*spread;const l=Math.hypot(vx,vy,vz)||1,sp=spd*rn(.55,1.1);
@@ -10422,14 +10436,13 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    fragmentShader:'uniform vec3 uC;uniform float uA;varying vec3 vN;varying vec3 vV;void main(){float f=1.-abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC*(pow(f,2.2)*1.7+.16)*uA,1.);}'});
   const sph=g(new TH.SphereGeometry(1,40,24),sm);
   const portal=new TH.Group(),pr=new TH.Mesh(new TH.TorusGeometry(1,.08,10,72),mkM()),pd=new TH.Mesh(new TH.CircleGeometry(.95,64),mkM());portal.add(pr,pd);portal.visible=false;portal.renderOrder=6;scene.add(portal);
-  const L=new TH.PointLight(0xffffff,0,45,2);L.visible=false;L.castShadow=false;scene.add(L);
   const setC=(m,c,a)=>m.color.setRGB(c[0]*a,c[1]*a,c[2]*a,TH.LinearSRGBColorSpace);
   const flat=(o,f)=>{if(!f){o.visible=false;return}o.visible=true;o.position.set(f.x,f.y,f.z);o.scale.setScalar(Math.max(.01,f.r));setC(o.material,f.c,Math.max(0,f.a))};
-  return{update(){const T=window.TFX,F=T&&T.style&&state==='play'?T.fx:null;if(!F){ring.visible=ring2.visible=scan.visible=grid.visible=sph.visible=portal.visible=L.visible=false;return}
+  return{update(){const T=window.TFX,F=T&&T.style&&state==='play'?T.fx:null;if(!F){ring.visible=ring2.visible=scan.visible=grid.visible=sph.visible=portal.visible=false;return}
    flat(ring,F.ring);flat(ring2,F.ring2);flat(scan,F.scan);flat(grid,F.grid);
    if(F.sphere){const q=F.sphere;sph.visible=true;sph.position.set(q.x,q.y,q.z);sph.scale.setScalar(q.r);sm.uniforms.uC.value.setRGB(q.c[0],q.c[1],q.c[2],TH.LinearSRGBColorSpace);sm.uniforms.uA.value=Math.max(0,q.a)}else sph.visible=false;
    if(F.portal){const q=F.portal;portal.visible=true;portal.position.set(q.x,q.y,q.z);portal.rotation.set(0,q.yaw,0);portal.scale.setScalar(q.r);setC(pr.material,q.c,2.2*q.a);setC(pd.material,q.c2,.4*q.a);pd.rotation.z=time*3}else portal.visible=false;
-   if(F.light){L.visible=true;L.position.set(F.light.x,F.light.y,F.light.z);L.color.setRGB(F.light.c[0],F.light.c[1],F.light.c[2],TH.LinearSRGBColorSpace);L.intensity=Math.max(0,F.light.i)}else L.visible=false}}})();
+   BFX.lend(F.light)}}})();
  // ---- lamp light pools at night ----
  const GLO={on:false};
  const poolGeo=(()=>{const f=BUFSRC.get(lampPool.buf),ib=new TH.InterleavedBuffer(f,4),g=new TH.BufferGeometry();g.setAttribute('position',new TH.InterleavedBufferAttribute(ib,3,0));g.setAttribute('aA',new TH.InterleavedBufferAttribute(ib,1,3));return g})();
@@ -10482,14 +10495,32 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
     const room=QF.gpu?QF.gpu<8.2&&QF.good>6:QF.good>40&&QF.tries<2;
     if(ms<17.6&&room&&QF.lv>QF.cap){QF.tries++;QF.set(QF.lv-1)}}
   }})();
+ // ---- the glow ----
+ // One bright copy of the picture, shrunk by the graphics chip itself, read back soft and added in the last step.
+ // It has the same shape as the old glow (weights from a least-squares fit) with 3 steps in place of 13.
+ function mkGlow(){const RTO={type:TH.HalfFloatType,depthBuffer:false,stencilBuffer:false,magFilter:TH.LinearFilter},A=new TH.WebGLRenderTarget(64,64,Object.assign({generateMipmaps:true,minFilter:TH.LinearMipmapLinearFilter},RTO)),B=new TH.WebGLRenderTarget(64,64,Object.assign({generateMipmaps:false,minFilter:TH.LinearFilter},RTO));
+  const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',mk=(uniforms,fragmentShader)=>new TH.ShaderMaterial({uniforms,vertexShader:VS,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false});
+  const hi=mk({tD:{value:null},uT:{value:.82},uPx:{value:new TH.Vector2()}},`uniform sampler2D tD;uniform float uT;uniform vec2 uPx;varying vec2 vUv;
+   vec3 tp(vec2 u){vec3 c=texture2D(tD,u).rgb;return abs(c.r)+abs(c.g)+abs(c.b)<1e5?clamp(c,0.,40.):vec3(0.);}
+   void main(){vec3 c=.25*(tp(vUv+uPx*vec2(-.25,-.25))+tp(vUv+uPx*vec2(.25,-.25))+tp(vUv+uPx*vec2(-.25,.25))+tp(vUv+uPx*vec2(.25,.25)));gl_FragColor=vec4(c*smoothstep(uT,uT+.01,dot(c,vec3(.2126729,.7151522,.072175))),1.);}`);
+  const mx=mk({tA:{value:A.texture},uS:{value:new TH.Vector2()},uK:{value:1}},`uniform sampler2D tA;uniform vec2 uS;uniform float uK;varying vec2 vUv;
+   vec3 bs(float l){vec2 sz=max(floor(uS/exp2(l)),vec2(1.)),p=vUv*sz-.5,i=floor(p),f=p-i,n=1.-f,w0=n*n*n/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,a=(i-.5+w1/g0)/sz,b=(i+1.5+w3/g1)/sz;
+    return g0.y*(g0.x*textureLod(tA,a,l).rgb+g1.x*textureLod(tA,vec2(b.x,a.y),l).rgb)+g1.y*(g0.x*textureLod(tA,vec2(a.x,b.y),l).rgb+g1.x*textureLod(tA,b,l).rgb);}
+   void main(){gl_FragColor=vec4(uK*(.404*bs(1.)+.248*bs(2.)+.469*bs(3.)+.297*bs(4.)+.549*bs(5.)+.358*bs(6.)+.664*bs(7.)+.187*bs(8.)),1.);}`);
+  const quad=new TH.Mesh(new TH.PlaneGeometry(2,2),hi),qc=new TH.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;
+  return{enabled:true,needsSwap:false,clear:false,renderToScreen:false,strength:.35,threshold:.82,A,B,
+   setSize(w,h){const a=Math.max(64,Math.round(w/128)*64),b=Math.max(64,Math.round(h/128)*64);if(A.width===a&&A.height===b)return;A.setSize(a,b);B.setSize(a,b);hi.uniforms.uPx.value.set(1/a,1/b);mx.uniforms.uS.value.set(a,b)},
+   render(rd,wb,rb){const pt=rd.getRenderTarget(),ac=rd.autoClear;rd.autoClear=false;hi.uniforms.tD.value=rb.texture;hi.uniforms.uT.value=this.threshold;quad.material=hi;rd.setRenderTarget(A);rd.render(quad,qc);
+    mx.uniforms.uK.value=this.strength*.965;quad.material=mx;rd.setRenderTarget(B);rd.render(quad,qc);rd.setRenderTarget(pt);rd.autoClear=ac;if(R3S.g2)R3S.g2.uniforms.uBl.value=B.texture},
+   dispose(){A.dispose();B.dispose()}}}
  let ssao=null;function mkComp(){if(!X.EffectComposer)return;comp=new X.EffectComposer(renderer);
   comp.addPass(new X.RenderPass(scene,camera));
   if(!SBART)if(X.ShaderPass)comp.addPass(new X.ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);bool bad=isnan(c.r)||isnan(c.g)||isnan(c.b)||isinf(c.r)||isinf(c.g)||isinf(c.b)||!(abs(c.r)+abs(c.g)+abs(c.b)<1e5);if(bad)c=vec4(0.,0.,0.,1.);gl_FragColor=vec4(clamp(c.rgb,0.,40.),1.);}'}));
   const HF=location.hash||'';if(X.GTAOPass&&!MOB&&!SBART&&!/noao/.test(HF)){try{const ao=new X.GTAOPass(scene,camera,innerWidth,innerHeight);ao.updateGtaoMaterial({radius:2.2,distanceExponent:1.5,thickness:4,scale:1.1,samples:12,distanceFallOff:1});ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:4,rings:2,samples:12});ao.blendIntensity=.9;const ov=ao.overrideVisibility.bind(ao);ao.overrideVisibility=function(){ov();for(const o of OBJS)if(o.userData.noAO)o.visible=false};comp.addPass(ao);R3S.ao=ao}catch(e){console.warn('AO off',e)}}
   grade=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:1.12},uCon:{value:1.06}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'uniform sampler2D tDiffuse;uniform float uSat,uCon;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=max(mix(vec3(l),c.rgb,uSat),0.);c.rgb=pow(c.rgb,vec3(uCon));vec2 q=vUv-.5;c.rgb*=1.-dot(q,q)*.38;gl_FragColor=c;}'});
-  bloom=new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF)&&!SBART)comp.addPass(grade);else if(SBART&&X.ShaderPass){const hp=bloom.materialHighPassFilter;if(hp)hp.fragmentShader=hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(!(abs(texel.r)+abs(texel.g)+abs(texel.b)<1e5))texel=vec4(0.,0.,0.,1.);texel.rgb=clamp(texel.rgb,0.,40.);');
-   const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con},uSh:{value:0},uPx:{value:new TH.Vector2(.001,.001)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform float uSat,uCon,uSh;uniform vec2 uPx;varying vec2 vUv;
+  bloom=SBART&&X.ShaderPass&&renderer.capabilities.isWebGL2!==false?mkGlow():new X.UnrealBloomPass(new TH.Vector2(256,256),.35,.55,.82);comp.addPass(bloom);if(!/nograde/.test(HF)&&!SBART)comp.addPass(grade);else if(SBART&&X.ShaderPass){const hp=bloom.materialHighPassFilter;if(hp)hp.fragmentShader=hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(!(abs(texel.r)+abs(texel.g)+abs(texel.b)<1e5))texel=vec4(0.,0.,0.,1.);texel.rgb=clamp(texel.rgb,0.,40.);');
+   const g2=new X.ShaderPass({uniforms:{tDiffuse:{value:null},uSat:{value:SF.sat},uCon:{value:SF.con},uSh:{value:0},uBl:{value:null},uPx:{value:new TH.Vector2(.001,.001)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D tDiffuse,uBl;uniform float uSat,uCon,uSh;uniform vec2 uPx;varying vec2 vUv;
    // One pass does what four used to: clean up, smooth the edges, sharpen a little when drawn smaller, grade the colours.
    vec3 tap(vec2 u){vec3 c=texture2D(tDiffuse,u).rgb;return abs(c.r)+abs(c.g)+abs(c.b)<1e5?clamp(c,0.,40.):vec3(0.);}
    float lum(vec3 c){float l=dot(c,vec3(.299,.587,.114));return sqrt(l/(1.+l));}
@@ -10502,6 +10533,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
      vec3 A=.5*(tap(vUv+dir*-.1667)+tap(vUv+dir*.1667)),B=A*.5+.25*(tap(vUv+dir*-.5)+tap(vUv+dir*.5));
      float lB=lum(B);c=lB<mn||lB>mx?A:B;
     }else c=max(c+(c-soft)*uSh,0.);
+    c+=texture2D(uBl,vUv).rgb;
     float l=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(l),c,uSat),0.);c=pow(c/.18,vec3(uCon))*.18;
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
@@ -10523,6 +10555,13 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
  const setC=(c,a)=>c.setRGB(a[0],a[1],a[2],TH.SRGBColorSpace);
  const syncFarm=farmRenderer(TH,scene,geo12,zooPlastic);
  const syncPeople=people55.install(TH,scene,geo12,fixWinding);
+  // soap bubbles: clear in the middle, rainbow light at the rim
+  const bubM=()=>SHOTO.bubM||(SHOTO.bubM=new TH.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{},vertexShader:'varying vec3 vN,vV;varying float vP;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;vP=position.x*3.+position.y*2.+modelMatrix[3].x*.4+modelMatrix[3].z*.4;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec3 vN,vV;varying float vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=pow(1.-abs(dot(n,v)),2.2);vec3 c=.55+.45*cos(vP+f*5.+vec3(0.,2.1,4.2));float h=pow(max(dot(reflect(-v,n),normalize(vec3(-.4,.8,.5))),0.),24.);gl_FragColor=vec4(mix(vec3(.45,.85,1.),c,.7)*(1.1+f*1.6)+h*3.,clamp(.12+f*.9+h,0.,1.));}'}));
+  // plasma balls, blaster and laser bolts: a white-hot heart with a coloured rim
+  const HOTC={plasma:[.06,1.05,.26],blaster:[1.2,.66,.04],laser:[.05,.62,1.25]},hotM=k=>{const M=SHOTO.hot||(SHOTO.hot={});return M[k]||(M[k]=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3(...HOTC[k])},uK:{value:k==='plasma'?1:0}},vertexShader:'varying vec3 vN,vV;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}',fragmentShader:`uniform vec3 uC;uniform float uK;varying vec3 vN,vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));vec3 c=uC*mix(1.1,1.1-.75*smoothstep(.2,.45,f)*(1.-smoothstep(.45,.8,f)),uK);c=mix(c,vec3(1.3),smoothstep(mix(.52,.6,uK),mix(.99,.97,uK),f));gl_FragColor=vec4(c,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}))};
  let syncOrbit;
  render3=function(){
   if((SPACE.on||CUT==='launch')&&!syncOrbit)syncOrbit=orbitalSky(TH,scene);
@@ -10551,7 +10590,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   U.uNight.value=ENV.night;U.uWT.value=time;U.uDayW.value=ENV.day;const ei=SPACE.on?.7:SBART?SF.envDay*ENV.day+SF.envNight*ENV.night:.15+.35*ENV.day;MAT.envMapIntensity=MATR.envMapIntensity=ei;for(const k in MATA)MATA[k].envMapIntensity=ei;
   // sky
   skyO.visible=!UW&&!SPACE.on&&!TIN;if(TIN){sun.intensity*=.3;hemi.intensity*=.8}if(STN&&SPACE.on&&interior&&interior.root.vis&&!SPACE.exterior){sun.intensity=.9;setC(hemi.color,[1,.95,.92]);setC(hemi.groundColor,[.5,.42,.46]);hemi.intensity=1.5;U.uNight.value=.55}skyO.position.copy(camera.position);skyO.scale.setScalar(camera.far*.9);SU.uTop.value.fromArray(ENV.top);SU.uHor.value.fromArray(ENV.hor);SU.uSunD.value.fromArray(ENV.sunD);SU.uMoonD.value.fromArray(ENV.moonD);
-  heroL.position.set(PLIGHT[0],PLIGHT[1],PLIGHT[2]);heroL.intensity=PLIGHT[3]*(SBART?22:38);heroL.visible=PLIGHT[3]>.01;
+  heroL.position.set(PLIGHT[0],PLIGHT[1],PLIGHT[2]);heroL.intensity=PLIGHT[3]*(SBART?22:38);
   SU.uCloud.value=SPACE.on?0:SBART?1:ENV.night;
   SU.uDrift.value=time*.0015;
   SU.uNight.value=SPACE.on?1:ENV.night;SU.uSet.value=ENV.set;WU.uTop.value.fromArray(ENV.top);WU.uHor.value.fromArray(ENV.hor);updEnv(1/60);if(GRS)GRS.update();if(NEON)NEON.update();if(SET)SET.update();TFXR.update();RAY.flush(time);
@@ -10577,13 +10616,6 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   for(const n of opq)if(!tiny(n))put(n,1);for(const n of trn)if(!tiny(n))put(n,n.alpha);
   for(let i=OBJS.length-1;i>=0;i--){const o=OBJS[i],h=o.userData.hull;if(h&&(o.userData.st!==stamp||h.userData.st!==stamp))h.visible=false;if(o.userData.st!==stamp){o.visible=false;if(o.userData.dead){scene.remove(o);if(h)scene.remove(h);OBJS.splice(i,1)}}}
   // shots
-  // soap bubbles: clear in the middle, rainbow light at the rim
-  const bubM=()=>SHOTO.bubM||(SHOTO.bubM=new TH.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{},vertexShader:'varying vec3 vN,vV;varying float vP;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;vP=position.x*3.+position.y*2.+modelMatrix[3].x*.4+modelMatrix[3].z*.4;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec3 vN,vV;varying float vP;void main(){vec3 n=normalize(vN),v=normalize(vV);float f=pow(1.-abs(dot(n,v)),2.2);vec3 c=.55+.45*cos(vP+f*5.+vec3(0.,2.1,4.2));float h=pow(max(dot(reflect(-v,n),normalize(vec3(-.4,.8,.5))),0.),24.);gl_FragColor=vec4(mix(vec3(.45,.85,1.),c,.7)*(1.1+f*1.6)+h*3.,clamp(.12+f*.9+h,0.,1.));}'}));
-  // plasma balls, blaster and laser bolts: a white-hot heart with a coloured rim
-  const HOTC={plasma:[.06,1.05,.26],blaster:[1.2,.66,.04],laser:[.05,.62,1.25]},hotM=k=>{const M=SHOTO.hot||(SHOTO.hot={});return M[k]||(M[k]=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3(...HOTC[k])},uK:{value:k==='plasma'?1:0}},vertexShader:'varying vec3 vN,vV;void main(){vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}',fragmentShader:`uniform vec3 uC;uniform float uK;varying vec3 vN,vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));vec3 c=uC*mix(1.1,1.1-.75*smoothstep(.2,.45,f)*(1.-smoothstep(.45,.8,f)),uK);c=mix(c,vec3(1.3),smoothstep(mix(.52,.6,uK),mix(.99,.97,uK),f));gl_FragColor=vec4(c,1.);
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}`}))};
   shots.forEach((s,i)=>{let o=SHOTO[i];const g=geoOf(SHOTM[s.k==='ball'&&s.blast>5&&SHOTM.mega?'mega':s.k]);if(!o){o=new TH.Mesh(g,MAT);o.matrixAutoUpdate=false;o.castShadow=true;scene.add(o);SHOTO[i]=o}o.geometry=g;o.material=s.k==='bubble'?bubM():BIGW&&HOTC[s.k]?hotM(s.k):MAT;o.castShadow=s.k!=='bubble'&&!HOTC[s.k];
    const sp=Math.hypot(s.vx,s.vz);compose(SM,s.x,s.y,s.z,-Math.atan2(s.vy,sp),Math.atan2(s.vx,s.vz),0,1,1,1);o.matrix.fromArray(SM);o.matrixWorldNeedsUpdate=true;o.visible=!(BFX.ok()&&(s.k==='water'||s.k==='flame'))});
   for(let i=shots.length;i<SHOTO.length;i++)SHOTO[i].visible=false;
@@ -10595,6 +10627,19 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   if(RFL)RFL.update(!!SF.rfl&&!!comp&&S.gfx==='fancy'&&!PHONEFX&&!SPACE.on&&!TIN&&!UW&&!OM.on&&!(window.SPL&&SPL.on));
   renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled&&shNow;if(SBART)U.uHR.value=SF.rimDay*(1-ENV.night)+SF.rimNight*ENV.night;U.uHF.value=SF.heroFill*ENV.night;
   if(comp&&S.gfx==='fancy'&&!PHONEFX){if(R3S.g2){const n=ENV.night;R3S.g2.uniforms.uSat.value=SF.sat*(1-n)+SF.satN*n;R3S.g2.uniforms.uCon.value=SF.con*(1-n)+SF.conN*n}if(SBART)bloom.threshold=.82+(SF.thrN-.82)*ENV.night;bloom.strength=(SBART?lerp(SF.bloomDay,SF.bloomNight,ENV.night):lerp(.3,.55,ENV.night))+(OM.on?.6:0);if(ENDX.on)ENDX.render(comp);else comp.render()}else if(ENDX.on)ENDX.render(null);else renderer.render(scene,camera);QF.end()};
+ // ---- warm-up ----
+ // A surface drawn for the first time makes the graphics chip build a small program, and the game stands still for that long.
+ // So everything in the scene, hidden things too, is built ahead of time: a few pieces a frame on the title screen, slowly while playing.
+ {const extra=new TH.Group(),tri=new TH.BufferGeometry();extra.visible=false;tri.setAttribute('position',new TH.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));tri.setAttribute('normal',new TH.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));scene.add(extra);
+  let q=null,i=0,mode='',seen=new Set(),n=0,again=0;
+  R3S.warm=()=>{if(state!=='title'&&state!=='play'&&state!=='panel'||SPACE.on||!renderer.compile||document.hidden)return;n++;
+   const md=S.gfx==='fancy'&&comp&&!PHONEFX?'f':'d';if(md!==mode){mode=md;seen=new Set();q=null;again=0}
+   if(!q){if(n<again)return;if(syncFarm.prep())return;if(!extra.children.length){if(typeof KIT!=='undefined'&&KIT.solo&&REVX.inst&&typeof BoltGLB!=='undefined'){const up=new TH.Group();for(const o of [{},{two:true},{fx:true}])up.add(KIT.solo(g=>g.box([.5,.5,.5,.5],0,-60,0,.01,.01,.01),Object.assign({plane:BoltGLB.plane(TH)},o)));up.visible=false;scene.add(up);REVX.warm(up)}for(const k in HOTC)extra.add(new TH.Mesh(tri,hotM(k)));extra.add(new TH.Mesh(tri,bubM()))}
+    q=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints||!o.material||Array.isArray(o.material))return;const m=o.material;if(m.clippingPlanes&&m.clippingPlanes.length)return;const k=m.uuid+(o.isInstancedMesh?'i':'')+(o.isSkinnedMesh?'s':'');if(!seen.has(k)){seen.add(k);q.push(o)}});i=0;if(!q.length){q=null;again=n+(state==='title'?120:600);return}}
+   if(state!=='title'&&n%4)return;const t0=performance.now(),rt=renderer.getRenderTarget();renderer.setRenderTarget(md==='f'?comp.renderTarget1:null);
+   try{do{const o=q[i++];if(o.parent||o===scene){const kids=o.children;o.children=[];try{renderer.compile(o,camera,scene)}finally{o.children=kids}}}while(i<q.length&&state==='title'&&performance.now()-t0<5)}catch(e){console.warn('warm',e)}
+   renderer.setRenderTarget(rt);if(i>=q.length){q=null;again=n+300}};}
+ R3S.up=t=>renderer.initTexture(t);
  R3S.forget=n=>{if(n.o3){n.o3.userData.dead=true;n.o3.visible=false;n.o3=null}};
  // the baked light pools: two pictures (light and height), unpacked once after the start
  if(BIGW&&typeof GLOI==='string')Promise.all([GLOI,GLOY].map(s=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src='data:image/webp;base64,'+s}))).then(([a,b])=>{const N=a.width,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});
@@ -10619,7 +10664,7 @@ function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);
   else if(state==='title'){if(window.QF)QF.step(raw);stepTraffic(dt);stepPeds(dt);stepCows(dt)}
   else if(state==='cutscene'){stepCut(dt);stepBeams(dt);stepParts(dt)}
   music();
-  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs||state==='title')stepLands(dt);if(live||cs){stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt);stepLab(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);VFX.stepFX(live||state==='title'||cs?dt:0);SEAX.step(live||cs?dt:0);if(BIGW&&live)OLD.paintStep(dt);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3)render3();else render();drawMap();if(AC)engine()}
+  if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs||state==='title')stepLands(dt);if(live||cs){stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt);stepLab(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);VFX.stepFX(live||state==='title'||cs?dt:0);SEAX.step(live||cs?dt:0);if(BIGW&&live)OLD.paintStep(dt);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3){render3();BoltGLB.tick();if(R3S&&R3S.warm)R3S.warm()}else render();drawMap();if(AC)engine()}
  catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n');console.error(e)}
  requestAnimationFrame(frame)}
 /* =====================================================================
