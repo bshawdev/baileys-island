@@ -5097,6 +5097,9 @@ if(BIGW){
  OLD.boulderM=()=>KM(g=>{const P1=C(0x6f58a8,.34),P2=C(0x574487,.3);OLD.rock(g,P1,0,0,0,1.02,.98,1,5);OLD.rock(g,P2,.42,-.3,.3,.66,.56,.62,11);OLD.rock(g,P2,-.44,-.22,.26,.6,.6,.6,17);OLD.rock(g,P1,.1,.34,-.34,.62,.5,.6,23);const cr=(c,A)=>g.tube(c,A.map(([a,b,r=1.05])=>[r*Math.cos(b)*Math.cos(a),r*Math.sin(b),r*Math.cos(b)*Math.sin(a)]),A.map((_,i)=>i===0||i===A.length-1?.015:.05),{seg:6,sub:1});
   for(let k=0;k<4;k++){const a=k*1.6+.3,c=k%2?C(0xffb52e,1):C(0x4fe6ff,1);cr(c,[[a,-.3],[a+.14,0],[a+.1,.24],[a+.3,.5]]);cr(c,[[a+.1,.24],[a-.12,.44],[a-.16,.66]]);cr(c,[[a+.14,0],[a+.42,-.1],[a+.56,.06]])}});
  OLD.arrowM=()=>KM(g=>{const P=[[-.38,-1.3],[.38,-1.3],[.38,.05],[1.12,.05],[0,1.5],[-1.12,.05],[-.38,.05]],q=(k,y0,y1,c)=>{const o=P.map(([a,b])=>[a*k,b*k]);for(const[A,B]of [[[0,1,2,6],y0],[[3,4,5],y0]]){const pt=A.map(i=>o[i]);let cx=0,cz=0;for(const[a,b]of pt){cx+=a/pt.length;cz+=b/pt.length}g.prism(pt.map(([a,b])=>[a-cx,b-cz]),[[y0,.94,cx,cz],[y0+.08,1,cx,cz],[y1-.08,1,cx,cz],[y1,.92,cx,cz]],c,{bot:1})}};q(1.12,-.34,-.14,NV);q(1,-.26,.34,C(0xffb81f,.98));q(.58,-.3,.4,C(0xfff3c4,1))});
+ // a chevron of light on the ground: the glowing path to the next goal (docs/art/ref/old-pickups-screen.jpg)
+ KIT.def('gps_chev',{dyn:1,h:.4,r:2.2,near:260,far:420,shadow:false,hi:g=>{const arm=(s,o,i,y0,y1,c)=>{const P=[[0,o],[s*1.62,o-1.16],[s*1.62,o-1.16-i],[0,o-i]];let cx=0,cz=0;for(const[x,z]of P){cx+=x/4;cz+=z/4}const Q=P.map(([x,z])=>[x-cx,z-cz]);g.prism(s>0?Q:Q.reverse(),[[y0,1,cx,cz],[y1-.05,1,cx,cz],[y1,.965,cx,cz]],c)};
+  for(const s of [-1,1]){arm(s,1.02,.86,0,.12,C(0x1fb6f4,1));arm(s,.92,.62,.1,.17,C(0x8ff6ff,1))}}});
  OLD.hookM=()=>KM(g=>{g.rb(NV,0,.05,0,.8,.55,.6,.18,0,GL);g.rb(CY,0,.05,.31,.44,.14,.06,.02);g.add(torP(.3,16,7),AM,[0,.42,0],[.2,.2,.2]);g.cyl(SIL,0,-.32,0,.13,.3);g.tube(SIL,[[0,-.4,0],[-.08,-.8,0],[.12,-1.22,0],[.52,-1.2,0],[.66,-.86,0],[.56,-.66,0]],[.13,.15,.16,.15,.12,.05],{seg:9,sub:3})});
  OLD.ropeM=()=>KM(g=>g.box(C(0xcfc5ee,.5),0,-.5,0,.13,1,.13));
  OLD.shotM=()=>({
@@ -9304,7 +9307,7 @@ function endMission(win,quiet){const a=act;if(!a)return;act=null;$('obj').classL
   if(m.fact)banner('Did you know?',m.fact,'',8);if(m.grp==='t'&&!again&&tutDone())banner('Tutorial complete!',mainOpen()?'You know every shape now!':'Next: the Car on Fire and Mountain Car Rescue missions open Level 2.','',6);
   save();if(!again)unlockFriendFor(m.id)}
  else{SFX.fail();banner('So close!',(m.time&&a.t>m.time?'Time ran out.':'That didn’t work out.')+' Try again at the beacon.','',4)}}
-const arrow=addRoot(node(BIGW?OLD.arrowM():build(g=>{g.add(BOX,col(0xffd166,.7),[0,0,-.4],[.5,.3,1.6]);g.add(CONE7,col(0xffd166,.7),[0,0,.9],[.9,1.2,.3],[Math.PI/2,0,0])})));arrow.noShadow=true;
+const arrow=addRoot(node(null)),arrowK=kid(arrow,BIGW?OLD.arrowM():build(g=>{g.add(BOX,col(0xffd166,.7),[0,0,-.4],[.5,.3,1.6]);g.add(CONE7,col(0xffd166,.7),[0,0,.9],[.9,1.2,.3],[Math.PI/2,0,0])}));arrow.noShadow=arrowK.noShadow=true;if(BIGW)arrowK.s=[.82,.82,.82];
 function openMissions(){if(state!=='play')return;state='panel';panelKind='missions';releaseAll();showGo();
  $('panelC').innerHTML=`<div class="ph"><h2>Missions and map</h2><div class="pill"><svg><use href="#i-xp"/></svg>Level ${level()}</div><button class="x" id="pX" aria-label="Close">✕</button></div>
  <canvas id="bigmap" width="${BIGW?1240:720}" height="${BIGW?1240:720}"></canvas>
@@ -9354,7 +9357,7 @@ function animate(dt){time+=dt;
  else if(P.mode===4){const w=H(P.x,P.z)<-.6&&!onDeck(P.x,P.z,P.y);F.boat.p[1]=w?Math.sin(time*2.2+P.x*.05)*.15:0;F.boat.r[0]=w?Math.sin(time*1.7)*.04-clamp(P.spd/40,0,.08):0;F.boat.r[2]=w?Math.sin(time*1.3)*.04+P.steer*.06:0}
  GLBV.step(dt,t);GLBA.step(t);CougarGLB.step(dt);REVX.step(dt,t);
  const g2=act&&act.m.goal(act);arrow.vis=!!g2&&state!=='title';
- if(g2){arrow.p=[P.x,P.y+HGT()+2.6+Math.sin(time*3)*.25,P.z];const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);arrow.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.6,Math.atan2(dx,dz),0]}
+ if(g2){arrow.p=[P.x,P.y+HGT()+2.6+Math.sin(time*3)*.25,P.z];const dx=g2[0]-P.x,dz=g2[2]-P.z,dy=g2[1]-(P.y+2);const cy=Math.atan2(P.x-eye[0],P.z-eye[2]);arrow.r=[-.86,cy,0];arrowK.r=[-Math.atan2(dy,Math.hypot(dx,dz))*.5,Math.atan2(dx,dz)-cy,0]}
  if(toastT>0){toastT-=dt;if(toastT<=0)toastEl.classList.remove('show')}
  if(bT>0){bT-=dt;if(bT<=0)nextBanner()}}
 
@@ -12761,8 +12764,18 @@ cv.addEventListener('pointerdown',()=>{if(SPACE.look&&lookT<0)stopLook()});
 const roomOf=id=>ROOMS.find(r=>r.id===id);
 // ---------------- GPS guide line ----------------
 let GPS=null,gpsT=0,gpsNode=null,gpsPath=[];const gpsPillar=addRoot(node(build(g=>g.add(CYL20,col(0x22d3ee,1),[0,40,0],[1.6,80,1.6]))));gpsPillar.alpha=.3;gpsPillar.vis=false;gpsPillar.noShadow=true;
-function setGPS(x,z,label){GPS={x,z,label};gpsT=0;SFX.hook();toast(`Follow the blue line to ${label}!`,3)}
-function clearGPS(){GPS=null;gpsPath=[];if(gpsNode){removeRoot(gpsNode);gl.deleteBuffer(gpsNode.mesh.buf);gpsNode=null}gpsPillar.vis=false}
+function setGPS(x,z,label){GPS={x,z,label};gpsT=0;SFX.hook();toast(`Follow the glowing path to ${label}!`,3)}
+function clearGPS(){GPS=null;gpsPath=[];if(gpsNode){removeRoot(gpsNode);gl.deleteBuffer(gpsNode.mesh.buf);gpsNode=null}gpsPillar.vis=false;gpsHide()}
+// the glowing path: chevrons of light that run along the route in front of Bolt, towards the goal
+const GCH={it:null,q:[],d0:0,st:2,top:0,low:0,air:false,on:false};
+function gpsHide(){if(!GCH.on)return;GCH.on=false;for(const it of GCH.it)it.hide=true;GCH.it[0].t.dirty=true}
+function gpsRoute(){const A=GCH,R=gpsPath.slice().reverse(),C=[0];for(let i=1;i<R.length;i++)C.push(C[i-1]+dist2(R[i-1][0],R[i-1][1],R[i][0],R[i][1]));
+ const D=C[C.length-1],air=A.air=P.mode===2||P.mode===3,st=A.st=air?4:2;A.top=Math.max(0,D-(air?10:3.5));A.low=Math.max(0,A.top-(air?320:160));A.d0=Math.floor(A.low/st)*st;A.q=[];
+ for(let d=A.d0,i=1;d<A.top+st*2;d+=st){const e=Math.min(d,D);while(i<R.length-1&&C[i]<e)i++;const k=C[i]>C[i-1]?(e-C[i-1])/(C[i]-C[i-1]):0,x=lerp(R[i-1][0],R[i][0],k),z=lerp(R[i-1][1],R[i][1],k),w=H(x,z)<0;
+  let y=Math.max(groundAt(x,z,landOf(x,z)||spanAt(x,z,60)?60:P.y+2),hqSurface(x,z,999),0)+(w?.22:.07);if(air)y=Math.max(y+5,lerp(y+9,P.y-3.2,sstep(0,1,D>1?e/D:1)));A.q.push([x,y,z])}}
+function gpsFlow(){const A=GCH,q=A.q,n=q.length;if(n<2)return;if(!A.it)A.it=Array.from({length:46},()=>KIT.put('gps_chev',0,-60,0,0,{dyn:1}));A.on=true;const sp=A.st*1.9,fl=(time*(A.air?17:5.2))%sp,k0=Math.floor((A.top+fl)/sp),big=A.air?1.9:1;
+ A.it.forEach((it,j)=>{const d=(k0-j)*sp-fl,u=(d-A.d0)/A.st,i=Math.floor(u),f=u-i,s=big*sstep(A.top,A.top-5*big,d)*(A.low>1?sstep(A.low,A.low+26,d):1);if(i<0||i+1>=n||d<0||s<.06){it.hide=true;return}it.hide=false;
+  const a=q[Math.max(0,i-1)],b=q[Math.min(n-1,i+2)],p=q[i],r=q[i+1],l=Math.hypot(a[0]-b[0],a[2]-b[2])||1;KIT.pose(it,lerp(p[0],r[0],f),lerp(p[1],r[1],f),lerp(p[2],r[2],f),Math.atan2(a[0]-b[0],a[2]-b[2]),-Math.atan2(a[1]-b[1],l),0,s)});A.it[0].t.dirty=true}
 function roadPath(ax,az,bx,bz){
  const driving=P.mode===0||P.mode===1;
  if(driving&&hqQ(ax,az)<158&&Math.abs(bx)<140&&Math.abs(bz)<140)
@@ -12781,9 +12794,10 @@ function roadPath(ax,az,bx,bz){
  for(;;){let u=-1,ud=1e9;for(let i=0;i<TN.length;i++)if(!done[i]&&dist[i]<ud){ud=dist[i];u=i}if(u<0||u===e)break;done[u]=true;
   for(const nb of TN[u].nb){const v=TN.indexOf(nb),nd=dist[u]+dist2(TN[u].x,TN[u].z,nb.x,nb.z);if(nd<dist[v]){dist[v]=nd;prev[v]=u}}}
  const pts=[];for(let v=e;v>=0;v=prev[v])pts.unshift([TN[v].x,TN[v].z]);return[[ax,az],...pts,[bx,bz]]}
-function stepGPS(dt){if(!GPS)return;if(act||SPACE.on){gpsPillar.vis=false;if(gpsNode)gpsNode.vis=false;return}
+function stepGPS(dt){if(!GPS)return;if(act||SPACE.on||TEMPLE_IN()){gpsPillar.vis=false;gpsHide();if(gpsNode)gpsNode.vis=false;return}
  if(dist2(P.x,P.z,GPS.x,GPS.z)<12){toast(`You made it to ${GPS.label}!`,2.5);SFX.ring();clearGPS();return}
- gpsPillar.vis=true;gpsPillar.p=[GPS.x,Math.max(H(GPS.x,GPS.z),0),GPS.z];gpsT-=dt;if(gpsT>0){if(gpsNode)gpsNode.vis=true;return}gpsT=.5;
+ gpsPillar.vis=true;gpsPillar.p=[GPS.x,Math.max(H(GPS.x,GPS.z),0),GPS.z];gpsT-=dt;if(BIGW&&R3){if(gpsT<=0){gpsT=.5;gpsPath=roadPath(P.x,P.z,GPS.x,GPS.z);gpsRoute()}gpsFlow();return}
+ if(gpsT>0){if(gpsNode)gpsNode.vis=true;return}gpsT=.5;
  gpsPath=roadPath(P.x,P.z,GPS.x,GPS.z);const g=new GB();let acc=0;const c1=col(0x22d3ee,1),c2=col(0xffffff,1);
  for(let i=0;i<gpsPath.length-1;i++){const[x0,z0]=gpsPath[i],[x1,z1]=gpsPath[i+1],L=dist2(x0,z0,x1,z1),n=Math.max(1,Math.ceil(L/3)),yaw=Math.atan2(x1-x0,z1-z0);
   for(let k=0;k<n;k++){const t=(k+.5)/n,x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;acc+=L/n;if(acc>420)break;const y=Math.max(groundAt(x,z,BIGW&&(landOf(x,z)||spanAt(x,z,60))?60:P.y+2),hqSurface(x,z,999),0)+.3;
