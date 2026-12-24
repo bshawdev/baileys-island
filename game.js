@@ -598,14 +598,14 @@ const rrect0=(x,z,q)=>{const r=q[4],u=Math.abs(x-q[0])-q[2]+r,v=Math.abs(z-q[1])
 const HQ_ROAD=[-749,106,139.6,119.6,31.6],HQ_RWY=[-750,245,119,11.7,11.6];
 // distance to the nearest inner garden (below zero: on it)
 function hqGarden(x,z){let d=1e9;const R=Math.hypot(x-HQ[0],z-HQ[1]);for(const q of HQ_LAWN)d=Math.min(d,rrect0(x,z,q));d=Math.max(d,50.6-R);for(const c of HQ_CUT)d=Math.max(d,c[2]-Math.hypot(x-c[0],z-c[1]));
- return Math.min(d,Math.max(R-41.4,5.4-Math.abs(x-HQ[0]),(x<HQ[0]?5.9:12.6)-Math.abs(z-HQ[1])))}
+ return Math.min(d,Math.hypot(x+642,z-176)-8.95,Math.max(R-41.4,5.4-Math.abs(x-HQ[0]),(x<HQ[0]?5.9:12.6)-Math.abs(z-HQ[1])))}
 // inner gardens plus the green belt between the loop road and the beach
 const hqLawn=(x,z)=>Math.min(hqGarden(x,z),Math.max(-rrect0(x,z,HQ_ROAD),-rrect0(x,z,HQ_RWY),-rrect0(x,z,[-818,229,7,6.5,.5]),-rrect0(x,z,[-682,229,7,6.5,.5]),-rrect0(x,z,[-892,175.5,5,3,.6])));
 const HQGL=()=>{const f=v=>v.toFixed(2),n=HQ_LAWN.length;return`
 const vec4 LWN[${n}]=vec4[${n}](${HQ_LAWN.map(q=>`vec4(${q.slice(0,4).map(f)})`)});const float LWR[${n}]=float[${n}](${HQ_LAWN.map(q=>f(q[4]))});
 float lrr(vec2 p,vec4 b,float r){vec2 q=abs(p-b.xy)-b.zw+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float hqL(vec2 p){float d=1e3,R=distance(p,vec2(${f(HQ[0])},${f(HQ[1])}));for(int i=0;i<${n};i++)d=min(d,lrr(p,LWN[i],LWR[i]));d=max(d,50.6-R);${HQ_CUT.map(c=>`d=max(d,${f(c[2])}-distance(p,vec2(${f(c[0])},${f(c[1])})));`).join('')}
- d=min(d,max(max(R-41.4,5.4-abs(p.x-(${f(HQ[0])}))),(p.x<${f(HQ[0])}?5.9:12.6)-abs(p.y-(${f(HQ[1])}))));
+ d=min(d,distance(p,vec2(-642.,176.))-8.95);d=min(d,max(max(R-41.4,5.4-abs(p.x-(${f(HQ[0])}))),(p.x<${f(HQ[0])}?5.9:12.6)-abs(p.y-(${f(HQ[1])}))));
  float o=-lrr(p,vec4(${HQ_ROAD.slice(0,4).map(f)}),${f(HQ_ROAD[4])});o=max(o,-lrr(p,vec4(${HQ_RWY.slice(0,4).map(f)}),${f(HQ_RWY[4])}));o=max(o,-lrr(p,vec4(-818.,229.,7.,6.5),.5));o=max(o,-lrr(p,vec4(-682.,229.,7.,6.5),.5));o=max(o,-lrr(p,vec4(-892.,175.5,5.,3.),.6));return min(d,o);}`};
 // Turn south before the stadium wall at the original (-215,0) road end.
 // The map, earthworks, asphalt and bridge collision share these alignments.
@@ -640,6 +640,7 @@ function onDeck(x,z,y){
 }
 function hqSurface(x,z,y){
  if(Math.abs(x+642)<=18&&Math.abs(z-176)<=18&&Math.hypot(x+642,z-176)<=18){
+  if(BIGW&&Math.hypot(x+642,z-176)<9.2)return -1e9;
   if(Math.abs(Math.abs(x+642)-13.5)<3.3)return 4.22+Math.max(0,1-Math.abs(z-176)/4);
   return 4.22
  }
@@ -1628,7 +1629,7 @@ function cityArch(x,y,z,r,h){
  }
  for(const z of [80,162]){
   if(!BIGW)box(tile,-750,4.05,z,228,.076,5);
-  for(let x=-860;x<=-640;x+=20)if(!(BIGW&&(hqGarden(x,z+3)<.55||Math.abs(x+842)<16||x<-855)))bollard(x,z+3)
+  for(let x=-860;x<=-640;x+=20)if(!(BIGW&&(Math.hypot(x+642,z+3-176)<21||hqGarden(x,z+3)<.55||Math.abs(x+842)<16||x<-855)))bollard(x,z+3)
  }
  // Radiating paths around the central plaza. Keep the west launch pad,
  // the southwest waterfront and the southeast academy site clear.
@@ -5186,6 +5187,8 @@ if(BIGW){
   B(-9.9,-6,2,15.4,8.4);if(i===0)B(9.2,-6.4,3.4,8,8);if(i===1){B(9,-7,3.4,4.8,8.2);B(0,-14.4,4.4,2,6)}if(i===2)B(8.8,-6,3.6,10,5);if(i===3){B(-7.6,-6.2,5,5.6,7);B(8.2,-5.4,4,6.4,4.2)}if(i===4)B(9.2,-6,3.4,9.4,7.6)});
  KIT.put('hg_hall',-733,5.73,98.55,0,{keep:1});KIT.put('hg_glow',-733,5.73,98.55,0,{keep:1});
 }
+// the ring road of the practice course beside the Robot Academy (its kerbs, ramps and gear are in LANDS-B43)
+if(BIGW){const R=[];for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,row=[];for(let j=0;j<=8;j++){const r=9.2+j*1.035;row.push([-642+r*Math.sin(a),4.2,176+r*Math.cos(a)])}R.push(row)}OLD.lay(OLD.road,R,col(0x242039,.13),T.asphalt)}
 /*</LANDS-B29>*/
 /*<LANDS-B6>*/
 // ===== life on the new lands: everything that moves, stepped only when someone can see it =====
@@ -5789,7 +5792,7 @@ if(BIGW){
  KIT.def('hq_bush',{h:1.7,r:1.7,near:80,far:360,small:true,hi:g=>{for(const[x,z,s]of [[0,0,1.1],[1.0,.34,.78],[-.95,.24,.8],[.1,-.92,.74]])g.leafy(x,.46*s,z,s,{sy:.9});for(const[x,y,z]of [[.1,1.52,.2],[.72,1.12,.72],[-.62,1.2,.62],[1.45,.86,.5],[-1.4,.92,.36],[-.2,1.3,-.62],[.5,1.0,-1.12]])OLD.P.flower(g,x,y,z,.24,x>0?0xff86cc:0xffaade)},lo:g=>{g.add(SPHL,GR,[0,.4,0],[1.6,.9,1.4],0,LF);g.add(SPHL,PNK[0],[0,.85,0],[1.0,.5,.9],0,LF)}});
  KIT.def('hq_rock',{h:1.8,r:2,near:100,far:420,small:true,solid:1.2,top:1.3,hi:g=>{OLD.rock(g,C(0x9a92b8,.34),0,.45,0,1.35,1.05,1.15,3);OLD.rock(g,C(0x837ba6,.32),1.25,.25,.5,.75,.6,.7,7);OLD.rock(g,C(0xaba4c6,.36),-1.05,.2,.7,.6,.5,.55,11)},lo:g=>{g.add(OCT,C(0x9a92b8,.34),[0,.5,0],[1.5,1.1,1.3])}});
  {const put=[],R=(a,b)=>hsh(a*1.31+7,b*2.17+3),near=(L,x,z,r)=>L.some(q=>Math.abs(q[0]-x)<r&&Math.abs(q[1]-z)<r&&dist2(q[0],q[1],x,z)<r),clear=(x,z,r)=>{if(x<-889&&x>-908&&z>159&&z<189)return false;for(const b of boxes)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.top>Y+.5)return false;for(const o of solids)if(dist2(x,z,o.x,o.z)<o.r+r)return false;return!near(LAMPS,x,z,r+1.3)&&!OLD_T.beds.some(q=>Math.abs(q[0]-x)<q[2]/2+r&&Math.abs(q[1]-z)<q[3]/2+r)&&!near(OLD_T.pines,x,z,r+2.2)&&!near(put,x,z,r+2.4)};
-  const S=6.6;for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){const x=HX+(i+.8*(R(i,j)-.5))*S,z=HZ+(j+.8*(R(j,i)-.5))*S,q=hqQ(x,z);if(q>154)continue;const sd=hqLawn(x,z);if(sd>-1.5||x>-611&&Math.abs(z-120)<15||x<-884&&Math.abs(z-60)<11.5||x<-886&&z>192&&z<218)continue;const belt=hqGarden(x,z)>0,run=belt&&Math.abs(z-245)<17&&Math.abs(x-HX)<152,k=R(i+31,j+17),y=Math.min(Y,H(x,z));let n,s=1,c;
+  const S=6.6;for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){const x=HX+(i+.8*(R(i,j)-.5))*S,z=HZ+(j+.8*(R(j,i)-.5))*S,q=hqQ(x,z);if(q>154)continue;const sd=hqLawn(x,z);if(sd>-1.5||dist2(x,z,-642,176)<20||x>-611&&Math.abs(z-120)<15||x<-884&&Math.abs(z-60)<11.5||x<-886&&z>192&&z<218)continue;const belt=hqGarden(x,z)>0,run=belt&&Math.abs(z-245)<17&&Math.abs(x-HX)<152,k=R(i+31,j+17),y=Math.min(Y,H(x,z));let n,s=1,c;
    if(!run&&q<151&&sd<-2.7&&k<(belt?.42:.34)){n=R(i,j+50)<(belt?.34:.6)?'hq_blos':'p_pine';s=n==='hq_blos'?.86+.3*R(i+9,j):1.0+.5*R(i+9,j);c=2.2}
    else if(k<.62){n='hq_bush';s=.8+.4*R(i+5,j);c=1.3}else if(k<.78){n=R(i+2,j)<.5?'p_bush':'p_bush2';s=1.2+.5*R(i+3,j);c=1.2}else if(k<.88&&belt){n='hq_rock';s=.8+.5*R(i+4,j);c=1.5}else continue;
    if(!clear(x,z,c))continue;put.push([x,z]);KIT.put(n,x,y-.05,z,R(i+1,j+2)*6.28,{keep:1,s})}
@@ -5944,6 +5947,76 @@ function pad(x,z,y,r,kind,extra){const n=addRoot(node(build(g=>{g.add(TORF,col(k
  const p=Object.assign({x,z,y,r,kind,n,kit,inside:false},extra||{});pads.push(p);return p}
 pad(SHOP[0],SHOP[1]+14,4,8,'shop');pad(SHOP[0],SHOP[1]+(BIGW?150:146),0,8,'shop');if(BIGW)pad(...OLD.paint,4,5.6,'paint');
 pad(...HQ_PAINT,4,7,'paint');
+/*<LANDS-B43>*/
+// ===== The practice course beside the Robot Academy (docs/art/ref/hq-island-plan.jpg): a ring road with race kerbs, two ramps, a hoop and a start gate round a lawn of training gear =====
+if(BIGW){
+ const {C,H2,WH,WH2,NV,ND,AM,CY,PN,GL,GLS,TT}=OLD.P,KM=OLD.mesh,T2=Math.PI*2,AX=-642,AZ=176,Y=4,RR=13.5;
+ const LV=C(0xcdc2f6,.46),LV2=C(0x9d92d2,.36),W3=C(0xf4f0ff,.58),R2=C(0xf02c4a,.56),YL=C(0xffbe2a,.66),BL=C(0x2f7cf2,.54),BL2=C(0x1c4fc0,.42),PK=C(0xff6fb4,.6),NP=C(0x1b2150,.34),OR2=C(0xff7a1f,.64),CYG=C(0x4fe8ff,1),GO=C(0xffc22a,1);
+ const ringB=(g,c,r0,r1,y,n=96,a0=0,a1=T2)=>g.sheet(c,(u,v)=>{const a=a0+(a1-a0)*u,r=r0+(r1-r0)*v;return[r*Math.sin(a),y,r*Math.cos(a)]},n,1,{flip:1});
+ KIT.def('ac_track',{h:1,r:19.4,near:190,far:900,shadow:false,hi:g=>{
+   // the plinth and the kerbs: red and white stones outside, a low grey kerb round the lawn
+   g.prism(ngon(18.5,96),[[-.3,1],[.12,1],[.2,.994]],LV,{cap:0});g.add(torP(.0036,96,6),CY,[0,.1,0],[18.56,18.56,18.56],[H2,0,0]);
+   const N=52;for(let i=0;i<N;i++){const a=(i+.5)/N*T2;g.rb(i%2?R2:W3,17.98*Math.sin(a),.225,17.98*Math.cos(a),2.13,.3,.98,.11,[0,a,0],GL)}
+   g.prism(ngon(9.34,96),[[-.2,1],[.3,1],[.36,.99],[.36,.966],[.28,.958],[-.2,.958]],LV,{cap:0});
+   // painted lines: edges, a dashed middle, the start grid, arrows
+   ringB(g,W3,16.95,17.12,.265);ringB(g,W3,9.6,9.77,.265);
+   for(let i=0;i<26;i++){const a=(i+.5)/26*T2,d=Math.abs(Math.abs(Math.sin(a))-1);if(Math.abs(Math.cos(a)*RR)<4.6||Math.abs(Math.sin(a)*RR)<1.6&&Math.cos(a)<0)continue;ringB(g,W3,RR-.1,RR+.1,.265,4,a-.056,a+.056)}
+   for(let j=0;j<10;j++)for(let i=0;i<3;i++)g.box((i+j)%2?NP:W3,(i-1)*.7,.255,-9.93-.35-j*.7,.7,.03,.7);
+   for(const z of [-11.7,-15.2])for(const s of [-1,1])g.box(W3,-3.4,.255,z+s*1.25,2.6,.03,.14);for(const z of [-11.7,-15.2])g.box(W3,-2.1,.255,z,.14,.03,2.6);
+   for(const b of [.62,.86,Math.PI*.5+.75,Math.PI+.55,Math.PI+.8,Math.PI*1.5+.75])for(const s of [-1,1]){const x=RR*Math.sin(b),z=-RR*Math.cos(b),yw=H2-b,c=Math.cos(yw),q=Math.sin(yw),u=s*.62,v=-.1;g.box(YL,x+u*c+v*q,.255,z-u*q+v*c,.4,.03,1.75,[0,yw-s*.78,0])}},
+  lo:g=>{g.prism(ngon(18.5,40),[[0,1],[.24,1]],LV,{cap:0});const N=26;for(let i=0;i<N;i++){const a=(i+.5)/N*T2;g.box(i%2?R2:W3,17.9*Math.sin(a),.24,17.9*Math.cos(a),4.3,.26,.9,[0,a,0])}ringB(g,LV,9,9.36,.3,40)}});
+ KIT.put('ac_track',AX,Y,AZ,0,{keep:1,nobox:1});
+ // the ramps: a steel wedge with coloured grip boards, white rails and arrows of light
+ KIT.def('ac_ramp',{h:1.8,r:5.8,near:150,far:700,hi:g=>{const A=.2463,S1=ST(1),q=C(0xffffff,.62);g.wall(NP,[[-4.34,.1],[-4.2,.2],[0,1.19],[4.2,.2],[4.34,.1]],-3.22,3.22,{side:1});
+   for(const s of [-1,1])for(let i=0;i<4;i++){const d=.62+i*.98,z=s*d,y=1.205-d*.2515;g.rb(q,0,y,z,5.9,.075,.8,.035,[s*A,0,0],S1)}
+   for(const s of [-1,1])for(const k of [-1,1])for(const d0 of [1.0,2.55]){const z=s>0?d0:-d0-.1,y=1.262-Math.abs(z)*.2515;g.box(CYG,k*.41,y,z,.2,.05,1.25,[s*A,-k*.72,0])}
+   for(const s of [-1,1]){g.tube(W3,[[s*3.3,.16,-4.35],[s*3.3,.7,-2.2],[s*3.3,1.24,0],[s*3.3,.7,2.2],[s*3.3,.16,4.35]],.15,{seg:10,sub:3});g.tube(CY,[[s*3.44,.1,-3.9],[s*3.44,.52,-2.1],[s*3.44,.94,0],[s*3.44,.52,2.1],[s*3.44,.1,3.9]],.045,{seg:6,sub:2});for(const z of [-4.3,4.3]){g.cyl(ND,s*3.3,.2,z,.26,.34,.22,14);g.ball(AM,s*3.3,.44,z,.17)}}},
+  lo:g=>{g.wall(NP,[[-4.3,0],[-4.2,.2],[0,1.2],[4.2,.2],[4.3,0]],-3.4,3.4,{side:1});for(const s of [-1,1])g.box(C(0xffffff,.62),0,.74,s*2.1,5.9,.07,3.9,[s*.2463,0,0],ST(1))}});
+ KIT.put('ac_ramp',AX+RR,Y,AZ,0,{keep:1,nobox:1,tint:0xffb21e});KIT.put('ac_ramp',AX-RR,Y,AZ,Math.PI,{keep:1,nobox:1,tint:0x2f86ff});
+ // the hoop over the road
+ KIT.def('ac_hoop',{h:12,r:6.6,near:190,far:900,hi:g=>{const R=5.3,cy=5.75,A0=-.72,at=(a,r)=>[0,cy+r*Math.sin(a),r*Math.cos(a)],P=(r,n)=>Array.from({length:n+1},(_,i)=>at(A0+(Math.PI-2*A0)*i/n,r));
+   const leg=P(R,28);g.tube(W3,[[0,.1,4.95],[0,1.0,4.62],...leg.slice(1,-1),[0,1.0,-4.62],[0,.1,-4.95]],.42,{seg:14,sub:1});g.tube(CY,P(R-.46,36),.075,{seg:6,sub:1});g.tube(PN,P(R+.45,36),.05,{seg:6,sub:1});
+   for(let i=0;i<9;i++){const a=A0+.34+(Math.PI-2*A0-.68)*i/8,p=at(a,R);g.rb(NV,p[0],p[1],p[2],1.02,1.02,.62,.2,[H2-a+H2,0,0],GL);for(const s of [-1,1])g.rb(i%2?AM:CY,s*.53,p[1],p[2],.05,.34,.26,.02,[H2-a+H2,0,0])}
+   for(const s of [-1,1]){g.rb(LV,0,.18,s*4.98,1.7,.42,1.25,.18,0,GL);g.rb(NV,0,.62,s*4.92,1.15,.62,.9,.2,0,GL);for(const k of [-1,1])g.rb(AM,k*.59,.62,s*4.92,.05,.22,.42,.02)}},
+  lo:g=>{const P=Array.from({length:15},(_,i)=>{const a=-.72+(Math.PI+1.44)*i/14;return[0,5.75+5.3*Math.sin(a),5.3*Math.cos(a)]});g.tube(W3,P,.42,{seg:6,sub:1});g.tube(CY,P.map(([x,y,z])=>[x,5.75+(y-5.75)*.91,z*.91]),.1,{seg:4,sub:1});for(const s of [-1,1])g.box(LV,0,.9,s*4.8,1.2,1.8,1)}});
+ KIT.put('ac_hoop',AX,Y,AZ+RR,0,{keep:1,nobox:1});
+ // the start gate: chequered beam with a row of start lights
+ KIT.def('ac_gate',{h:9.4,r:6.6,near:190,far:900,hi:g=>{for(const s of [-1,1]){const z=s*5.0;g.rb(LV,0,.16,z,1.9,.4,1.5,.17,0,GL);g.rb(NV,0,3.7,z,.95,7.2,.95,.26,0,GL);for(const k of [-1,1])g.rb(CY,k*.49,3.5,z,.05,5.2,.2,.02);g.rb(W3,0,1.0,z,1.18,.9,1.18,.24,0,GL);g.rb(W3,0,7.5,z,1.3,1.9,1.3,.36,0,GL);g.ball(CY,0,8.72,z,.3)}
+   g.rb(W3,0,7.5,0,1.0,1.75,9.4,.3,0,GL);for(const k of [-1,1])for(let i=0;i<12;i++)for(let j=0;j<2;j++)g.box((i+j)%2?NP:C(0xffffff,.66),k*.52,7.17+j*.66,-3.63+i*.66,.05,.66,.66);
+   g.rb(NV,0,6.18,0,.62,.92,4.7,.3,0,GL);const L=[R2,R2,GO,C(0x38f07a,1),C(0x38f07a,1)];for(const k of [-1,1])for(let i=0;i<5;i++){g.add(cylP(1,1,18),ND,[k*.34,6.18,-1.72+i*.86],[.36,.12,.36],[0,0,H2]);g.add(SPHM,L[i][3]===1?L[i]:C(0xff3355,1),[k*.38,6.18,-1.72+i*.86],[.12,.27,.27],0,TT)}},
+  lo:g=>{for(const s of [-1,1]){g.box(NV,0,4,s*5,1,8,1);g.box(LV,0,.2,s*5,1.9,.4,1.5)}g.box(W3,0,7.5,0,1,1.75,9.4);g.box(NV,0,6.18,0,.6,.9,4.7)}});
+ KIT.put('ac_gate',AX,Y,AZ-RR,0,{keep:1,nobox:1});
+ // ---- the training gear on the lawn ----
+ const barrel=(g,x,y,z,c,r=.5)=>{g.prism(ngon(1,20),[[y,r*.92,x,z],[y+.05,r,x,z],[y+1.08,r,x,z],[y+1.14,r*.92,x,z]],c,GL);for(const h of [.3,.62,.94])g.prism(ngon(1,20),[[y+h-.05,r*1.0,x,z],[y+h,r*1.07,x,z],[y+h+.05,r*1.0,x,z]],W3,{cap:0});g.prism(ngon(1,18),[[y+1.12,r*.8,x,z],[y+1.17,r*.76,x,z]],W3)};
+ const cone=(g,x,z)=>{g.rb(ND,x,.06,z,.92,.12,.92,.05);g.prism(ngon(1,18),[[.1,.36,x,z],[.42,.275,x,z]],OR2,GL);g.prism(ngon(1,18),[[.42,.278,x,z],[.68,.205,x,z]],W3,GL);g.prism(ngon(1,18),[[.68,.204,x,z],[1.02,.11,x,z],[1.08,.06,x,z]],OR2,GL)};
+ KIT.def('ac_gear',{h:3.2,r:9,near:130,far:620,hi:g=>{
+   // blue climbing bridge with lit rails
+   {const X=-2.7,Z=-5.35;for(let i=0;i<4;i++)for(const s of [-1,1]){const x=X+s*(3.05-i*.62),y=.28+i*.38;g.rb(BL,x,y,Z,.72,.16,2.0,.06,0,GL);g.rb(CY,x+s*.33,y+.03,Z,.05,.06,1.7,.02)}g.rb(BL,X,1.74,Z,2.4,.18,2.1,.07,0,GL);g.rb(W3,X,1.85,Z,2.1,.04,1.75,.02);
+    for(const k of [-1,1]){const z=Z+k*1.05;g.tube(BL2,[[X-3.4,.12,z],[X-1.2,1.6,z],[X,1.62,z],[X+1.2,1.6,z],[X+3.4,.12,z]],.13,{seg:8,sub:3});for(const[u,h0,h1]of [[-3.2,.1,1.25],[-1.2,0,2.7],[1.2,0,2.7],[3.2,.1,1.25]]){g.tube(W3,[[X+u,h0-.05,z],[X+u,h1,z]],.085,{seg:8,sub:1});g.ball(CY,X+u,h1+.06,z,.13)}g.tube(W3,[[X-3.2,1.2,z],[X-1.2,2.62,z],[X,2.64,z],[X+1.2,2.62,z],[X+3.2,1.2,z]],.07,{seg:7,sub:3})}}
+   // a small wooden ramp
+   {const X=-.6,Z=3.0,a=.4,c=Math.cos(a),q=Math.sin(a),W=(u,y,v)=>[X+u*c+v*q,y,Z-u*q+v*c];for(const s of [-1,1])for(let i=0;i<4;i++){const u=s*(.24+i*.44),y=1.0-Math.abs(u)*.5,p=W(u,y,0);g.rb(i%2?YL:C(0xffa62a,.6),...p,.4,.12,2.1,.04,[0,a,-s*.463],GL)}for(const k of [-1,1]){const T3=[[-1.75,.08],[0,.94],[1.75,.08]].map(([u,y])=>W(u,y,k*.95));g.tube(NV,[T3[0],T3[1]],.09,{seg:7,sub:1});g.tube(NV,[T3[1],T3[2]],.09,{seg:7,sub:1});g.tube(NV,[W(0,0,k*.95),W(0,.95,k*.95)],.08,{seg:7,sub:1})}}
+   // barrels, cubes, mats
+   barrel(g,-5.2,0,4.4,R2);barrel(g,-4.1,0,4.95,BL);barrel(g,-4.68,1.17,4.66,W3);barrel(g,6.7,0,2.9,R2);barrel(g,6.15,0,3.95,BL);
+   for(let i=0;i<3;i++)for(let j=0;j<2;j++){const x=6.1+j*.98,z=-2.1-i*.98;if(Math.hypot(x,z)>8)continue;g.rb(YL,x,.36,z,.72,.72,.72,.1,0,GL);g.rb(W3,x,.73,z,.4,.04,.4,.02)}
+   [[YL,1.0],[BL,2.5],[PK,4.0]].forEach(([c,x])=>{g.rb(c,x,.09,7.05-Math.max(0,x-2)*.55,1.36,.18,1.36,.08,0,GL);g.rb(W3,x,.185,7.05-Math.max(0,x-2)*.55,.95,.02,.95,.01)});
+   // two targets painted on low discs
+   {const X=-3.3,Z=.1;g.prism(ngon(2.05,44),[[0,1,X,Z],[.08,1,X,Z],[.12,.98,X,Z]],LV,GL);[[1.9,NV],[1.62,CYG],[1.46,NV],[1.08,CYG],[.92,NV],[.5,CYG]].forEach(([r,c],i)=>g.prism(ngon(r,40),[[.1,1,X,Z],[.126+i*.006,1,X,Z]],c))}
+   {const X=1.7,Z=-2.7;g.prism(ngon(1.2,36),[[0,1,X,Z],[.08,1,X,Z],[.12,.97,X,Z]],W3,GL);[[1.02,R2],[.74,W3],[.44,R2]].forEach(([r,c],i)=>g.prism(ngon(r,32),[[.1,1,X,Z],[.13+i*.008,1,X,Z]],c,GL))}
+   for(const b of [.25,.95,1.75,2.5,3.5,4.15,5.2,5.9])cone(g,8.05*Math.sin(b),-8.05*Math.cos(b))},
+  lo:g=>{g.box(BL,-2.7,1.2,-5.35,5.6,1.2,2);g.box(YL,-.6,.5,3,3,.8,2);for(const[x,z,c]of [[-5.2,4.4,R2],[-4.1,4.95,BL],[6.7,2.9,R2],[6.15,3.95,BL]])g.cyl(c,x,.57,z,.5,1.14,.5,8);g.box(YL,6.6,.36,-3,1.7,.72,2.6);g.cyl(NV,-3.3,.06,.1,2,.12,2,16);g.cyl(R2,1.7,.06,-2.7,1.2,.12,1.2,14);for(const b of [.25,.95,1.75,2.5,3.5,4.15,5.2,5.9])g.cyl(OR2,8.05*Math.sin(b),.5,-8.05*Math.cos(b),.36,1,.08,8)}});
+ KIT.put('ac_gear',AX,Y+.02,AZ,0,{keep:1,nobox:1});
+ for(const[x,z,r]of [[-3.3,.1,2.4],[1.7,-2.7,1.6],[-.6,3,1.9],[6.5,-3,1.8],[-4.7,4.6,1.5],[6.4,3.4,1.4],[1,7,1.2],[2.5,6.8,1.2],[4,6,1.2],[-5.6,-5.35,1.4],[-3.8,-5.35,1.4],[-1.8,-5.35,1.4],[.2,-5.35,1.4]])OLD.bare.push(['c',AX+x,AZ+z,r]);
+ // ---- the discs to shoot at, their posts, and the gold gate that shows the way ----
+ for(const[n,h]of [['ac_p1',3.4],['ac_p2',6.68]])KIT.def(n,{h:h+.6,r:.9,near:150,far:700,small:true,hi:g=>{g.prism(ngon(1,24),[[-.05,.72],[.14,.72],[.2,.62],[.24,.3]],LV,GL);g.prism(ngon(1,20),[[.2,.3],[.5,.2],[.62,.15]],NV,GL);g.tube(NV,[[0,.4,0],[0,h-1.3,0]],.13,{seg:12,sub:1});g.prism(ngon(1,18),[[.95,.17],[1.05,.17]],CY,{cap:0});g.prism(ngon(1,18),[[h-1.75,.18],[h-1.45,.2],[h-1.3,.16]],W3,GL)},lo:g=>{g.cyl(LV,0,.1,0,.7,.2,.7,10);g.cyl(NV,0,h/2-.6,0,.14,h-1.2,.14,8)}});
+ OLD.acPost=(x,y,z)=>KIT.put(y>9?'ac_p2':'ac_p1',x,Y+.03,z,0,{keep:1,nobox:1});
+ OLD.acTarget=()=>KM(g=>{const n=48,disc=(c,r,z0,z1,k=1)=>g.add(cylP(k,1,n),c,[0,0,(z0+z1)/2],[r,z1-z0,r],[H2,0,0],GL);
+   disc(NV,1.52,-.12,.1);g.add(torP(.05,n,10),CY,[0,0,0],[1.53,1.53,1.53]);disc(W3,1.4,.08,.17,.985);disc(R2,1.36,.12,.2,.985);disc(W3,1.0,.16,.25,.98);disc(R2,.66,.2,.3,.97);disc(W3,.34,.26,.35,.95);disc(R2,.17,.3,.39,.9);
+   disc(LV,.62,-.2,-.1);disc(NV,.44,-.26,-.18);disc(CY,.16,-.3,-.24);g.rb(NV,0,-.9,-.16,.34,1.5,.18,.07,0,GL)});
+ OLD.acGate=()=>KM(g=>{const P=[[-4.1,0,0],[-4.1,1.6,0],[-4.0,3.3,0],[-3.1,4.6,0],[0,5.0,0],[3.1,4.6,0],[4.0,3.3,0],[4.1,1.6,0],[4.1,0,0]];g.tube(GO,P,.2,{seg:12,sub:4});g.tube(C(0xfff3c4,1),P.map(([x,y,z])=>[x*.945,y*.955,z]),.06,{seg:6,sub:4});for(const s of [-1,1])g.rb(C(0xffa41a,.8),s*4.1,.16,0,.9,.32,.9,.12);
+   for(const k of [-1,1])for(const i of [0,1])g.box(GO,k*.42,4.05-i*.72,.02,1.05,.2,.12,[0,0,-k*.72])});
+ OLD.acRing=hex=>OLD.gateM(hex,1);
+}
+/*</LANDS-B43>*/
 // Robot Academy • the track and its checkpoints use the same centre line.
 const academy=(()=>{
  const x=-642,z=176,r=13.5,half=Math.PI/2,tau=Math.PI*2;
@@ -5995,7 +6068,7 @@ const academy=(()=>{
    for(const dx of [-.77,.77])g.add(BOX,cyan,[dx,.11,s*.75],[.37,.08,1.92],[0,s*.59,0])
   }
  }),-662,4.12,150);
- place(build(g=>{
+ if(!BIGW)place(build(g=>{ // the big world lays the course in LANDS-B43
   const flat=[half,0,0];
   g.add(drum,navy,[0,.1,0],[18,.2,18]);g.add(drum,teal,[0,.207,0],[9,.014,9]);
   for(const radius of [9,17.9])g.add(TORT,cyan,[0,.24,0],[radius,radius,2],flat);
@@ -6022,7 +6095,7 @@ const academy=(()=>{
   for(const [size,c] of [[5,white],[4.7,cyan]])g.add(TORZ,c,[0,5,r],[size,size,5],[0,half,0]);
   for(let j=0;j<6;j++)g.add(RB(1.56,1.52,1.55,.18),[red,yellow,BIGW?col(0x2f8fe8,.55):cyan][j%3],[3+j%2*1.64,1+(j===5?1.55:0),j===5?0:(Math.floor(j/2)-1)*1.7],O3)
  }),x,4,z);
- const targetMesh=build(g=>{
+ const targetMesh=BIGW?OLD.acTarget():build(g=>{
   const round=BIGW?cylP(1,1,44):CYL20; // the light is only a rim: the back is a plain navy plate
   for(const [rad,c,d] of [[1.51,cyan,0],[1.38,red,.09],[1,white,.18],[.54,red,.27],...(BIGW?[[1.4,navy,-.05],[.46,white,-.12],[.3,cyan,-.17]]:[])])
    g.add(round,c,[0,0,d],[rad,.14,rad],[half,0,0])
@@ -6031,7 +6104,7 @@ const academy=(()=>{
   const a=(i-2.5)*.32;
   return place(targetMesh,x-8+12*Math.cos(a),i%2?10.7:7.42,z+11*Math.sin(a),-half-a)
  });
- place(build(g=>{
+ if(BIGW)for(const {p:[u,h,v]} of discs)OLD.acPost(u,h,v);else place(build(g=>{
   for(const {p:[u,h,v]} of discs){
    g.add(CYL,navy,[u,(h+4)/2,v],[.13,h-4,.13]);
    g.add(CYL,white,[u,4.36,v],[.57,.23,.57])
@@ -8675,12 +8748,12 @@ const trials=(()=>{
  const colors={Gold:0xffc127,Silver:0xc6e1ff,Bronze:0xe58946};
  const ice=col(0x56faff,1),gold=col(colors.Gold,1),blue=col(0x18345e,.55);
  const hoop=c=>build(g=>g.add(TORZ,c,Z3,O3));
- const active=hoop(gold),waiting=hoop(ice);
+ const active=BIGW?OLD.acRing(colors.Gold):hoop(gold),waiting=BIGW?OLD.acRing(0x56faff):hoop(ice);
  const flight=[0,10,-7,-16,0].map((dx,i)=>{
   const n=place(waiting,x+dx,[24,27,31,25,23][i],210+i*57);
   n.s=[10,10,10];n.vis=false;return n
  });
- const gate=place(build(g=>{
+ const gate=place(BIGW?OLD.acGate():build(g=>{
   for(const s of [-1,1]){
    g.add(CYL,gold,[s*3.8,2,0],[.21,4,.21]);
    g.add(SPH,gold,[s*3.8,4,0],[.37,.37,.37])
