@@ -3851,7 +3851,7 @@ if(BIGW){
  for(const s of [-1,1])for(const[z,y]of [[44.4,9.4],[57.4,2.6]])KIT.put('brazier',...T.at(s*10.6,y,z),0,{keep:1,nobox:1,s:.9});
  // the court before the temple: old paving, pillars and lanterns
  KIT.def('court',{h:1,r:32,near:400,far:900,shadow:false,hi:g=>{const n=11;for(let i=0;i<n;i++)for(let j=0;j<5;j++){const w=4.4,x=(i-(n-1)/2)*w+(j&1)*.6,z=(j-2)*w,k=hsh(i,j);if(k>.93)continue;g.rb(Q.PV[(i*3+j)%3],x,-.12+.05*k,z,w-.25,.5,w-.25,.12,[0,(k-.5)*.05,0],Q.MS)}}});
- KIT.put('court',T.x,g0+.0,Z(40),0,{keep:1});for(let i=0;i<4;i++)for(const s of [-1,1]){KIT.put('pillar',T.x+s*24,g0,Z(22+i*9),s>0?-H2:H2,{s:1+.12*(i%2)});if(i%2)KIT.put('stonelamp',T.x+s*17,g0,Z(26+i*9),0)}
+ KIT.put('court',T.x,g0+.0,Z(40),0,{keep:1});for(let i=0;i<4;i++)for(const s of [-1,1]){KIT.put('pillar',T.x+s*24,g0,Z([26.2,35.8,44.8,53.8][i]),s>0?-H2:H2,{s:1+.12*(i%2)});if(i%2)KIT.put('stonelamp',T.x+s*17,g0,Z(26+i*9),0)}
  // ----- waterfall and cave -----
  {const d=.70711,F={x:X(106+24*d),z:Z(-106-24*d),yaw:-Math.PI/4};L.fall=F;F.at=(x,y,z)=>[F.x+x*Math.cos(F.yaw)+z*Math.sin(F.yaw),y,F.z-x*Math.sin(F.yaw)+z*Math.cos(F.yaw)];
   KIT.put('fallrock',F.x,-.4,F.z,F.yaw,{keep:1,nobox:1});F.w=KIT.put('waterfall',F.x,.05,F.z,F.yaw,{keep:1,dyn:1});F.f=KIT.put('foam',...F.at(0,.03,6),F.yaw,{keep:1,dyn:1});
@@ -3860,7 +3860,7 @@ if(BIGW){
  // ----- keep-out circles, then homes and landmarks -----
  const KO=[[96,112,66],[96,40,30],[106,-106,30],[130,-130,30],[-24,178,33]],free=(u,v,r=3,rd=3)=>q4(u,v)<coastR(L,u,v)-16&&landRoadD(L,X(u),Z(v))>rd&&lineD(u,v,L.river)>11+r&&!KO.some(([a,b,k])=>dist2(a,b,u,v)<k+r)&&!SPANS.some(o=>o.kind!=='stair'&&lineD(X(u),Z(v),o.p)<o.w/2+3+r);
  const home=(n,u,v,yaw,r,o)=>{KO.push([u,v,r]);KIT.put(n,X(u),gy(u,v),Z(v),yaw,o)};
- for(const[u,v,y]of [[-104,-196,-H2],[-160,-104,H2],[-98,-74,-H2],[-172,-20,H2],[150,196,-2.4],[40,204,0],[-86,214,2.6],[176,66,2.2]])home('cabin',u,v,y,10,{s:1.05});
+ for(const[u,v,y]of [[-104,-196,-H2],[-160,-104,H2],[-98,-74,-H2],[-172,-20,H2],[150,196,-2.4],[40,204,0],[-94,224,2.6],[176,66,2.2]])home('cabin',u,v,y,10,{s:1.05});
  for(const[u,v,y]of [[-176,-172,1.2],[-60,-150,-1],[4,-6,-2],[222,176,-2.4],[-150,70,1]]){home('treehouse',u,v,y,9);
   // turn it so the stair's landing lies on the highest ground beside the trunk
   const l=KIT.types.get('treehouse').items,it=l[l.length-1];let b=-1e9,w=it.yaw;for(let k=0;k<24;k++){const q=k/24*6.2832,x=it.x+Math.cos(1.36-q)*6.4,z=it.z+Math.sin(1.36-q)*6.4,h=H(x,z);if(h>b&&h<it.y+.5){b=h;w=q}}KIT.pose(it,it.x,it.y,it.z,w)}
