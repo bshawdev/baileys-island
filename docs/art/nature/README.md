@@ -53,3 +53,9 @@ leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: style
   `bloom` (one flower with round petals) follow `bushes.jpg` and `flowers.jpg`. Planters, tubs and beds use the same `bloom`.
 - **Pictures made from the game**: the world map (`MAPIMG`), the light pools (`GLOI`, `GLOY`) and the teleport postcards (`PCARD`) are photos of the
   finished world. Take them again when places or lamps change.
+
+## Zoo habitats and Titan Ridge (version 96)
+- **Zoo** (`old-zoo.jpg`, block `LANDS-B50`): every habitat has its own ground, plants and rocks, four small lanterns and a soft light of its own in the baked light pools. Tall things stand along the stone walls, only low plants grow by the glass. One lion lies on the ledge of the rock, two penguins stand on the ice, two monkeys on the look-outs (`OLD.perch`); the others keep to the middle (`OLD.roam`).
+- **New surfaces** in the kit shader: 27 ice, 28 snow, 29 armour plate (measured in metres: belts, seams in line, vents, bolts, desert dust at the foot).
+- **Titan Ridge** (`land-titan-ridge.jpg`): metal buildings wear armour plate, rock stands behind and beside the big engine up to its drums, natural arches cross the outer road on both sides.
+- **Earth** (paths, clearings) keeps a warm brown under the purple night.
