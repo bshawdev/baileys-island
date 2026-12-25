@@ -6665,7 +6665,7 @@ const MISSG=(()=>{
 // tools/friend_pack.py. All have the same bones as Bolt and share their moves: walk, run, idle, wave, jump, dances, cheers and talking. A model is loaded when its friend
 // first comes along; nothing shows until it is here, so the old look never flashes up. Not on Low and not in the classic renderer.
 const FRG=(()=>{
- const G={on:false},M={},H2T={turbo:3.4,dash:3.55,boulder:3.75,sunny:3.6,rumble:3.75,nova:3.65,blaze:3.6,scoop:3.45,winch:3.4,skye:3.5};let TH=null,scene=null,v1,v2,v3,q1,q2,YV,IDQ;
+ const G={on:false},M={},H2T={turbo:3.4,dash:3.55,boulder:3.75,sunny:3.6,rumble:3.75,nova:3.65,blaze:3.6,scoop:3.45,winch:3.4,skye:3.5},CR={frang:3.25,shauncie:3.4,genfer:3.3,jermole:3.4,slipstream:3.8};Object.assign(H2T,CR);let TH=null,scene=null,v1,v2,v3,q1,q2,YV,IDQ;
  G.install=(T,sc)=>{const X=window.T3X||{};if(!X.GLTFLoader||!X.SkeletonUtils)return;TH=T;scene=sc;v1=new T.Vector3();v2=new T.Vector3();v3=new T.Vector3();q1=new T.Quaternion();q2=new T.Quaternion();YV=new T.Vector3(0,1,0);IDQ=new T.Quaternion();G.on=true};
  // Bolt has a soft light of his own at night. Friends get the same feeling: a little of their own colour back, and a cool edge.
  const FU={uFF:{value:0},uFR:{value:0}};
@@ -6675,15 +6675,15 @@ const FRG=(()=>{
  const Q=[];let busy=false; // one model at a time, so a visit to the base doesn't fetch ten at once
  function next(){const id=Q.shift();if(!id){busy=false;return}busy=true;fetchOne(id)}
  function load(id){M[id]={st:1,at:performance.now(),free:[]};Q.push(id);if(!busy)next()}
- function fetchOne(id){const m=M[id];BoltGLB.load('fr_'+id,g=>{const box=new TH.Box3();let ex=null;g.scene.traverse(n=>{if(n.userData&&n.userData.h)ex=n.userData});if(!ex){box.setFromObject(g.scene);ex={h:box.max.y-box.min.y||1.9,y0:box.min.y}}
-   m.scene=g.scene;m.h=ex.h;m.y0=ex.y0;m.s=H2T[id]/ex.h;m.clips={};for(const c of g.animations)m.clips[c.name]=c;m.mats=new Set();g.scene.traverse(n=>{if(n.isMesh){n.material.side=TH.FrontSide;m.mats.add(n.material)}});for(const q of m.mats){q.onBeforeCompile=lamp;q.customProgramCacheKey=()=>'friend1'}m.st=2;m.free.push(make(id));next()},()=>{m.st=0;next()})}
+ function fetchOne(id){const m=M[id];BoltGLB.load((CR[id]?'cr_':'fr_')+id,g=>{const box=new TH.Box3();let ex=null;g.scene.traverse(n=>{if(n.userData&&n.userData.h)ex=n.userData});if(!ex){box.setFromObject(g.scene);ex={h:box.max.y-box.min.y||1.9,y0:box.min.y}}
+   m.scene=g.scene;m.h=ex.h;m.y0=ex.y0;m.gr=ex.gr;m.s=H2T[id]/ex.h;m.clips={};for(const c of g.animations)m.clips[c.name]=c;m.mats=new Set();g.scene.traverse(n=>{if(n.isMesh){n.material.side=TH.FrontSide;m.mats.add(n.material)}});for(const q of m.mats){q.onBeforeCompile=lamp;q.customProgramCacheKey=()=>'friend1'}m.st=2;m.free.push(make(id));next()},()=>{m.st=0;next()})}
  // 0: show the friend built from parts, 1: the model is on its way, 2: it is here
  G.state=id=>{if(!G.on)return friendLite()&&performance.now()<20000?1:0;if(!H2T[id]||OL())return 0;const m=M[id];if(!m){load(id);return 1}if(m.st===1&&performance.now()-m.at>40000)m.slow=true;return m.st===1&&m.slow?0:m.st};
  function make(id){const m=M[id];if(m.free.length)return m.free.pop();const o=window.T3X.SkeletonUtils.clone(m.scene),root=new TH.Group(),b={},acts={};root.rotation.order='YXZ';root.visible=false;o.scale.setScalar(m.s);o.position.y=-m.y0*m.s;root.add(o);
   o.traverse(n=>{if(n.isBone)b[n.name.replace(/^mixamorig:?/,'')]=n;if(n.isMesh){n.castShadow=n.receiveShadow=true;n.boundingSphere=new TH.Sphere(new TH.Vector3(0,m.y0+m.h/2,0),m.h*.8)}});
   const mixer=new TH.AnimationMixer(o);for(const k in m.clips){const a=acts[k]=mixer.clipAction(m.clips[k]);}
-  scene.add(root);if(XMON&&XMAS.on)try{XMAS.wear(root,b.Head||b.head)}catch(e){}
-  return{id,m,root,b,mixer,acts,cur:null,name:'',d:0,n:(Math.random()*3)|0,k:0,cn:null}}
+  scene.add(root);if(XMON&&XMAS.on&&!CR[id])try{XMAS.wear(root,b.Head||b.head)}catch(e){}
+  const i={id,m,root,b,mixer,acts,cur:null,name:'',d:0,n:(Math.random()*3)|0,k:0,cn:null};if(CR[id]&&typeof CRWX!=='undefined')try{CRWX.dress(i)}catch(e){console.warn('crew',e)}return i}
  function play(i,k,f,ts){const a=i.acts[k];if(!a)return;if(i.cur!==a){a.reset();a.enabled=true;a.setEffectiveWeight(1);if(k==='idle')a.time=Math.random()*a.getClip().duration;a.play();if(i.cur)a.crossFadeFrom(i.cur,f,false);i.cur=a;i.name=k}a.timeScale=ts}
  // point the right arm, with a small cannon in the friend's own colours, at a place in the world
  function aim(i,dt,t,c){i.k+=((t?1:0)-i.k)*Math.min(1,dt*12);if(t)i.at=t;if(!i.cn){if(!t||!GLBR.ready)return;i.cn=GLBR.mkCannon();const[r,n,g]=i.cn.userData.paint;r.color.setHex(c.main);n.color.setHex(c.second);g.emissive.setHex(c.eyes);i.root.add(i.cn)}
@@ -6694,7 +6694,7 @@ const FRG=(()=>{
  G.show=(o,id,x,y,z,ry,dt,q)=>{const s=G.state(id);if(s!==2){G.hide(o);return s}const i=o.glb||(o.glb=make(id)),r=i.root,sp=q.sp||0;r.visible=true;r.position.set(x,y,z);r.rotation.set(0,ry,0);
   if(sp>6.2)play(i,'run',.22,clamp(sp/9.6,.8,1.7));else if(sp>.3)play(i,'walk',.25,clamp(sp/3.6,.42,1.8));else play(i,q.act&&i.acts[q.act]?q.act:'idle',.3,1);
   i.d+=dt;const far=(x-eye[0])*(x-eye[0])+(z-eye[2])*(z-eye[2])>8100;if(!far||(i.n=(i.n+1)%3)===0){i.mixer.update(i.d);i.d=0}
-  aim(i,dt,q.aim,q.c||DEF_COLORS);const e=1.1+1.6*ENV.night;for(const mt of i.m.mats)mt.emissiveIntensity=e;FU.uFF.value=.24+.18*ENV.night;FU.uFR.value=.1+.16*ENV.night;return 2};
+  aim(i,dt,q.aim,q.c||DEF_COLORS);if(q.pose)q.pose(i,dt);const e=1.1+1.6*ENV.night;for(const mt of i.m.mats)mt.emissiveIntensity=e;FU.uFF.value=.24+.18*ENV.night;FU.uFR.value=.1+.16*ENV.night;return 2};
  // how long a move lasts, so it is played to its end
  G.len=(id,k)=>{const m=M[id],c=m&&m.clips&&m.clips[k];return c?Math.min(8,c.duration)-.3:3.2};
  G.hide=o=>{if(o.glb)o.glb.root.visible=false};
@@ -9369,7 +9369,7 @@ const SLOTS=[['main','Main colour'],['second','Second colour'],['trim','Silver p
 let panelKind='',panelTabs=[],panelTab='';
 function openShop(){openPanel('shop',['Robot','Cannon','Car','Helicopter','Plane','Boat','Guns','Paint'])}
 function openPanel(kind,tabs){if(state!=='play')return;panelKind=kind;panelTabs=tabs;panelTab=tabs[0];state='panel';releaseAll();showGo();renderPanel();$('panel').classList.remove('hide');SFX.hook()}
-function closePanel(){for(let e=$('panelC');e&&e.id!=='panel';e=e.parentNode)e.scrollTop=0;$('panel').scrollTop=0;$('panel').classList.add('hide');if(state==='panel')state='play';if(BIGW&&panelKind==='paint'){OLD.sprayOn();panelKind=''}showGo();if(mq.length&&!modalOpen)showNextModal()}
+function closePanel(){for(let e=$('panelC');e&&e.id!=='panel';e=e.parentNode)e.scrollTop=0;$('panel').scrollTop=0;$('panel').classList.add('hide');$('panel').classList.remove('talk');document.body.classList.remove('talking');if(state==='panel')state='play';if(BIGW&&panelKind==='paint'){OLD.sprayOn();panelKind=''}showGo();if(mq.length&&!modalOpen)showNextModal()}
 function hex6(n){return'#'+n.toString(16).padStart(6,'0')}
 function renderPanel(){const title=panelKind==='shop'?'Upgrade Shop':panelKind==='paint'?'Paint Shop':panelKind==='vbuy'?'New island: pick a building':'Build your island';let body='';
  if(panelKind==='vbuy')body=vbuyHTML();
@@ -9759,7 +9759,7 @@ function camera(dt){
  PLIGHT[0]=P.x;PLIGHT[1]=P.y+(P.mode===0?4.2:3.2);PLIGHT[2]=P.z;PLIGHT[3]=SPACE.on||state==='title'?0:ENV.night*1.15;
  if(CAMKICK>0){CAMKICK=Math.max(0,CAMKICK-dt);const k=CAMKICK*.5;eye[1]+=Math.sin(time*55)*k;eye[0]+=Math.sin(time*47)*k*.6}
  if(SPACE.on&&!camOv&&interior)interior.cameraClip();if(!camOv&&TEMPLE_IN())TEMPLE.clip();
- if(camOv){eye[0]=camOv[0];eye[1]=camOv[1];eye[2]=camOv[2];tgt[0]=camOv[3];tgt[1]=camOv[4];tgt[2]=camOv[5]}}
+ if(camOv){eye[0]=camOv[0];eye[1]=camOv[1];eye[2]=camOv[2];tgt[0]=camOv[3];tgt[1]=camOv[4];tgt[2]=camOv[5]}else if(BIGW&&CRWX.k>0&&!SPL.on)CRWX.lens()}
 const SKYB=upload([-1,-1,3,-1,-1,3]);
 let camYaw=0,camPitch=0,dragT=0;const drag={id:null,x:0,y:0};
 cv.addEventListener('pointerdown',e=>{if(state!=='play'||drag.id!==null)return;drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
@@ -11120,6 +11120,7 @@ function frame(now){if(S.gfx==='low'&&now-last<29){requestAnimationFrame(frame);
    if(!perf.done&&!S.gfxSet&&(FX.on||R3&&S.gfx!=='low')&&!(R3&&S.gfx==='fancy'&&window.QF&&!(QF.floor>4))){perf.t+=Math.min(raw,.5);perf.n++;if(perf.t>8){perf.done=true;if(perf.t/perf.n>1/24){const nx=S.gfx==='fancy'?'fast':'low';S.gfx=nx;applyGfx();if(nx==='fast'&&R3){perf.done=false;perf.t=perf.n=0}if(!window.BI_DEBUG)toast('Switched to '+(nx==='low'?'Low':'Fast')+' graphics so the game runs smoother. You can change it in the pause menu.',5)}}}}
   else if(state==='title'){if(window.QF)QF.step(raw);stepTraffic(dt);stepPeds(dt);stepCows(dt)}
   else if(state==='cutscene'){stepCut(dt);stepBeams(dt);stepParts(dt)}
+  else if(state==='panel'&&panelKind==='crew'&&typeof CRWX!=='undefined')CRWX.talk(dt);
   music();
   if(live||state==='title')stepLife(dt);const cs=state==='cutscene';if(live||cs||state==='title'){stepLands(dt);if(XMAS.on)XMAS.step(dt)}if(live||cs){stepBeasts(dt);if(TEMPLE)TEMPLE.step(dt);if(live)stepWelcome(dt);stepLab(dt)}envUpdate(live||state==='title'||cs?dt:0);animate(live||state==='title'||cs?dt:0);BFX.step(live||state==='title'||cs?dt:0);VFX.stepFX(live||state==='title'||cs?dt:0);SEAX.step(live||cs?dt:0);if(BIGW&&live)OLD.paintStep(dt);SHX.step(live?dt:0);if(live||state==='title')stepParts(dt);camera(live||state==='title'||cs?dt:0);if(R3&&render3){render3();BoltGLB.tick();if(R3S&&R3S.warm)R3S.warm()}else render();drawMap();if(AC)engine()}
  catch(e){errBox.style.display='block';errBox.textContent='Error: '+e.message+'\n'+(e.stack||'').split('\n').slice(0,3).join('\n');console.error(e)}
@@ -14294,11 +14295,12 @@ function crewRobot(id){
  return t
 }
 for(const c of CREW){
- const rm=roomOf(c.room),t=crewRobot(c.id),root=addRoot(t.root);
- c.t=t;c.root=root;c.x=rm.cx+(rm.tower?5:c.id==='genfer'?-3:0);c.z=rm.tower?rm.cz:rm.bz-5;c.homeYaw=rm.tower?Math.PI/2:0;
- root.p=[c.x,rm.y+.2,c.z];root.r=[0,c.homeYaw,0];
- solids.push({x:c.x,z:c.z,r:.9,top:rm.y+3,plane:false})
+ const rm=roomOf(c.room);
+ c.x=c.homeX=rm.cx+(rm.tower?5:c.id==='genfer'?-3:0);c.z=c.homeZ=rm.tower?rm.cz:rm.bz-5;c.y=rm.y+.2;c.yaw=c.homeYaw=rm.tower?Math.PI/2:0;
+ c.root={p:[c.x,c.y,c.z],r:[0,c.yaw,0],vis:false,kids:[]}; // a stand-in until the robot built from parts is needed (see CRWX)
+ solids.push(c.solid={x:c.x,z:c.z,r:.9,top:rm.y+3,plane:false})
 }
+function crewParts(c){const t=crewRobot(c.id),root=addRoot(t.root);c.t=t;c.root=root;root.p=[c.x,c.y,c.z];root.r=[0,c.yaw,0]}
 
 // Register before the first people55 batch is built. These actors are purely
 // decorative and never enter the pedestrian, collision or conversation lists.
@@ -14329,18 +14331,12 @@ function stepBaseStaff(dt,near){
   t.armR.r[0]=sw*.8-(1-stride)*(.61+.23*Math.sin(time*3+a.phase))
  }
 }
-function stepCrew(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<320&&!SPACE.on;stepBaseStaff(dt,near);for(const c of CREW){c.root.vis=near;if(!near)continue;const t=c.t,d=dist2(P.x,P.z,c.x,c.z);
- for(const part of c.root.kids)part.noShadow=d>26;
- const face=d<14?Math.atan2(P.x-c.x,P.z-c.z):c.homeYaw;c.root.r[1]=angLerp(c.root.r[1],face,Math.min(1,dt*4));
- const ph=time+c.x;t.armL.r[0]=Math.sin(ph*1.3)*.15;t.armR.r[0]=Math.sin(ph*1.1)*.15;t.legL.r[0]=t.legR.r[0]=0;t.head.r[0]=0;t.head.r[2]=0;
- if(c.id==='frang'&&(time%9)<1.6){t.head.r[0]=-.35;t.armR.r[0]=-2.4;t.armL.r[0]=-2.4}
- if(d<7&&c.talkT>0){t.armR.r[0]=-2.6;t.armR.r[2]=Math.sin(time*9)*.3}else t.armR.r[2]=0;c.talkT=(c.talkT||0)-dt;
- if(d<9&&!c.greeted){c.greeted=true;c.talkT=2}if(d>20)c.greeted=false}}
+function stepCrew(dt){} // what the crew does: CRWX, further down
 const pick=a=>a[(Math.random()*a.length)|0];
-function crewPanel(c,line,body){state='panel';panelKind='crew';releaseAll();showGo();
+function crewPanel(c,line,body){state='panel';panelKind='crew';if(typeof CRWX!=='undefined')CRWX.who=c;releaseAll();showGo();
  $('panelC').innerHTML=`<div class="ph"><h2>${c.name}<small class="role"> • ${c.role}</small></h2><button class="x" id="pX" aria-label="Close">✕</button></div>
  <div class="say">${faceOf(c.id,c.c,'av')}<p>${line}</p></div>${body||''}`;
- $('panel').classList.remove('hide');$('pX').addEventListener('click',closePanel);if(BIGW){if(/\*(yaaawn|stretches)\*/.test(line))SFX.zYawn();SND.talk(c.id,line,true)}else SFX.hook()}
+ $('panel').classList.add('talk');document.body.classList.add('talking');$('panel').classList.remove('hide');$('pX').addEventListener('click',closePanel);if(BIGW){if(/\*(yaaawn|stretches)\*/.test(line))SFX.zYawn();SND.talk(c.id,line,true)}else SFX.hook()}
 function talkTo(id){const c=CREW.find(x=>x.id===id);if(!c||state!=='play')return;c.talkT=2.5;
  if(id==='frang'){crewPanel(c,pick(c.lines),`<div class="btns"><button class="big" id="cUp">Upgrades</button><button class="big alt" id="cPaint">Paint Bolt</button></div>`);
   $('cUp').onclick=()=>{closePanel();openShop()};$('cPaint').onclick=()=>{closePanel();openPanel('shop',['Paint'])}}
@@ -18381,6 +18377,85 @@ stepBaseFriends=function(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<330&&!SPACE.o
 };
 const H2X=Math.PI/2;
 /*</LANDS-B10>*/
+/*<LANDS-B47>*/
+// ===== The five crew robots at the base: real 3D models with their tools, at work in their rooms (docs/art/ref/crew-robots.jpg) =====
+// tools/crew_pack.py made assets/models/cr_<id>.glb, FRG loads and moves them (walk, wave, talk, idle). What is worked out here: what each one holds,
+// where the hands go while standing, holding or working, and the walk from one job to the next. Whoever has a visitor stops, turns round and waves.
+const CRWX=(()=>{
+ const G={who:null},sin=Math.sin,cos=Math.cos;let TH=null,v,u,w,q1,q2,q3,qm,CQ,m4;
+ // directions as seen by the robot himself: +x his left, +y up, +z ahead. For each arm: upper arm, forearm, fingers, thumb side
+ const mir=a=>a.map(p=>[-p[0],p[1],p[2]]);
+ const HOLD=[[-.42,-.88,.2],[.02,.42,.9],[.05,.1,.99],[-.14,.97,-.12]],TAB=[[-.3,-.92,.16],[-.24,-.04,.96],[.16,.12,.98],[-.97,.1,.16]];
+ const PZ={
+  frang:{home:t=>({R:[[-.5,-.84,.2],[-.12,-.3+.03*sin(t*1.3),.94],[-.05,-.35,.93],[-.12,.86,.42]],k:[1,0]}),
+   bolt:t=>{const a=.75*sin(t*2.6);return{R:[[-.3,-.5,.8],[.12,.02+.06*sin(t*2.6),1],[.08,-.1,1],[sin(a)-.1,cos(a),.12]],L:[[.36,-.66,.62],[-.22,.06,.97],[-.3,-.1,.94],[.3,.9,.1]],h:[.24,-.06],k:[1,1]}},
+   high:t=>{const a=.7*sin(t*2.3);return{R:[[-.34,.1,.93],[.04,.74+.05*sin(t*2.3),.66],[.05,.6,.8],[sin(a),cos(a)*.6,-.6]],L:[[.36,-.05,.92],[-.06,.8,.6],[-.1,.85,.5],[.5,.3,-.8]],h:[-.36,0],k:[1,1]}}},
+  shauncie:{home:t=>({R:TAB,L:mir(TAB),h:[.2+.05*sin(t*.7),.12*sin(t*.45)],k:[1,1]}),screen:t=>({R:TAB,L:mir(TAB),h:[-.1+.24*Math.max(0,sin(t*.5)),.2*sin(t*.33)],k:[1,1]})},
+  genfer:{home:t=>({R:HOLD.map((p,i)=>i===1?[p[0],p[1]+.03*sin(t*1.6),p[2]]:p),L:mir(HOLD),k:[1,1]}),
+   stir:t=>{const a=t*4.2;return{R:[[-.34,-.66,.66],[.08+.16*cos(a),-.02+.1*sin(a),.98],[.06,-.4,.9],[.12*cos(a),.86,.44+.08*sin(a)]],L:mir(HOLD),h:[.26,-.08],k:[1,1]}}},
+  jermole:{home:()=>({k:[0,0]}),near:t=>({R:[[-.74,-.62,-.22],[.72,-.56,.42],[.6,-.7,.4],[.3,.5,.8]],L:[[.44,-.86,.26],[-.06,.62+.03*sin(t*3),.78],[-.12,.24,.96],[-.06,.97,-.2]],k:[1,1]}),
+   map:t=>{const s=.34*sin(t*.8)+.14*sin(t*2.1);return{R:[[-.26,-.5,.82],[.08+s,-.2,.97],[.05+s,-.16,.98],[.96,.05,-.1]],L:[[.42,-.86,.28],[-.05,-.28,.95],[-.1,-.2,.97],[-.95,.1,-.1]],h:[.28,-.3*s],k:[1,1]}}},
+  slipstream:{home:t=>({R:[[-.42,-.9,.1],[.63,-.55,.54],[.9,-.28,.3],[.24,.93,.05]],L:[[.42,-.9,.12],[-.6,-.5,.62],[-.9,-.26,.36],[-.24,.93,.08]],h:[.02,.22*sin(t*.4)],k:[1,1]})}};
+ const REST={R:[[-.3,-.95,.05],[-.2,-.95,.2],[-.1,-.98,.2],[0,.2,1]],h:[0,0]};REST.L=mir(REST.R);
+ // the jobs in each room: place, which way to look, what the hands do. All of them lie on a clear line from the place where the robot waits for visitors
+ const rm=(x,z,u2,v2,lx,lz,pn)=>[x+u2,z+v2,Math.atan2(lx-u2,lz-v2),pn];
+ const JOB={frang:[rm(-836,181,8.5,-.35,9.1,-3.4,'bolt'),rm(-836,181,-8.7,-2.0,-9.3,-5.6,'high')],shauncie:[rm(-765,181,-4.7,1.9,-5.2,-1.9,'home'),rm(-765,181,6,.8,6,-10,'screen')],
+  genfer:[rm(-722,181,-1.8,-5.3,-1.8,-9.3,'stir'),rm(-722,181,9.5,.1,13,.1,'stir')],jermole:[[-750.9,109.4,-Math.PI/2,'map'],[-753.0,113.6,Math.atan2(-3.4,-4.6),'map']],slipstream:[[-754.4,131,-Math.PI/2,'home'],[-744.6,137.2,.45,'home']]};
+ // ---- tools. The fist is at the origin: +y comes out on the thumb side, z is the way the palm looks ----
+ const TOOL=()=>{const{ORG,DK,SOFT}=OLD.RM,GS=ST(0,{m:[.2,.42]}),SIL=OLD.P.C(0xa9b3cc,.2),GRY=OLD.P.C(0x5f6884,.12),{WH,CY,GL,ND}=OLD.P,PK=OLD.P.C(0xf0408c,.5),CL=OLD.P.C(0x5fe9ff,1),H2=Math.PI/2;return{
+  wrench:g=>{g.rb(SIL,0,.2,0,.17,1.06,.1,.045,0,GS);g.rb(DK,0,.0,0,.2,.5,.15,.06,0,SOFT);for(const y of [-.16,0,.16])g.rb(ORG,0,y,0,.215,.05,.165,.02,0,GL);g.add(torP(.36,22,8),SIL,[0,-.4,0],[.13,.13,.15],0,GS);
+   const p=[];for(let i=0;i<=12;i++){const a=H2+.66+i/12*(Math.PI*2-1.32);p.push([.2*cos(a)+.03,.88+.2*sin(a),0])}g.tube(SIL,p,p.map((_,i)=>i===0||i===12?[.06,.055]:[.092,.065]),{seg:10,sub:2,m:GS.m})},
+  ladle:g=>{g.tube(SIL,[[0,-.42,0],[0,.2,0],[0,.72,-.02],[0,.86,.02]],[.04,.036,.034,.05],{seg:10,sub:3,m:GS.m});g.ball(SIL,0,-.44,0,.055,.055,.055,GS);g.rb(PK,0,0,0,.09,.4,.09,.04,0,GL);const n=20,R=.24,cy=.98,cz=.17;
+   // the bowl: a real half shell, dark steel inside
+   for(const[s,c,r]of [[1,SIL,R],[-1,GRY,R*.9]])for(let j=0;j<6;j++)for(let i=0;i<n;i++){const V=(a,b)=>{const y=-cos(b),k=sin(b),X=k*cos(a),Z=k*sin(a);return[[X*r,cy+y*r*.86,cz+Z*r],[X*s,y*s,Z*s]]},a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2,b0=j/6*H2,b1=(j+1)/6*H2;for(const t of [[V(a0,b0),V(a1,b0),V(a1,b1)],[V(a0,b0),V(a1,b1),V(a0,b1)]])for(const[p,m]of t)g.a.push(...p,...m,c[0],c[1],c[2],Math.min(c[3],1),...GS.m)}
+   g.add(torP(.09,24,8),SIL,[0,cy,cz],[R*.95,R*.95,R*.95],[H2,0,0],GS)},
+  thermo:g=>{g.rb(WH,0,-.02,0,.17,.5,.16,.07,[0,0,.06],GL);g.rb(PK,0,.1,0,.2,.12,.18,.05,0,GL);g.rb(WH,.05,.38,0,.5,.32,.3,.12,0,GL);g.rb(PK,-.12,.4,0,.14,.35,.32,.06,0,GL);g.add(cylP(1,1,22),ND,[.3,.38,0],[.13,.07,.13],[0,0,H2],GS);g.add(torP(.16,24,8),WH,[.33,.38,0],[.12,.12,.12],[0,H2,0],GL);g.add(cylP(1,1,20),CL,[.325,.38,0],[.085,.04,.085],[0,0,H2]);g.rb(CL,-.2,.4,0,.03,.2,.2,.02);g.rb(CL,.1,.38,.152,.16,.1,.02,.02);g.rb(ND,.13,.16,0,.05,.1,.05,.02,0,GL)},
+  // the see-through screen: a glowing frame with three friends on it, to be read from both sides
+  tab:g=>{const W=.47,H=.35,r=.09,O=rrect2(W*2,H*2,r,5),n=O.length;g.tube(CL,[...O,O[0]].map(([x,y])=>[x,y,0]),.017,{seg:7,sub:1});for(const[x,y,k]of [[-.23,-.02,.8],[.23,-.02,.8],[0,.05,1]]){g.add(torP(.11,24,7),CL,[x,y+.02,0],[.095*k,.095*k,.1*k]);for(const s of [-1,1])g.ball(CL,x+s*.035*k,y+.035,0,.014,.02,.012);const m=[];for(let i=0;i<=6;i++){const a=Math.PI*(1.18+.64*i/6);m.push([x+.05*k*cos(a),y+.02+.05*k*sin(a),0])}g.tube(CL,m,.009,{seg:6,sub:1});const b=[];for(let i=0;i<=8;i++){const a=Math.PI*i/8;b.push([x+.13*k*cos(a),y-.24+.13*k*sin(a),0])}g.tube(CL,b,.013,{seg:6,sub:1})}for(let i=0;i<3;i++)g.rb(CL,-.2+i*.2,.27,0,.13,.018,.012,.005)},
+  glass:g=>{const O=rrect2(.93,.69,.09,5),n=O.length,V=(x,y)=>g.a.push(x,y,0,0,0,1,.16,.72,.95,40+.42+.16*(y/.7),0,0);for(let i=0;i<n;i++){V(0,0);V(...O[i]);V(...O[(i+1)%n])}for(let i=0;i<n;i++){V(0,0);V(...O[(i+1)%n]);V(...O[i])}}}};
+ const HAS={frang:{R:'wrench'},genfer:{R:'ladle',L:'thermo'}},ARM=[['Arm'],['ForeArm'],['Hand']];
+ G.dress=i=>{TH=window.THREE;if(!TH||!i.m.gr||typeof KIT==='undefined'||!KIT.solo)return;if(!v){v=new TH.Vector3();u=new TH.Vector3();w=new TH.Vector3();q1=new TH.Quaternion();q2=new TH.Quaternion();q3=new TH.Quaternion();qm=new TH.Quaternion();CQ=new TH.Quaternion();m4=new TH.Matrix4()}
+  let sk=null;i.root.traverse(o=>{if(o.isSkinnedMesh)sk=o});const ch=i.b.Spine2;if(!sk||!ch)return;const cb=new TH.Quaternion();sk.skeleton.boneInverses[sk.skeleton.bones.indexOf(ch)].clone().invert().decompose(v,cb,u);i.cb=cb.invert();
+  const rec=b=>({b,q:new TH.Quaternion(),w:new TH.Quaternion(),on:false});i.bo={h:rec(i.b.Head)};i.hq={};i.root.updateMatrixWorld(true);const D=TOOL();
+  for(const[s,S]of [['R','Right'],['L','Left']]){i.bo[s]=['Arm','ForeArm','Hand'].map(k=>rec(i.b[S+k]));const g=i.m.gr[s],a=new TH.Vector3(g[3],g[4],g[5]).normalize(),f=new TH.Vector3(g[9],g[10],g[11]);f.addScaledVector(a,-f.dot(a)).normalize();i.hq[s]=new TH.Quaternion().setFromRotationMatrix(m4.makeBasis(a,f,new TH.Vector3().crossVectors(a,f))).invert();
+   const tn=(HAS[i.id]||{})[s];if(tn){const hb=i.b[S+'Hand'],W=hb.getWorldScale(v).x,n=new TH.Vector3(g[6],g[7],g[8]);n.addScaledVector(a,-n.dot(a)).normalize();const o=new TH.Group(),me=KIT.solo(D[tn],{});me.castShadow=true;o.name='tool';o.position.set(g[0],g[1],g[2]);o.quaternion.setFromRotationMatrix(m4.makeBasis(new TH.Vector3().crossVectors(a,n),a,n));o.scale.setScalar(1/W);o.add(me);hb.add(o)}}
+  if(i.id==='shauncie'){const o=i.tab=new TH.Group();o.add(KIT.solo(D.tab,{}),KIT.solo(D.glass,{fx:1}));o.visible=false;i.root.add(o)}};
+ // A move that hardly changes isn't written to the bones every frame. So each bone keeps what the move wants from it, and the pose goes on top of that
+ const put=(r,k,aim)=>{const b=r.b;if(!r.on||!b.quaternion.equals(r.w))r.q.copy(b.quaternion);r.on=true;b.quaternion.copy(r.q);if(k>.004){aim(b);b.parent.getWorldQuaternion(q3).invert().multiply(q2);b.quaternion.slerp(q3,k)}r.w.copy(b.quaternion)};
+ const ease=(a,b,k)=>{for(let i=0;i<a.length;i++){if(Array.isArray(a[i]))ease(a[i],b[i],k);else a[i]+=(b[i]-a[i])*k}},copy=a=>a.map(p=>Array.isArray(p)?copy(p):p);
+ // c.pn: the pose, c.pk: how much of it the right and the left arm take on (the rest is the move that is playing)
+ function pose(c,i,dt){if(!i.cb)return;const Z=PZ[c.id],p=(Z[c.pn]||Z.home)(c.pt=(c.pt||0)+dt),e=Math.min(1,dt*7);if(!c.cur)c.cur={R:copy(p.R||REST.R),L:copy(p.L||REST.L),h:[0,0],k:[0,0],t:0};const C=c.cur;ease(C.R,p.R||REST.R,e);ease(C.L,p.L||REST.L,e);
+  const on=c.pw==null?1:c.pw,kr=on*(p.k?p.k[0]:0)*(c.freeR?0:1),kl=on*(p.k?p.k[1]:0)*(c.freeL?0:1);C.k[0]+=(kr-C.k[0])*e;C.k[1]+=(kl-C.k[1])*e;const hk=on&&!c.freeR&&p.h?1:0;C.h[0]+=((hk?p.h[0]:0)-C.h[0])*e;C.h[1]+=((hk?p.h[1]:0)-C.h[1])*e;
+  i.b.Spine2.getWorldQuaternion(CQ).multiply(i.cb);
+  for(const[s,n]of [['R',0],['L',1]]){const A=C[s],r=i.bo[s],k=C.k[n];for(let j=0;j<2;j++)put(r[j],k,b=>{b.getWorldQuaternion(q1);u.set(0,1,0).applyQuaternion(q1);v.set(...A[j]).normalize().applyQuaternion(CQ);q2.setFromUnitVectors(u,v).multiply(q1)});
+   put(r[2],k,()=>{v.set(...A[3]).normalize();u.set(...A[2]);u.addScaledVector(v,-u.dot(v)).normalize();qm.setFromRotationMatrix(m4.makeBasis(v,u,w.crossVectors(v,u)));q2.copy(CQ).multiply(qm).multiply(i.hq[s])})}
+  put(i.bo.h,Math.abs(C.h[0])+Math.abs(C.h[1])>.004?1:0,b=>{b.getWorldQuaternion(q1);v.set(cos(C.h[1])*0+1,0,0).applyQuaternion(CQ);q2.setFromAxisAngle(v,C.h[0]);u.set(0,1,0).applyQuaternion(CQ);q3.setFromAxisAngle(u,C.h[1]);q2.premultiply(q3).multiply(q1)});
+  if(i.tab){C.t+=((C.k[1]>.6?1:0)-C.t)*Math.min(1,dt*6);const o=i.tab;o.visible=C.t>.03;if(o.visible){const m=i.m.s;i.b.Spine2.getWorldPosition(v);u.set(0,-.045*m,.345*m).applyQuaternion(CQ);v.add(u);i.root.worldToLocal(v);o.position.copy(v);i.root.getWorldQuaternion(q1).invert();o.quaternion.copy(q1).multiply(CQ).multiply(q2.setFromAxisAngle(u.set(1,0,0),.42));o.scale.set(C.t,Math.max(.02,C.t*C.t),C.t)}}}
+ G.pose=pose;
+ // the robot built from parts stands in where the 3D models can't be used (Low graphics, very old computers)
+ function parts(c,d,sp){if(!c.t)crewParts(c);const t=c.t,r=c.root;r.vis=true;r.p[0]=c.x;r.p[1]=c.y;r.p[2]=c.z;r.r[1]=c.yaw;for(const p of r.kids)p.noShadow=d>26;const ph=time+c.homeX,s=sp>.2?sin(time*6)*.42:0;t.armL.r[0]=s?-s:sin(ph*1.3)*.15;t.armR.r[0]=s||sin(ph*1.1)*.15;t.legL.r[0]=s;t.legR.r[0]=-s;t.head.r[0]=0;t.head.r[2]=0;if(c.waveT>0||c.talkT>0){t.armR.r[0]=-2.6;t.armR.r[2]=sin(time*9)*.3}else t.armR.r[2]=0}
+ function draw(c,dt,act,d){if(!c.ps)c.ps=(i,q)=>pose(c,i,q);const g=FRG.show(c,c.id,c.x,c.y,c.z,c.yaw,dt,{sp:c.mv,act,pose:d<110?c.ps:null});if(g)c.root.vis=false;else parts(c,d,c.mv);if(!c.t){c.root.p[0]=c.x;c.root.p[1]=c.y;c.root.p[2]=c.z}}
+ G.step=(dt,near)=>{if(G.k)G.k=Math.max(0,G.k-dt*3.2);for(const c of CREW){if(!near){c.root.vis=false;FRG.hide(c);c.greeted=false;continue}
+  const J=JOB[c.id]||[],d=dist2(P.x,P.z,c.x,c.z);if(c.at==null){c.at=-1;c.to=-1;c.rest=3+c.homeX%5*1.4+Math.random()*5;c.mv=0}let mv=0,want=c.yaw,act='';c.pn='home';c.pw=1;c.freeR=c.freeL=false;c.talkT=Math.max(0,(c.talkT||0)-dt);
+  if(Math.abs(P.y-c.y)<7&&d<(c.stop?15:12.5)){c.stop=true;want=Math.atan2(P.x-c.x,P.z-c.z);c.pn='near';if(d<10.5&&!c.greeted){c.greeted=true;c.waveT=FRG.len(c.id,'wave')}if(c.waveT>0){c.waveT-=dt;act='wave'}else if(DANCE.front()&&P.em){act=P.em.k==='joy'||P.em.k==='cheer'?'cheer':'sway'}}
+  else{c.stop=false;c.waveT=0;const g=c.to<0?[c.homeX,c.homeZ,c.homeYaw,'home']:J[c.to];
+   if(c.at!==c.to){const dx=g[0]-c.x,dz=g[1]-c.z,l=Math.hypot(dx,dz);if(l<.12){c.at=c.to;c.rest=c.to<0?5+Math.random()*7:9+Math.random()*9}else{want=Math.atan2(dx,dz);const k=Math.max(0,cos(want-c.yaw));mv=Math.min(2.3,.5+l*1.6)*(k>.6?k:0);const s=Math.min(l,mv*dt);c.x+=dx/l*s;c.z+=dz/l*s;c.solid.x=c.x;c.solid.z=c.z}}
+   else{want=g[2];c.pn=g[3];c.rest-=dt;if(c.rest<0&&J.length)c.to=c.at<0?(c.nx=((c.nx||0)+1)%J.length):-1}}
+  if(d>24)c.greeted=false;c.yaw=angLerp(c.yaw,want,Math.min(1,dt*(mv?7:4.5)));c.mv+=(mv-c.mv)*Math.min(1,dt*8);
+  if(act){c.freeR=true;c.freeL=c.id!=='shauncie'||act==='cheer'}else if(c.mv>.35)c.pw=c.id==='shauncie'?1:0;
+  draw(c,dt,act,d)}};
+ // ---- the camera steps up to whoever is talking: the robot stands on the left (on tall screens at the top), the window opens beside him ----
+ G.k=0;const E=[0,0,0],L=[0,0,0];
+ function spot(c){const wide=W_/H_>1.1,dx=c.x-P.x,dz=c.z-P.z,l=Math.hypot(dx,dz)||1,X=dx/l,Z=dz/l,h=c.y+(c.id==='slipstream'?2.75:2.4);let best=null;
+  for(const a of wide?[.5,.3,.75,.1,-.3,-.6,1.1,-1,1.5,-1.4,2.1,-2.1]:[.42,-.42,.2,-.2,0,.9,-.9,1.4,-1.4,2.1,-2.1]){for(const D of [5.2,4.6,4,3.4]){const s=sin(a),k=cos(a),ex=c.x-(X*k-Z*s)*D,ez=c.z-(Z*k+X*s)*D;let ok=true;for(let i=3;i<=10&&ok;i++){const t=i/10;if(camHid(lerp(c.x,ex,t),h,lerp(c.z,ez,t)))ok=false}const pd=dist2(ex,ez,P.x,P.z);if(pd<1.7)ok=false;if(ok){best=[ex,ez,D];break}}if(best)break}
+  if(!best)best=[c.x-X*4.4+Z*1.8,c.z-Z*4.4-X*1.8,4.6];const[ex,ez,D]=best,vx=(c.x-ex)/D,vz=(c.z-ez)/D,cm=window.__r3&&(__r3.camera||0),tv=Math.tan((cm&&cm.fov||58)*Math.PI/360),R=$('panelC').getBoundingClientRect(),
+   sh=wide?D*tv*W_/H_*clamp(1-R.left/(innerWidth||1),.2,.8):0,dn=wide?.25:D*tv*clamp(1-R.top/(innerHeight||1),.05,.72)-.45;E[0]=ex;E[1]=h+.1;E[2]=ez;L[0]=c.x-vz*sh;L[1]=h-dn;L[2]=c.z+vx*sh}
+ G.lens=()=>{const q=G.k*G.k*(3-2*G.k);for(let i=0;i<3;i++){eye[i]+=(E[i]-eye[i])*q;tgt[i]+=(L[i]-tgt[i])*q}};
+ // while the talk window is open the world stands still, but whoever is talking keeps moving
+ G.talk=dt=>{const c=G.who;if(!c||c.x==null)return;if(!G.k||G.at!==c){G.at=c;spot(c)}G.k=Math.min(1,G.k+dt*2.6);c.talk2=(c.talk2||0)+dt;c.mv=0;c.waveT=0;const n=(c.talk2/5|0)%2;c.yaw=angLerp(c.yaw,Math.atan2(P.x-c.x,P.z-c.z),Math.min(1,dt*5));c.freeR=true;c.freeL=c.id!=='shauncie';c.pw=1;draw(c,dt,n?'talk':'talk2',5)};
+ G.JOB=JOB;return G})();
+stepCrew=function(dt){const near=dist2(P.x,P.z,HQ[0],HQ[1])<320&&!SPACE.on;stepBaseStaff(dt,near);CRWX.step(dt,near)};
+/*</LANDS-B47>*/
 /*<LANDS-B9>*/
 // ===== finding your way around the bigger world: welcome signs, road routes, places to teleport to =====
 const LINFO={nova:['Nova City','The city of the future','#00d9ff'],coral:['Coral Harbor','Canals, boats and a giant wheel','#ff7195'],titan:['Titan Ridge','Robot factories and golden crystals','#ff9d24'],wilds:['Emerald Wilds','A jungle with a secret temple','#24c76e']};
@@ -19015,7 +19090,7 @@ const XMAS=(()=>{
    FL=new TH.Points(g,m);FL.frustumCulled=false;FL.layers.set(1);FL.renderOrder=6;FL.name='snowfall';r.scene.add(FL)}
   const c=r.camera||r.cam,d=c?dist2(c.position.x,c.position.z,X,Z):999,k=SPACE.on||TEMPLE_IN()||pUnder()||OL()?0:clamp((265-d)/95,0,1),u=FL.material.uniforms;FL.visible=k>.01;if(!FL.visible)return;u.uT.value=time%3600;u.uA.value=k;u.uN.value=ENV.night;FL.geometry.setDrawRange(0,S.gfx==='low'?1000:S.gfx==='fast'?2200:3600);if(c){const h=r.renderer?r.renderer.domElement.height:800;u.uPx.value=h/(2*Math.tan(c.fov*Math.PI/360))}};
  // ----- Bolt's hat: it hangs on the bone of his head, so it nods along -----
- const hatG=g=>{g.tube(RED,[[0,-.02,0],[0,.13,-.01],[.02,.27,-.03],[.09,.40,-.05],[.21,.475,-.06],[.34,.45,-.055],[.43,.36,-.05],[.475,.26,-.045]],[.375,.352,.300,.232,.165,.115,.080,.060],{seg:22,sub:3,m:SAT.m,cap:0});
+ const hatG=g=>{g.tube(RED,[[0,-.02,0],[0,.13,-.01],[.02,.27,-.03],[.09,.40,-.05],[.21,.475,-.06],[.34,.45,-.055],[.43,.36,-.05],[.475,.26,-.045]],[.375,.352,.300,.232,.165,.115,.080,.060],{seg:22,sub:3,m:SAT.m,cap:[0,1]});
   g.add(torP(.27,30,10),SN,[0,0,0],[.385,.385,.44],[H2,0,0],SNOW);for(let i=0;i<30;i++){const a=i/30*T2+.1*q(i,1);for(const e of [0,1]){const r=.385+(e?.045:.03)*(q(i,e+2)-.2);g.ball(i%3?SN:SN2,r*sin(a+e*.1),(e?.055:-.045)+.03*(q(i,e+5)-.5),r*cos(a+e*.1),.082+.022*q(i,e+7),.070,.082,SNOW)}}
   const P=[.50,.155,-.04];g.ball(SN,...P,.122,.122,.122,SNOW);for(let i=0;i<22;i++){const y=1-2*(i+.5)/22,r=Math.sqrt(1-y*y),a=i*2.4;g.ball(i%2?SN:SN2,P[0]+.085*r*cos(a),P[1]+.085*y,P[2]+.085*r*sin(a),.055,.055,.055,SNOW)}};
  // put a hat on a model: hb is the bone of the head. The size and the place come from the shape of the head itself
