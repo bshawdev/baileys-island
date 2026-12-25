@@ -10010,6 +10010,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
   plantMat.onBeforeCompile=sh=>{
    compilePlant(sh);sh.uniforms.uSee=SEEU;
+   if(BIGW)sh.fragmentShader=sh.fragmentShader.replace('*(.35+.65*uNight)+base*.30*uNight;',pine?'*(.35+.65*uNight)*.20;':'*(.35+.65*uNight)*.46;'); // trees have their own night light, further down
    // leaves between the camera and Bolt open up, so a tree never hides him; low flowers at his feet stay whole
    sh.fragmentShader='uniform vec4 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
@@ -10021,7 +10022,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
     #include <opaque_fragment>`);
    sh.vertexShader=sh.vertexShader.replace('modelMatrix*vec4(transformed','modelMatrix*instanceMatrix*vec4(transformed');
   };
-  plantMat.customProgramCacheKey=()=>pine?'pine86':'grove86';
+  plantMat.customProgramCacheKey=()=>pine?'pine86b':'grove86b';
   return plantMat
  }
  SEEU.value=new TH.Vector4();

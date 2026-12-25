@@ -23,6 +23,8 @@ green, spiky blades, blob bushes, plain blue sea), which is what we're replacing
 | `mountain.jpg` | Purple faceted rock faces with green moss ledges and small bushes |
 | `sky.jpg` | Night gradient (deep indigo to violet), stars, puffy purple clouds, a big moon |
 
+
+
 ## Rules
 
 - Same style as `style21-target.jpg`: rich colors, soft glow, nothing photo-real.
@@ -34,3 +36,9 @@ green, spiky blades, blob bushes, plain blue sea), which is what we're replacing
 - Don't touch the animals, robots or vehicles in this job.
 - Check your work by rendering the same spots before and after, next to these
   crops, and push early and often to your own `codex/` branch. Never touch `main`.
+
+## Version 86: how plants are drawn now
+
+Leaves are flat cards whose outline, veins, curve and shine are drawn by the shader (`LEAFGL` in `game.js`). Surface 25 is a round
+leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: styles 19, 20, 21, and 22 for mushroom caps).
+`leafDome` builds round crowns and bushes, `pineRow` the skirts of a pine, `longLeaf` ferns and palms, `KB.petal` single petals.
