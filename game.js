@@ -669,8 +669,8 @@ function hqSurface(x,z,y){
 // ===== The big world (v67): four new lands in a ring around the old islands. Design sheets: docs/art/ref/land-*.jpg =====
 // Nothing that was already on the map moves. Everything here hangs off LAND, so ?#smallworld still gives the old map.
 const BIGW=R3&&!/smallworld/.test(location.hash||''),WMAX=BIGW?1700:980;
-// Christmas in town, from December 18 to New Year's Day (LANDS-B45). ?xmas=1 in the address shows it at any time, ?xmas=0 never.
-const XMON=BIGW&&(()=>{const q=/[?&#]xmas=(\d)/.exec((location.search||'')+(location.hash||''));if(q)return q[1]==='1';const d=new Date(),m=d.getMonth(),k=d.getDate();return m===11&&k>=18||m===0&&k===1})();
+// Christmas in town, from December 18 to New Year's Day (LANDS-B45). ?xmas=1 in the address shows it at any time, ?xmas=0 never; window.BI_XMAS=0 in the page switches it off.
+const XMON=BIGW&&(()=>{const q=/[?&#]xmas=(\d)/.exec((location.search||'')+(location.hash||''));if(q)return q[1]==='1';if(window.BI_XMAS===0)return false;const d=new Date(),m=d.getMonth(),k=d.getDate();return m===11&&k>=18||m===0&&k===1})();
 const XNY=XMON&&(d=>d.getMonth()===0||d.getMonth()===11&&d.getDate()===31)(new Date());
 // every graphics setting shows the approved models; #oldlow brings back the plain ones on Low, for testing only
 const OLDLOW=/oldlow/.test(location.hash),OL=()=>OLDLOW&&S.gfx==='low';
@@ -2799,11 +2799,11 @@ KB.prototype.loft=function(R,c,o=KBO){
  const cap=(r,C,up)=>{const cc=o.capC||c,ca=(win&&t!==11&&t!==12&&t!==13&&t!==18?0:t*2)+Math.min(cc[3]||0,1);for(let i=0;i<n;i++){const p=r[i],s=r[(i+1)%n],e=[p[0]-C[0],p[2]-C[2]],f=[s[0]-C[0],s[2]-C[2]],pos=(e[1]*f[0]-e[0]*f[1])*up>0,W=x=>a.push(x[0],x[1],x[2],0,up,0,cc[0],cc[1],cc[2],ca,q[0],q[1]);W(C);if(pos){W(p);W(s)}else{W(s);W(p)}}};
  if(o.cap!==0)cap(R[m-1],ctr[m-1],1);if(o.bot)cap(R[0],ctr[0],-1);
  return this};
-// a curved sheet: f(u,v) gives a point, u and v run from 0 to 1. `out` is a point the sheet faces away from.
+// a curved sheet: f(u,v) gives a point, u and v run from 0 to 1. c: one colour, or a function (u,v) that gives the colour of a point
 KB.prototype.sheet=function(c,f,nu,nv,o=KBO){
- const t=o.t||0,A=t*2+Math.min(c[3]||0,1),a=this.a,q=o.m||[0,0],win=t>1&&t<5||t>9,e=2e-3,P=[],N=[],cu=o.cols||1,cv=o.rows||1;
+ const t=o.t||0,cf=typeof c==='function'?c:null,A=cf?0:t*2+Math.min(c[3]||0,1),a=this.a,q=o.m||[0,0],win=t>1&&t<5||t>9,e=2e-3,P=[],N=[],cu=o.cols||1,cv=o.rows||1;
  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv,p=f(u,v),a0=f(Math.max(0,u-e),v),a1=f(Math.min(1,u+e),v),b0=f(u,Math.max(0,v-e)),b1=f(u,Math.min(1,v+e)),T=[0,1,2].map(k=>a1[k]-a0[k]),U=[0,1,2].map(k=>b1[k]-b0[k]);let n=[T[1]*U[2]-T[2]*U[1],T[2]*U[0]-T[0]*U[2],T[0]*U[1]-T[1]*U[0]];const l=Math.hypot(...n)||1;n=n.map(k=>k/l*(o.flip?-1:1));P.push(p);N.push(n)}
- const V=(k,i,j)=>a.push(...P[k],...N[k],c[0],c[1],c[2],A,win?i/nu*cu:q[0],win?j/nv*cv:q[1]);
+ const V=(k,i,j)=>{const w=cf?cf(i/nu,j/nv):c;a.push(...P[k],...N[k],w[0],w[1],w[2],cf?t*2+Math.min(w[3]||0,1):A,win?i/nu*cu:q[0],win?j/nv*cv:q[1])};
  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*(nu+1)+i,I=[[k,i,j],[k+1,i+1,j],[k+nu+2,i+1,j+1],[k+nu+1,i,j+1]];for(const[x,y,z]of [[0,1,2],[0,2,3]]){const p=P[I[x][0]],s=P[I[y][0]],r=P[I[z][0]],E=[s[0]-p[0],s[1]-p[1],s[2]-p[2]],F=[r[0]-p[0],r[1]-p[1],r[2]-p[2]],n=N[I[x][0]],d=(E[1]*F[2]-E[2]*F[1])*n[0]+(E[2]*F[0]-E[0]*F[2])*n[1]+(E[0]*F[1]-E[1]*F[0])*n[2];V(...I[x]);if(d<0){V(...I[z]);V(...I[y])}else{V(...I[y]);V(...I[z])}}}
  return this};
 // one block of rock: flat faces, soft corners, a flat top. (x,y0,z) is the middle of its foot. o = {t style, b size of the soft corner, tp taper, top brightness of the top}
@@ -2852,7 +2852,7 @@ function prism(g,P,rows,c,o){
 const SOL=(()=>{
  const C=.25,NO=-32768,G=24,STEP=.72,
   OUT=/^(deck_|dpost_|pier_|hub$|nv_|co_(mid|side|corner|out|strip|rope|flow)|mono_(seg|car|nose)|ftaxi|holo|sh_holo|nk_|bulbs|tankfish|wheel_(rim|pod)|tv_|jtree|jpalm|jbush|broad|fern|orchid|shroom|gold|gem|ropeseg|landring|waterfall|foam|zoo_ground|fm_(sunf|pmk|fan)|st_(seat|aisle|wall|field|rim|half|rays)|ap_(marks|apron|wind|sock|dish)|lm_(row|sail|balloon|flame|blimp|prop|beam|boat)|sailboat|watertaxi|bd_|bi_|vb_|sf_|sg_|hq_(bush|rwy|ring)|mrk|vrock|lily|vol_|ux_|lab_|ti_|spire_ring|resto_sign|wrotor|dish|arm_|turbine|piston|bwheel|hr_(globe|isle)|pk_(glow|dock|chest)|rf_string)/,
-  DYN=/^(loco|wagon|dtruck|ncar|tc_)/,TALL=/^(treehouse|ranger|lookout)$/,HIGH=/^sh_pad/, // the round shop pads may be stepped on though their rim is high
+  DYN=/^(loco|wagon|dtruck|ncar|tc_)/,TALL=/^(treehouse|ranger|lookout|vc_cliff\d)$/,HIGH=/^sh_pad/, // the round shop pads may be stepped on though their rim is high
   grid=new Map(),dyn=[],K={on:BIGW,take,add,moved,block,floor,tops,out,probe,tick,box,redo,sets:[],beasts:[],grid,dyn,n:0};
  // an empty map of nx by nz cells whose first cell is i0,j0. base: height of the ground under each 4 m tile (the fixed world)
  function sheet(i0,j0,nx,nz,base,v=C){const tx=(nx>>4)+1,tz=(nz>>4)+1;return{V:v,top:v*32-2.3,up:STEP,i0,j0,nx,nz,tx,idx:new Int16Array(tx*tz).fill(-1),W:[],F:[],B:base?[]:null,base}}
@@ -2875,7 +2875,7 @@ const SOL=(()=>{
   if(t.sol!==undefined||!K.on||t.fx||t.plant!=null||t.inside||OUT.test(t.name))return;t.sol=null;
   const v0=TALL.test(t.name)?.5:C,vt=v0*32-2,n=A.length/12|0;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const sk=new Uint8Array(n/3|0);
   for(let v=0;v<n;v+=3){const o=v*12,st=Math.floor(A[o+9]*.5+.001),a=A[o+1],b=A[o+13],c=A[o+25];
-   if(st===8||st===16||st>18||Math.min(a,b,c)>vt||Math.max(a,b,c)<-2){sk[v/3]=1;continue}
+   if(st===8||st===16||st>18&&st<23||Math.min(a,b,c)>vt||Math.max(a,b,c)<-2){sk[v/3]=1;continue}
    for(let i=0;i<36;i+=12){const x=A[o+i],z=A[o+i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}}
   if(x0>x1||x1-x0>280||z1-z0>280)return;const i0=Math.floor(x0/C)-1,j0=Math.floor(z0/C)-1,S=sheet(i0,j0,Math.floor(x1/C)+2-i0,Math.floor(z1/C)+2-j0,null,v0);
   for(let v=0;v<n;v+=3)if(!sk[v/3])tri(S,A,v*12,0,0);
@@ -2967,7 +2967,7 @@ const KIT=(()=>{
   const cache={hi:'hi',lo:'lo'},V=TH.Vector3,fr=new TH.Frustum(),pm=new TH.Matrix4(),sp=new TH.Sphere();
   if(XMON)USNO.value=new TH.Vector4(6,-6,215,1);const UK={uK:{value:0},uKN:U.uNight,uUW:UWU,uKL:{value:0},uGlo:U.uGlo,uGK:U.uGK};K.U=UK;
   const VERT0=`attribute vec3 aCol;attribute float aTG;attribute vec2 aUv;attribute vec4 aTint;varying vec3 vC;varying float vS;varying float vG;varying vec2 vU;varying vec3 vKW;varying float vSd;varying float vSe;varying float vKs;varying float vLy;uniform float uK;\n`;
-  const wind=`if(vS>15.5&&vS<16.5){float ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3+position.x*.4;float k=aUv.y*aUv.y;transformed.x+=sin(uK*7.+ph+aUv.y*4.)*k*.2;transformed.z+=cos(uK*8.3+ph+aUv.y*3.)*k*.16;transformed.y+=sin(uK*11.+ph)*k*.14;}if(vS>7.5&&vS<8.5||vS>18.5){vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float hh=max(0.,transformed.y);float ph=uK*1.25+o.x*.13+o.z*.17;transformed.x+=(sin(ph)+.5*sin(ph*2.3+transformed.z*.8))*hh*.012;transformed.z+=cos(ph*.83)*hh*.009;transformed.y+=sin(ph*1.7+transformed.x*1.3+transformed.z)*.03*min(hh,3.)*.33;}`;
+  const wind=`if(vS>15.5&&vS<16.5){float ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3+position.x*.4;float k=aUv.y*aUv.y;transformed.x+=sin(uK*7.+ph+aUv.y*4.)*k*.2;transformed.z+=cos(uK*8.3+ph+aUv.y*3.)*k*.16;transformed.y+=sin(uK*11.+ph)*k*.14;}if(vS>7.5&&vS<8.5||vS>18.5&&vS<22.5){vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float hh=max(0.,transformed.y);float ph=uK*1.25+o.x*.13+o.z*.17;transformed.x+=(sin(ph)+.5*sin(ph*2.3+transformed.z*.8))*hh*.012;transformed.z+=cos(ph*.83)*hh*.009;transformed.y+=sin(ph*1.7+transformed.x*1.3+transformed.z)*.03*min(hh,3.)*.33;}`;
   const STONEG=`
    // what a stone shows from close by: patches with crisp borders, small pores, worn light edges. x: tone, y: pores, z: edges
    vec3 stoneD(vec3 p,vec3 n,float fw,float sd){
@@ -3049,6 +3049,12 @@ const KIT=(()=>{
     float hs=kh(vec2(floor(f.x*4.)+c.x*4.,floor(vSd*31.)));g*=mix(1.,.52,step(c.y,.5)*step(f.y,.12+.3*hs)*step(.35,hs)*(1.-smoothstep(.25,.7,aa)));
     vec3 lt=mix(vec3(1.,.42,.07),vec3(1.,.72,.25),clamp(g*.75-.15+h*.2,0.,1.));
     kEmi=lt*fr*g*(1.1+.5*uKN);kb=mix(kb*form,vec3(.04,.025,.02),fr);kRo=mix(.4,.1,fr);
+   }else if(st>22.5){ // basalt: smooth dark stone, soft patches, fine pores, faint layers; a crack that still glows in some of them; vG: lit by lava
+    float n=k3(vKW*.42),n2=k3(vKW*1.7+5.),fw=length(fwidth(vKW)),nr=1.-smoothstep(.05,.26,fw),lt=.70+.34*max(0.,wN.y)+.16*max(0.,dot(wN,vec3(-.50,.30,-.81)));
+    kb*=(.76+.34*n+.16*n2)*lt*mix(.60,1.,smoothstep(-1.2,1.6,vLy));kb*=mix(vec3(.94,.97,1.08),vec3(1.12,.94,1.),smoothstep(.3,.72,n));
+    if(nr>0.){vec3 d=stoneD(vKW,wN,fw,17.);kb*=mix(1.,(1.+.20*d.x)*(1.-.16*d.y)*(1.+.40*d.z),nr);}
+    float side=1.-smoothstep(.55,.85,abs(wN.y));kb*=1.-.13*side*nr*smoothstep(.86,.98,fract(vKW.y*1.15+.7*n+.25*n2));
+    kRo=.78;kEmi=kb*(.16+.36*uKN)+vec3(1.,.17,.014)*vG*vG*(.55+.45*n2);
    }else if(st>21.5){ // the cap of a glowing mushroom: light spots, a bright rim, shining gills below (vU.y above 1)
     float v=vU.y;if(v<1.){float g=smoothstep(.30,1.,v),R=v*3.2-.45,rw=floor(R),n=rw<0.?1.:rw<.5?4.:rw<1.5?7.:9.,a=fract(vU.x*n+rw*.37)-.5,d=length(vec2(a*6.2832/n*sin(v*1.5708),(fract(R)-.5)/3.2*1.5));float m=rw<0.?0.:1.-smoothstep(.10,.125,d*(.85+.45*kh(vec2(floor(vU.x*n+rw*.37),rw))));
       kb=mix(kb*(.62+.4*max(0.,wN.y)),mix(kb,vec3(.10,.85,1.),.75),g*g);kEmi=kb*(.30+.40*uKN)+vec3(.40,.90,1.)*(m*.62+.30*smoothstep(.86,1.,v));kb=mix(kb,vec3(.75,.95,1.),m*.6);}
@@ -3078,14 +3084,14 @@ const KIT=(()=>{
    if(depth)return;
    sh.uniforms.uSee=SEEU;sh.fragmentShader='uniform vec4 uSee;\n'+FRAG0+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    ${DIG.gone('vKW','vKs')}
-   if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),vSe>.5?0.:1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
+   if(uSee.w>0.&&(vSe>.5||vS>7.5&&vS<8.5||vS>16.5&&vS<22.5)){vec3 hv=uSee.xyz-cameraPosition,pv=vKW-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),vSe>.5?0.:1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <map_fragment>',PAINTG)
     .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(vS>18.5&&vS<21.5)normal=vS<19.5?leafN(normal,vU,-vViewPosition):bladeN(normal,vU,-vViewPosition,floor(vS+.5));').replace('#include <roughnessmap_fragment>','float roughnessFactor=kRo;').replace('#include <metalnessmap_fragment>','float metalnessFactor=kMe;')
     .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=kEmi;')
-    .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;if(vS>18.5&&vS<21.5)outgoingLight+=leafS(normal,diffuseColor.rgb)*(.30+.42*uKN);${BIGW?GLOA('vKW','uKN','1.-min(1.,max(kEmi.r,max(kEmi.g,kEmi.b))*1.1)'):''}{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.93)outgoingLight/=1.+1.6*max(0.,pk-.86);}${XMON?`
+    .replace('#include <opaque_fragment>',`float kr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);{vec3 dS=reflectedLight.directSpecular,dK=max(dS-vec3(.62),vec3(0.))*.92;outgoingLight-=dK+(dS-dK)*smoothstep(.5,.8,kRo);}outgoingLight+=mix(vec3(.55,.25,.85),vec3(.2,.6,1.),step(0.,normal.x))*kr*.16*uKN;if(vS>18.5&&vS<21.5)outgoingLight+=leafS(normal,diffuseColor.rgb)*(.30+.42*uKN);${BIGW?GLOA('vKW','uKN','1.-min(1.,max(kEmi.r,max(kEmi.g,kEmi.b))*1.1)'):''}{float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(vS>7.5&&vS<8.5||vS>16.5&&vS<22.5)outgoingLight/=1.+1.5*max(0.,pk-.55);else if(vS<1.5&&vG<.93)outgoingLight/=1.+1.6*max(0.,pk-.86);}${XMON?`
     // snow, but only on things that stand still, not on floors and not on lamps
     if(vKs>.5&&(st<1.5&&vG<.6||st>4.5&&st<6.5||st>7.5&&st<9.5||st>10.5&&st<12.5||st>12.5&&st<13.5&&vKW.y>${(WALK+3).toFixed(1)}||st>18.5&&st<21.5)){float sk=snoK(vKW,wN.y)*max(smoothstep(.28,.42,vLy),step(${(WALK+3).toFixed(1)},vKW.y));if(sk>0.)outgoingLight=mix(outgoingLight,snoC(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,diffuseColor.rgb,gloAt(vKW),uKN),sk);}`:''}\n#include <opaque_fragment>`);TOON(sh)};
   const mat=new TH.MeshStandardMaterial({roughness:.42,metalness:0,envMapIntensity:.62}),matD=mat.clone();matD.side=TH.DoubleSide;
-  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit87'+(m.side===TH.DoubleSide?'d':'')}
+  for(const m of [mat,matD]){m.onBeforeCompile=sh=>patch(sh);m.customProgramCacheKey=()=>'kit89'+(m.side===TH.DoubleSide?'d':'')}
   // light beams, holograms, falling water: added on top of the scene
   const fx=new TH.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide,fog:false,toneMapped:false});
   fx.onBeforeCompile=sh=>{patch(sh,true);sh.vertexShader=sh.vertexShader.replace('attribute vec3 aCol;','attribute vec3 aCol;varying float vFz;').replace('#include <project_vertex>','#include <project_vertex>\nvFz=-mvPosition.z;');
@@ -6038,11 +6044,7 @@ if(BIGW){
   // the tube follows the outline of the whole letter
   const R=HW+.5,t0=db*R/da,t2=(R-db*R)/da,X=.5,U=[[-R,-18-X],[R,-18-X],E(R,t2,1,1),E(R,l+X,1,1),E(R,l+X,1,-1),E(R,t0,1,-1),E(R,l+X,-1,-1),E(R,l+X,-1,1),E(R,t2,-1,1)];
   for(let i=0;i<U.length;i++){const p=U[i],r=U[(i+1)%U.length],m=Math.max(1,Math.round(Math.hypot(r[0]-p[0],r[1]-p[1])/4)),K=[];for(let k=0;k<=m;k++)K.push(P([lerp(p[0],r[0],k/m),lerp(p[1],r[1],k/m)],TOP-.7));g.tube(TB,K,.42,{seg:6,sub:1});g.ball(TB,...K[0],.42,.42,.42)}});
- // ----- the volcano: chipped dark boulders half sunk in the slope, bigger ones lower down -----
- {const VR=[C(0x6f4ba6,.3),C(0x573a88,.28),C(0x8760bd,.32)];for(const v of [0,1,2])KIT.def('vrock'+v,{h:2,r:1.8,near:170,far:1500,solid:1.02,top:1.2,see:true,hi:g=>{OLD.rock(g,VR[v],0,.12,0,1.12,.98,1.04,3+v*4);OLD.rock(g,VR[(v+1)%3],1.02,-.1,.52-.7*(v%2),.62,.56,.6,7+v*5);OLD.rock(g,VR[(v+2)%3],-.86,-.18,.66,.42,.4,.44,11+v*3)},lo:g=>g.prism(ngon(1.2,6),[[-.5,1],[.3,1.02],[.95,.55]],VR[v])});
-  for(let i=0;i<54;i++){const a=i*2.4+.5*hsh(i,2.2),r=27+76*Math.sqrt(hsh(i,31)),x=VOLC[0]+r*Math.cos(a),z=VOLC[1]+r*Math.sin(a),y=H(x,z),s=1+2.1*hsh(i,32)*(.45+r/150);if(y<3)continue;KIT.put('vrock'+i%3,x,y-.12*s,z,a*3,{s,keep:1})}
-  // and small ones along both banks of the lava rivers (same lines as in VFX)
-  for(let i=0;i<120;i++){const r=i%7,R=24+80*Math.sqrt(hsh(i,51)),a=-.785+(r-.02)*.8976+[0,.16,-.12,.1,-.1,.14,-.16][r]+(.10*Math.sin(R*.052+r*2.1)+.045*Math.sin(R*.13+r*4.3))*Math.min(1,(R-14)/25)+(hsh(i,52)<.5?-1:1)*(6.5+9*hsh(i,53)**2)/R,x=VOLC[0]+R*Math.cos(a),z=VOLC[1]+R*Math.sin(a),y=H(x,z),s=.28+.62*hsh(i,54)**2;if(y>3)KIT.put('vrock'+i%3,x,y-.1*s,z,i*1.7,{s,keep:1,nobox:1})}}
+ // the rocks of the volcano: LANDS-B46
  // ----- the approved rocks (docs/art/nature/rocks.jpg): broad flat facets with pale edges and a moss cap that hangs over one side -----
  const SQ=[C(0x9c78c8,.34),C(0x8562b4,.33),C(0xae8cd6,.35)],MOSS=[C(0x5fa82f,.42),C(0x74bb3a,.44)],
  stone=OLD.stone=(g,c,cap,x,y,z,sx,sy,sz,sd)=>{const n=8,a=g.a,A=9*2+Math.min(c[3],1),q=(i,k)=>hsh(sd*2.3+i*1.7,k*3.9+sd)-.5,K=[[-.42,.93],[.34,1],[.78,.80],[1.04,.44]],P=(i,k)=>{const j=(i+n)%n,b=(j+.34*q(j,0)+.30*q(j,k+20)+.28*(k%2))/n*T2,r=K[k][1]*(1+.15*q(j,k+5));return[r*Math.cos(b)*sx,(K[k][0]+(k?.20*q(j,k+9):0))*sy,r*Math.sin(b)*sz]};
@@ -6068,6 +6070,140 @@ if(BIGW){
   for(const[x,y,z,a]of OLD_T.plamp){KIT.put('pond_lamp',x,y-.05,z,a,{keep:1});LAMPS.push([x,z,y])}}
 }
 /*</LANDS-B37>*/
+/*<LANDS-B46>*/
+// ===== Nature scenes (docs/art/ref/nature-scenes.jpg): the volcano, the beaches, Bear Island and Tiger Island =====
+if(BIGW){
+ const C=col,LF=ST(8),T2=Math.PI*2,sin=Math.sin,cos=Math.cos,q=(a,b)=>hsh(a*2.3+b*1.7,b*3.9+a*.7)-.5;
+ // The outline of a stone: n straight cuts with worn corners. p: how sharp the corners are, wob: how uneven the cuts are, reg: all the same (basalt columns)
+ const outline=(n,sd,p,wob,reg)=>{const E=Array.from({length:n},(_,e)=>{const a=(e+(reg?0:.55*q(sd+e,1)))/n*T2;return[cos(a),sin(a),reg?1:1+wob*q(sd+e,2)]});
+  return t=>{const c=cos(t),s=sin(t);let S=0,nx=0,nz=0;for(const[a,b,d]of E){const k=(c*a+s*b)/d;if(k<=0)continue;const w=Math.pow(k,p-1);S+=w*k;nx+=w*a/d;nz+=w*b/d}const r=Math.pow(S,-1/p),l=Math.hypot(nx,nz)||1;return[c*r,s*r,nx/l,nz/l]}};
+ // One layer of stone with a round upper edge. (x,y,z) is the middle of its foot, rx and rz half its size, h its height, sd makes each one different.
+ // o: n cuts, M points round, b round edge, tp narrower at the top, foot how deep it goes on below, dome, tilt, yaw, t surface, top brightness, hot glow on its +z side
+ const stone=OLD.slab=(g,c,x,y,z,rx,rz,h,sd,o=KBO)=>{
+  const lo=g.lo,n=o.n||6,M=lo?(o.reg?n:7):o.M||22,m=Math.min(rx,rz),b=Math.min(o.b==null?.3*h:o.b,h*.6,.7*m),tp=o.tp==null?.08:o.tp,foot=o.foot==null?.3:o.foot,f=outline(n,sd,lo?26:o.p||9,o.wob==null?.5:o.wob,o.reg),cy=cos(o.yaw||0),sy=sin(o.yaw||0),
+   A=(o.t||23)*2,g0=Math.min(c[3]||0,1),tl=o.tilt||0,tx=tl*2*q(sd,7),tz=tl*2*q(sd,8),top=o.top||1,dome=o.dome==null?.06*m:o.dome,a=g.a,R=[[-foot,1+tp*.5,0,.40],[0,1,.02,.62]];
+  if(!lo&&h-b>.25*h)R.push([(h-b)*.55,1-tp*.5+.05*q(sd,9),.03,.86]);R.push([h-b,1-tp,.08,1.02]);
+  for(let j=1,k=lo?1:3;j<=k;j++){const e=j/k*Math.PI/2;R.push([h-b+b*sin(e),1-tp-(1-cos(e))*b/m,sin(e)*.98,j<k?1.24:1.08*top])}
+  if(!lo)R.push([h+dome*.8,(1-tp-b/m)*.5,1,1.0*top]);
+  const V=[];for(const[yr,s,u,k]of R){const row=[],fr=clamp(yr/h,0,1);for(let i=0;i<M;i++){const[ox,oz,nx,nz]=f((i+.5*(sd%1))/M*T2),px=ox*rx*s,pz=oz*rz*s,l=Math.hypot(nx/rx,nz/rz)||1,w=Math.sqrt(1-u*u),ax=nx/rx/l*w,az=nz/rz/l*w,heat=o.hot?o.hot*Math.max(0,nz)*(1-.75*fr)*(1-.6*u):0;
+    row.push([x+px*cy+pz*sy,y+yr+(tx*px+tz*pz)*fr,z-px*sy+pz*cy,ax*cy+az*sy,u,-ax*sy+az*cy,c[0]*k,c[1]*k,c[2]*k,A+Math.min(.98,g0*(o.hot?0:1)+heat),0,0])}V.push(row)}
+  for(let r=0;r+1<V.length;r++)for(let i=0;i<M;i++){const j=(i+1)%M;a.push(...V[r][i],...V[r][j],...V[r+1][j],...V[r][i],...V[r+1][j],...V[r+1][i])}
+  const L=V[V.length-1],mid=[x,y+h+(lo?0:dome),z,0,1,0,c[0]*.98*top,c[1]*.98*top,c[2]*.98*top,A+(o.hot?0:g0),0,0];for(let i=0;i<M;i++)a.push(...mid,...L[i],...L[(i+1)%M]);return g};
+ // a glowing crack over the face of such a stone: points [angle, height 0..1]
+ const vein=(g,S,pts,r=.075)=>{const[,x,y,z,rx,rz,h,sd,o=KBO]=S,f=outline(o.n||6,sd,o.p||9,o.wob==null?.5:o.wob,o.reg),tp=o.tp==null?.08:o.tp,P=[];for(let i=0;i+1<pts.length;i++)for(let k=0;k<3;k++){const w=k/3,t=lerp(pts[i][0],pts[i+1][0],w),v=lerp(pts[i][1],pts[i+1][1],w),[ox,oz,nx,nz]=f(t),s=1-tp*Math.min(1,v),j=k?.10*q(sd+i*3+k,4):0;P.push([x+ox*rx*s+nx*.01,y+h*(v+j*.5),z+oz*rz*s+nz*.01])}
+  const e=pts[pts.length-1],[ox,oz]=f(e[0]),s=1-tp*Math.min(1,e[1]);P.push([x+ox*rx*s,y+h*e[1],z+oz*rz*s]);g.tube(HOT,P,P.map((_,i)=>r*(.35+.9*sin(Math.PI*(i+.5)/P.length))),{seg:g.lo?4:6,sub:1})};
+ // one thick pointed leaf, folded along its middle. az: direction, el: how steep it starts, L long, W half as wide, dr: how much it bends down
+ const blade=OLD.blade=(g,c0,c1,x,y,z,az,el,L,W,dr,o=KBO)=>{const n=g.lo?2:o.n||5,a=g.a,ca=cos(az),sa=sin(az),A=(o.t||0)*2,K=[];let r=0,h=0;for(let i=0;i<=n;i++){const s=i/n,e=el-dr*s*s,w=i===n?0:W*Math.min(1,.62+1.5*s)*Math.pow(1-s,.62),k=o.cup==null?.34:o.cup;
+   K.push({c:[x+r*ca,y+h,z+r*sa],N:[-sin(e)*ca,cos(e),-sin(e)*sa],w,k,col:[0,1,2].map(j=>c0[j]+(c1[j]-c0[j])*s),g:lerp(c0[3]||0,c1[3]||0,s)});r+=L/n*cos(e);h+=L/n*sin(e)}
+  const m=o.m||[.62,.02],V=(p,e)=>{const[N,w,k]=[p.N,p.w,p.k],f=e?1/Math.hypot(1,k):1,nx=(N[0]-e*-sa*k)*f,ny=N[1]*f,nz=(N[2]-e*ca*k)*f,sh=e?1:.80;a.push(p.c[0]-sa*w*e+N[0]*w*k*Math.abs(e),p.c[1]+N[1]*w*k*Math.abs(e),p.c[2]+ca*w*e+N[2]*w*k*Math.abs(e),nx,ny,nz,p.col[0]*sh,p.col[1]*sh,p.col[2]*sh,A+Math.min(.92,p.g),...m)};
+  for(let i=0;i<n;i++)for(const e of[-1,1]){const p=K[i],r=K[i+1],T=e<0?[[p,0],[r,0],[p,e],[p,e],[r,0],[r,e]]:[[p,0],[p,e],[r,0],[p,e],[r,e],[r,0]];for(const[u,v]of i===n-1?T.slice(0,3):T)V(u,v)}return g};
+
+ // ----- THE VOLCANO: layered basalt, columns, glowing cracks, ash plants, slabs of crust along the lava -----
+ const B1=C(0x776a8a,0),B2=C(0x645674,0),B3=C(0x86789a,0),B4=C(0x504462,0),HOT=C(0xb85812,1);
+ {const X0=VOLC[0],Z0=VOLC[1],DEEP=5.2;
+  // three heaps of boulders
+  const PILE=[[[B2,0,0,0,2.3,1.85,1.3,3.2,{foot:3,tilt:.05}],[B1,-.25,1.2,-.15,1.8,1.45,1.15,5.7,{tilt:.08}],[B3,.2,2.25,-.3,1.15,1.0,.9,8.4,{tilt:.12}],[B1,2.35,0,.9,.95,.8,.85,11.3,{foot:2}],[B2,-1.8,0,1.6,.8,.65,.55,14.6,{foot:2}]],
+   [[B1,-1.2,0,0,1.55,1.55,2.3,21.2,{foot:3,b:.55}],[B2,1.35,0,.25,1.4,1.4,1.5,24.8,{foot:3,b:.45}],[B3,-1.25,2.2,-.1,1.05,1.0,.8,27.1,{tilt:.1}],[B3,.35,0,1.75,.8,.6,.65,29.9,{foot:2}],[B4,2.7,0,1.2,.5,.45,.4,31.5,{foot:1}]],
+   [[B2,0,0,0,2.1,1.7,.95,41.7,{foot:3,tilt:.06}],[B1,1.95,0,-.55,1.0,.9,1.35,44.2,{foot:3,b:.4}],[B3,-1.65,0,1.0,.75,.65,.5,47.9,{foot:2}],[B3,-.5,.85,-.35,.95,.8,.6,49.3,{tilt:.12}]]];
+  PILE.forEach((L,v)=>KIT.def('vc_pile'+v,{h:3.4,r:3,near:95,far:1300,see:true,hi:g=>{for(const s of L)stone(g,...s);if(v===0)vein(g,L[0],[[1.1,1.02],[1.35,.6],[1.75,.42],[2.1,.10]]);if(v===1)vein(g,L[0],[[1.9,1.0],[1.6,.66],[1.45,.36],[1.05,.2]])},lo:g=>{for(const s of L.slice(0,3))stone(g,...s)}}));
+  // two big steps of rock, as wide as a house
+  const CLIFF=[[[B2,-3.9,0,0,2.75,2.5,3.1,61.3,{foot:DEEP,b:.55}],[B1,.2,0,.4,2.6,2.7,2.5,64.1,{foot:DEEP,b:.5}],[B2,4.3,0,-.1,2.3,2.4,3.4,67.7,{foot:DEEP,b:.55}],[B1,-2.6,2.9,-1.0,2.9,2.3,2.6,71.2,{b:.5,foot:1}],[B3,2.3,2.4,-1.0,2.7,2.2,2.5,74.9,{b:.5,foot:1}],[B3,-.5,5.2,-1.7,2.5,1.9,1.9,77.3,{b:.45,tilt:.03}],[B1,6.9,0,1.3,1.0,.85,1.1,80.6,{foot:3}],[B3,-6.7,0,1.2,1.05,.95,1.4,83.8,{foot:3}],[B1,1.5,0,3.4,.85,.65,.6,86.2,{foot:3}]],
+   [[B1,-2.9,0,.2,2.9,2.6,2.4,101.4,{foot:DEEP,b:.5}],[B2,1.9,0,-.2,2.6,2.5,3.6,104.7,{foot:DEEP,b:.6}],[B2,-2.0,2.25,-1.2,2.5,2.1,2.7,108.2,{b:.5,foot:1}],[B3,1.6,3.45,-.9,2.0,1.8,1.7,111.8,{b:.45,tilt:.04}],[B1,-5.9,0,.9,1.1,1.0,1.2,115.5,{foot:3}],[B3,-.7,0,3.3,1.0,.7,.65,118.1,{foot:3}]]],COLS1=[[4.7,.6,.62,4.6],[5.7,0,.62,3.7],[4.7,-.6,.62,5.3],[5.75,1.2,.62,2.5],[4.75,1.75,.6,1.9],[6.75,.55,.6,1.7],[5.8,2.4,.55,1.1]];
+  const hexes=(g,L,c=B1)=>{for(const[x,z,r,h]of L)stone(g,h>3?B3:c,x,0,z,r,r,h,2,{n:6,reg:1,p:20,M:18,b:.09,tp:.015,foot:3,dome:0,top:1.12})};
+  CLIFF.forEach((L,v)=>KIT.def('vc_cliff'+v,{h:7.4,r:7,near:150,far:2600,see:true,hi:g=>{for(const s of L)stone(g,...s);if(v){hexes(g,COLS1);vein(g,L[1],[[1.0,1.02],[1.2,.72],[1.55,.60],[1.75,.28],[2.2,.16]],.10);vein(g,L[2],[[2.2,.75],[1.8,.5],[1.5,.05]],.08)}else{vein(g,L[0],[[1.75,1.02],[1.6,.70],[1.35,.52],[1.0,.46],[.75,.2]],.10);vein(g,L[4],[[1.3,.96],[1.55,.55],[1.9,.35],[2.3,.30]],.085);vein(g,L[2],[[1.5,.45],[1.2,.30],[.8,.26]],.08)}},
+   lo:g=>{for(const s of L.slice(0,v?4:6))stone(g,...s);if(v)hexes(g,COLS1.slice(0,4))}}));
+  // basalt columns, like organ pipes
+  const S6=1.80,HX=(i,j)=>[S6*(i+.5*(j&1)),S6*.866*j];[[[0,0,3.6],[1,0,2.7],[-1,0,2.1],[0,1,2.4],[-1,1,3.0],[0,-1,4.3],[1,1,1.3],[-1,-1,3.4],[0,2,1.0]],[[0,0,2.2],[1,0,3.1],[0,1,1.4],[1,-1,3.7],[0,-1,2.8],[2,0,1.7],[1,1,.8]]].forEach((L,v)=>KIT.def('vc_cols'+v,{h:4.2,r:2.4,near:95,far:1500,see:true,hi:g=>{const T=L.map(([i,j,h])=>[...HX(i,j).map(w=>w*.62),.62,h]);hexes(g,T,v?B2:B1);stone(g,B2,2.0,0,1.6,.6,.5,.5,131+v*3,{foot:2});stone(g,B3,-1.9,0,1.5,.45,.4,.35,137+v*3,{foot:2})},lo:g=>hexes(g,L.map(([i,j,h])=>[...HX(i,j).map(w=>w*.62),.62,h]))}));
+  // ash plants: stiff dusty leaves
+  const A0=C(0x4a3048,.24),A1=C(0xc08c98,.40),A2=C(0x9a6a86,.36);for(const v of[0,1])KIT.def('vol_ash'+v,{h:1.3,r:1.1,near:80,far:300,small:true,two:true,shadow:false,hi:g=>{const n=v?13:17;for(let i=0;i<n;i++){const k=i/n;blade(g,A0,i%3?A1:A2,.10*cos(i*2.4),.02,.10*sin(i*2.4),i*2.4,1.42-.95*k+.12*q(i,v),(.95+.35*q(i,v+3))*(1.12-.3*Math.abs(k-.55)),.105+.02*k,.55+.35*k)}},lo:g=>{for(let i=0;i<7;i++)blade(g,A0,A1,0,0,0,i*.9,.9,.95,.14,.6)}});
+  // pebbles, and slabs of crust that lie along the lava with their hot side towards it
+  KIT.def('vol_peb',{h:.4,r:1.2,near:60,far:200,small:true,shadow:false,hi:g=>{for(const[c,x,z,r,h,s]of[[B1,0,0,.46,.24,151],[B3,.85,.35,.27,.17,154],[B2,-.6,.55,.33,.18,157]])stone(g,c,x,-.04,z,r,r*.8,h,s,{M:12,b:h*.55,foot:.35})},lo:g=>stone(g,B1,0,0,0,.46,.4,.22,151,{foot:.3})});
+  for(const v of[0,1,2])KIT.def('vol_slab'+v,{h:.9,r:1.9,near:75,far:900,shadow:false,hi:g=>{stone(g,[B4,B2,B4][v],0,0,0,[1.75,1.45,1.95][v],[.95,.85,.8][v],[.72,.62,.5][v],161+v*5,{foot:.9,b:.26,hot:.85,tilt:.10,M:20});stone(g,[B2,B4,B2][v],[1.6,-1.5,1.75][v],-.05,[-.35,.2,.3][v],[.7,.65,.55][v],[.6,.5,.5][v],[.5,.42,.36][v],171+v*5,{foot:.8,b:.18,hot:.8,M:14})},lo:g=>stone(g,B4,0,0,0,1.75,.9,.65,161,{foot:.8,hot:.6})});
+  // the lava rivers (same lines as in VFX); a spot between river r and the next one: f from 0 to 1
+  const RO=[0,.16,-.12,.1,-.1,.14,-.16],ang=(r,R)=>{const k=((r%7)+7)%7,s=(R-14)/101;return -.785+(r-.02)*.8976+RO[k]+(.10*sin(R*.052+k*2.1)+.045*sin(R*.13+k*4.3))*Math.min(1,s*4)},bank=(k,s)=>(4.6+4.2*s+1.1*sin(s*15+k*3))*(.24+.74*.4)*(1-.35*s*.6);
+  const at=(r,R,f)=>{const a=lerp(ang(r,R),ang(r+1,R),f);return[X0+R*cos(a),Z0+R*sin(a),a]},out=(a)=>Math.atan2(cos(a),sin(a));
+  OLD.volcSpot=(r,R,f)=>at(r,R,f);
+  const set=(n,r,R,f,s,yaw,dn)=>{const[x,z,a]=at(r,R,f),y=H(x,z);if(y<-.6)return;KIT.put(n,x,y-dn*s,z,yaw==null?out(a)+.5*q(r*3+R,f*9):yaw,{s,keep:1})};
+  for(let r=0;r<7;r++){const e=r&1,k=i=>hsh(r*3.7+i,i*2.9+r);
+   set('vc_cliff'+e,r,89+3*k(1),e?.24:.77,.95+.25*k(2),null,.9);set('vc_cols'+e,r,94+4*k(3),e?.40:.60,1+.25*k(4),null,.7);set('vc_cols'+(1-e),r,72+6*k(5),e?.80:.20,.95+.3*k(6),null,.7);if(r%3!==1)set('vc_cliff'+(1-e),r,64+4*k(7),e?.72:.28,.72+.12*k(8),null,.9);
+   [[98,.90],[101,.10],[82,.93],[76,.35],[58,.62],[47,.40],[38,.70],[103,.66],[66,.88],[52,.16]].forEach(([R,f],i)=>set('vc_pile'+(i+r)%3,r,R+4*q(r,i),(e?1-f:f)+.05*q(i,r),(i<4?.95:.72)+.4*k(i+10),k(i+20)*6.3,.55));
+   for(let i=0;i<8;i++){const R=44+60*Math.sqrt(k(i+30)),f=.14+.72*k(i+40);set('vol_ash'+(i&1),r,R,f,1.25+.8*k(i+50),k(i+60)*6.3,.10)}
+   for(let i=0;i<13;i++){const R=26+80*Math.sqrt(k(i+70)),f=.1+.8*k(i+90);set('vol_peb',r,R,f,.8+1.0*k(i+110),k(i+130)*6.3,.06)}
+   // both banks of the river, from the rim to the sand
+   for(const b of[-1,1]){let R=21;for(let i=0;R<100;i++){const s=(R-14)/101,w=bank(r,s)+.35+.35*k(i+150),a=ang(r,R)+b*w/R,a2=ang(r,R+1.5)+b*w/(R+1.5),x=X0+R*cos(a),z=Z0+R*sin(a),x2=X0+(R+1.5)*cos(a2),z2=Z0+(R+1.5)*sin(a2),dx=x2-x,dz=z2-z,l=Math.hypot(dx,dz),y=H(x,z),y2=H(x2,z2),sl=Math.atan2(y-y2,l),S=.80+.42*k(i+190);
+     // local x runs downhill (or uphill on the other bank), local z looks at the lava
+     const f=b>0?1:-1,yaw=Math.atan2(-dz*f,dx*f);if(y>1.2&&k(i+230)<.86)KIT.put('vol_slab'+(i+r)%3,x,y-.16,z,yaw,{s:S,roll:-sl*f,keep:1,nobox:1});R+=(2.9+.9*k(i+270))*S*cos(sl)}}}
+ }
+
+ const mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),GLO=ST(0,{m:[.28,.04]}),SAT=ST(0,{m:[.66,.02]}),spin=(g,s0,ax,an,o)=>{const a=g.a,c=cos(an),s=sin(an);for(let i=s0;i<a.length;i+=12)for(const k of[0,3]){const x=a[i+k]-(k?0:o[0]),y=a[i+k+1]-(k?0:o[1]),z=a[i+k+2]-(k?0:o[2]);let X=x,Y=y,Z=z;if(ax===0){Y=y*c-z*s;Z=y*s+z*c}else if(ax===1){X=x*c+z*s;Z=-x*s+z*c}else{X=x*c-y*s;Y=x*s+y*c}a[i+k]=X+(k?0:o[0]);a[i+k+1]=Y+(k?0:o[1]);a[i+k+2]=Z+(k?0:o[2])}return g};
+ // a piece of a trunk that lies on the ground, with year rings on both ends; bark b, cut wood w
+ const log=(g,b,w,L,r,o=KBO)=>{const P=[[-L/2,r*.86,0],[-L*.18,r*.92,.10*r],[L*.16,r*.94,-.08*r],[L/2,r*.88,.12*r]],lo=g.lo;g.tube(b,P,[r*1.04,r*.98,r*.95,r*.90],{seg:lo?7:18,sub:lo?1:3,m:SAT.m,cap:[0,0]});if(!lo)for(let i=0;i<9;i++){const a=i/9*T2+.4*q(i,3),R=r*.985;g.tube(mixc(b,[0,0,0,0],.38),P.map(([x,y,z],k)=>[x*(.96-.02*(i%3)),y+R*cos(a+.05*k)*(1.03-.045*k),z+R*sin(a+.05*k)*(1.03-.045*k)]),[.02,.05,.05,.02].map(v=>v*r),{seg:5,sub:2,m:SAT.m})}
+  for(const e of[-1,1]){const x=e*L/2,y=e<0?r*.86:r*.88,z=e<0?0:.12*r,k=e<0?1.04:.90;for(const[f,t,c]of lo?[[1,.02,w]]:[[1.0,.03,b],[.90,.07,w],[.68,.09,mixc(w,b,.45)],[.60,.11,w],[.38,.13,mixc(w,b,.45)],[.30,.15,w]])g.cyl(c,x+e*t*r*.5,y,z,r*k*f,t*r,r*k*f,lo?8:20,[0,0,Math.PI/2],SAT)}
+  if(o.stub){g.tube(b,[[L*.12,r*1.4,0],[L*.20,r*2.3,.1*r],[L*.27,r*3.0,.25*r]],[r*.50,r*.38,r*.32],{seg:lo?6:12,sub:lo?1:3,m:SAT.m,cap:[1,0]});const s0=g.a.length;g.cyl(w,L*.27,r*3.02,.25*r,r*.325,.05*r,r*.325,lo?6:14,0,SAT);spin(g,s0,2,-.72,[L*.27,r*3.02,.25*r])}return g};
+ // round moss-green or grey boulders
+ const RS=C(0x756d94,0),RS2=C(0x665f86,0),RS3=C(0x877fa6,0),MS=C(0x7a7396,.34),MS2=C(0x696288,.30),dome=(g,c,x,y,z,r,h,sd,o)=>stone(g,c,x,y,z,r,r*.86,h,sd,Object.assign({p:3.4,b:h*.58,tp:.14,M:26,dome:.10*r,foot:1.1,wob:.36},o));
+
+ // The rocks that lie about on all the islands get the same worn shape, with moss on top.
+ {const P1=C(0x8a74b2,.34),P2=C(0x755f9e,.16),P3=C(0x9c87c4,.30),L1=C(0xa99fc4,.10),L2=C(0x928ab0,.30),r=(g,c,x,y,z,R,h,sd)=>stone(g,c,x,y,z,R,R*.88,h,sd,{t:5,n:7,p:5.5,b:h*.42,tp:.16,M:24,dome:.06*R,foot:.55*h+.2,wob:.42});
+  for(const v of[0,1,2])Object.assign(KIT.types.get('prock'+v),{hi:g=>{r(g,[P1,P2,P3][v],0,0,0,1.22,1.08,303+v*7);r(g,[P2,P3,P1][v],1.2,-.05,.42-.8*(v%2),.54,.50,305+v*5);if(v)r(g,[P3,P1,P2][v],-1.0,-.06,.62,.34,.30,309+v*3)},lo:g=>r(g,[P1,P2,P3][v],0,0,0,1.22,1.08,303+v*7)});
+  Object.assign(KIT.types.get('hq_rock'),{hi:g=>{r(g,L1,0,0,0,1.34,1.25,331);r(g,L2,1.24,0,.5,.72,.66,335);r(g,L1,-1.04,0,.68,.54,.50,339)},lo:g=>r(g,L1,0,0,0,1.34,1.25,331)})}
+
+ if(KIT.has('sf_rock'))Object.assign(KIT.types.get('sf_rock'),{hi:g=>{dome(g,C(0x6a64a6,0),0,-.2,0,1.5,1.25,351,{M:18});dome(g,C(0x565090,0),1.3,-.2,.5,.8,.75,354,{M:14})},lo:g=>dome(g,C(0x6a64a6,0),0,-.2,0,1.5,1.25,351)});
+
+ // ----- BEACHES -----
+ {KIT.def('sh_scallop',{h:1.2,r:.8,near:70,far:260,small:true,two:true,shadow:false,hi:g=>{const A=C(0xffb2d2,.34),B=C(0xf06ca4,.32),D=C(0xd9508e,.3),f=(u,v)=>{const p=(u-.5)*2.55,rb=cos((u-.5)*T2*9),R=(.10+.90*v)*(1+.045*rb*v*v);return[R*sin(p)*.66,R*cos(p)*.86*.72+.05,.30*sin(Math.min(1,v*.96+.05)*2.35)*(1-.62*(2*u-1)**2)+.030*rb*v]};g.sheet((u,v)=>{const rb=.5+.5*cos((u-.5)*T2*9);return mixc(mixc(D,B,Math.min(1,.3+v)),A,rb*(.35+.55*v))},f,54,7,GLO);g.rb(B,0,.07,.02,.46,.14,.16,.06,0,GLO);spin(g,0,0,-.55,[0,.05,0])},lo:g=>g.add(SPHL,C(0xf588b6,.33),[0,.38,-.12],[.55,.42,.16],[-.5,0,0])});
+  KIT.def('sh_cone',{h:.9,r:.9,near:70,far:260,small:true,shadow:false,hi:g=>{const A=C(0xffe6c8,.34),B=C(0xf08c4e,.33),n=9;for(let i=0;i<n;i++){const k=i/(n-1),x=-.78+1.30*Math.pow(k,.86),r=.055+.40*Math.pow(k,1.15);g.ball(i%2?B:A,x,.40+.02*i*(1-k),0,.10+.13*k,r,r,GLO)}g.ball(A,.62,.40,.05,.30,.38,.40,GLO);g.ball(C(0xb4506a,.28),.80,.36,.16,.17,.24,.25,GLO)},lo:g=>g.add(SPHL,C(0xf6b98c,.33),[0,.36,0],[.8,.36,.38])});
+  KIT.def('sh_star',{h:.3,r:.6,near:60,far:200,small:true,shadow:false,hi:g=>{const A=C(0xff8a3a,.36),B=C(0xffc27a,.4);for(let i=0;i<5;i++){const a=i/5*T2,c=cos(a),s=sin(a);g.tube(A,[[0,.12,0],[.22*c,.13,.22*s],[.46*c,.08,.46*s],[.64*c,.05,.64*s]],[[.17,.12],[.15,.11],[.095,.08],[.03,.03]],{seg:9,sub:2,m:GLO.m});for(const r of[.16,.30,.44])g.ball(B,r*c,.235-.20*r*r-.02*(r>.4),r*s,.036,.022,.036)}},lo:g=>{for(let i=0;i<5;i++){const a=i/5*T2;g.box(C(0xff8a3a,.36),.3*cos(a),.07,.3*sin(a),.6,.12,.2,[0,-a,0])}}});
+  KIT.def('sh_log',{h:1.7,r:2.2,near:85,far:420,see:true,hi:g=>log(g,C(0xb97850,.22),C(0xf0bd88,.34),4.3,.46,{stub:1}),lo:g=>log(g,C(0xb97850,.22),C(0xf0bd88,.34),4.3,.46,{stub:1})});
+  KIT.def('sh_rock0',{h:1.8,r:2.2,near:95,far:900,see:true,hi:g=>{dome(g,RS,0,0,0,1.75,1.6,201);dome(g,RS2,1.75,0,.9,.95,.8,204);dome(g,RS3,-1.35,0,1.25,.5,.36,207)},lo:g=>{dome(g,RS,0,0,0,1.75,1.6,201);dome(g,RS2,1.75,0,.9,.95,.8,204)}});
+  KIT.def('sh_rock1',{h:1.2,r:1.6,near:85,far:700,see:true,hi:g=>{dome(g,RS2,0,0,0,1.15,.95,213);dome(g,RS,-1.1,0,-.55,.7,.6,216);dome(g,RS3,.85,0,.95,.38,.28,219)},lo:g=>dome(g,RS2,0,0,0,1.15,.95,213)});
+  KIT.def('sh_peb',{h:.4,r:1.1,near:55,far:170,small:true,shadow:false,hi:g=>{for(const[c,x,z,r,s]of[[RS,0,0,.40,221],[RS3,.75,.4,.24,224],[RS2,-.5,.62,.30,227]])dome(g,c,x,-.03,z,r,r*.55,s,{M:12,foot:.25})},lo:g=>dome(g,RS,0,0,0,.4,.22,221,{foot:.2})});
+  const clear=(x,z,d)=>{if(nearRoad(x,z,d+5))return false;for(const b of boxes)if(x>b.x0-d&&x<b.x1+d&&z>b.z0-d&&z<b.z1+d)return false;for(const o of solids)if((o.x-x)**2+(o.z-z)**2<(o.r+d)**2)return false;return true};
+  const coast=(cx,cz,R1,n,id,palm)=>{for(let i=0;i<n;i++){const k=j=>hsh(i*1.31+id*7.7,j*3.3+id),a=(i+.7*k(0))/n*T2,c=cos(a),s=sin(a),at=R=>[cx+R*c,cz+R*s];let R=R1;while(R>25&&H(...at(R))<.15)R-=1.5;let r1=R,r2=R;while(R-r1<30&&H(...at(r1))<1.05)r1-=.5;r2=r1;while(R-r2<34&&H(...at(r2))<2.55)r2-=.5;const w=R-r2;if(R<=25||w<4||w>33||H(...at(r1))>1.7)continue;
+    const put=(n,r,sz,o)=>{const[x,z]=at(r),y=H(x,z);if(!clear(x,z,1.6*sz))return false;KIT.put(n,x,y-(o||.04)*sz,z,k(9)*6.3,{s:sz,keep:1});return true},m=k(1),d=r1+(k(2)-.35)*Math.min(3,w*.22);
+    if(m<.19)put('sh_scallop',d,.95+.45*k(3),.05);else if(m<.33)put('sh_cone',d,.95+.45*k(3),.03);else if(m<.42)put('sh_star',d+.6,.95+.5*k(3),.0);else if(m<.50)put('sh_log',r1-.6,.85+.35*k(3),.10);else if(m<.68){if(put('sh_rock'+(k(4)<.45?0:1),r1-w*.18*k(5),.75+.65*k(3),.12)){const[x,z]=at(r1-2.4-1.5*k(5));if(H(x,z)<4)KIT.put('fern',x,H(x,z)-.05,z,k(6)*6,{s:.75+.4*k(7),keep:1})}}else if(m<.86)put('sh_peb',d,.9+.8*k(3),.03);
+    // palms lean over the sand from the edge of the grass
+    if(palm&&k(11)<palm&&w>5){const[x,z]=at(r2-1.2-2.5*k(12));if(H(x,z)<5.5&&clear(x,z,2.6)){KIT.put('p_palm',x,H(x,z)-.15,z,k(13)*6.3,{s:.95+.5*k(14),keep:1});for(let j=0;j<2;j++){const X=x+(k(15+j)-.5)*4.5,Z=z+(k(18+j)-.5)*4.5;if(H(X,Z)>1.9)KIT.put(j?'fern':'broad',X,H(X,Z)-.06,Z,k(20+j)*6,{s:j?.9:.5+.2*k(22),keep:1})}}}}};
+  coast(0,0,390,190,1,.26);coast(...ISLET,60,34,2,.30);coast(...BEAR,96,50,3,0);coast(...TIGER,96,50,4,.42);coast(...ZC,0,1,5,0)}
+
+ // ----- BEAR ISLAND: tall layered pines, mossy boulders, mushrooms, fallen logs, berry bushes -----
+ {const PN=C(0x237a40,.22),PN2=C(0x55b052,.30),PD=C(0x0f4a30,.14),TK=C(0xa4603c,.20),TK2=C(0x7c4630,.17);
+  const skirt=(g,y,R,h,n,ph)=>{const lo=g.lo;if(lo){g.prism(ngon(1,9,1,ph),[[y-.1*R,R*.98],[y+h*.5,R*.50],[y+h,R*.10]],PN,SAT);return}
+   g.sheet((u,v)=>mixc(mixc(PN,PN2,Math.pow(v,2.2)*.75),PD,.55*Math.pow(1-v,2)),(u,v)=>{const t=u*T2+ph,l=.5+.5*cos(n*t),r=R*(.08+.92*Math.pow(v,.92))*(1+.10*(l-.5)*v*v);return[r*cos(t),y+h*Math.pow(1-v,1.22)-R*.17*l*Math.pow(v,4)-.05*R*v*v,r*sin(t)]},n*6,7,SAT);
+   g.sheet((u,v)=>mixc(PN2,PD,Math.min(1,v*2.4)),(u,v)=>{const t=u*T2+ph,l=.5+.5*cos(n*t),r=R*(1+.10*(l-.5)*(1-v))*(1-v*.80);return[r*cos(t),y-R*.17*l*Math.pow(1-v,4)-.05*R*(1-v)-.045*R*sin(Math.min(1,v*3)*Math.PI)+.10*R*sin(v*1.5),r*sin(t)]},n*6,3,SAT)};
+  KIT.def('br_pine',{h:16,r:4.2,near:95,far:1500,solid:.75,top:11,hi:g=>{g.loft([[-.6,1.25,1.5],[.25,.98,1.22],[1.3,.72,1],[4.2,.58,1],[6.6,.46,1]].map(([y,r,f])=>Array.from({length:18},(_,i)=>{const t=i/18*T2,k=r*(1+(f-1)*.5*Math.pow(Math.max(0,cos(t*2.5+.6)),2));return[k*cos(t),y,k*sin(t)]})),TK,SAT);for(let i=0;i<7;i++){const t=i*.9+.3;g.tube(TK2,[[1.02*cos(t),.15,1.02*sin(t)],[.70*cos(t+.06),1.5,.70*sin(t+.06)],[.58*cos(t+.1),3.4,.58*sin(t+.1)]],[.09,.05,.02],{seg:5,sub:2,m:SAT.m})}
+    skirt(g,4.5,4.1,3.6,11,0);skirt(g,6.9,3.4,3.2,10,.4);skirt(g,9.0,2.7,2.8,9,.9);skirt(g,10.9,2.0,2.4,8,.2);skirt(g,12.6,1.3,2.6,7,.6)},lo:g=>{g.cyl(TK,0,2.3,0,.85,5.4,.6,7);skirt(g,4.4,4.1,4.2,11,0);skirt(g,7.3,3.1,4.2,10,.4);skirt(g,10.4,2.1,5.0,8,.2)}});
+  const mossy=ST(5);for(const v of[0,1])KIT.def('br_rock'+v,{h:2.6,r:2.8,near:95,far:900,see:true,hi:g=>{const D=(c,x,z,r,h,s)=>dome(g,c,x,0,z,r,h,s,{t:5,p:4.2,b:h*.5,dome:.08*r});if(v){D(MS2,0,0,1.6,1.35,241);D(MS,1.7,.8,.85,.65,244);D(MS,-1.5,.9,.6,.42,247)}else{D(MS,0,0,2.3,2.2,251);D(MS2,1.9,1.5,1.25,1.05,254);D(MS,-2.2,.9,.7,.5,257)}},lo:g=>dome(g,MS,0,0,0,v?1.6:2.3,v?1.35:2.2,v?241:251,{t:5})});
+  // a toadstool: red cap with white dots
+  const RD=C(0xe23a2c,.34),RD2=C(0xb8241e,.30),CR=C(0xf6e6cf,.36),WT=C(0xfff6ea,.42),toad=(g,x,z,s,ln)=>{const lo=g.lo,X=x+ln*s*.4,Y=1.02*s;g.tube(CR,[[x,-.06,z],[x+ln*s*.12,.32*s,z],[X,.98*s,z]],[.25*s,.17*s,.15*s],{seg:lo?6:12,sub:lo?1:3,m:SAT.m});g.sheet((u,v)=>mixc(RD,RD2,v*v*.8),(u,v)=>{const t=u*T2,a=v*1.72,r=.66*s*sin(a)*(1-.06*v);return[X+r*cos(t),Y-.16*s+.50*s*cos(a),z+r*sin(t)]},lo?8:22,lo?3:8,GLO);g.sheet(CR,(u,v)=>{const t=u*T2,r=.655*s*(1-v*.8);return[X+r*cos(t),Y-.235*s+.05*s*v,z+r*sin(t)]},lo?8:22,1,SAT);if(!lo)for(const[a,b,k]of[[.4,.42,.10],[2.2,.55,.085],[4.1,.5,.11],[5.4,.82,.08],[1.3,.95,.09],[3.1,1.05,.085],[4.8,1.1,.07],[0,0,.10]])g.ball(WT,X+.66*s*sin(b)*cos(a),Y-.15*s+.505*s*cos(b),z+.66*s*sin(b)*sin(a),k*s,k*s*.55,k*s)};
+  KIT.def('br_toad',{h:1.4,r:1.2,near:70,far:240,small:true,shadow:false,hi:g=>{toad(g,0,0,1.05,.10);toad(g,.92,.42,.55,.25);toad(g,-.72,.55,.42,-.3)},lo:g=>toad(g,0,0,1.05,.1)});
+  KIT.def('br_log',{h:1.6,r:2.9,near:90,far:500,see:true,hi:g=>{log(g,C(0xa85c3c,.20),C(0xf0ab70,.32),5.4,.72);const G=[C(0x5a9a2c,.34),C(0x74b83a,.38)];for(const[x,z,r]of[[-1.2,.1,.62],[-.3,-.15,.5],[1.5,.1,.55]])g.ball(G[r>.52?0:1],x,1.28,z,r,.17,r*.72,LF);toad(g,.6,.98,.42,.2);toad(g,-1.9,-1.0,.5,-.1)},lo:g=>log(g,C(0xa85c3c,.20),C(0xf0ab70,.32),5.4,.72)});
+  KIT.def('br_berry',{h:1.9,r:1.7,near:80,far:420,small:true,hi:g=>{for(const[x,z,r]of[[0,0,1.25],[.95,.4,.82],[-.9,.35,.86]])g.leafy(x,.52*r,z,r,{sy:.92,C:[C(0x2f8f3c,.38),C(0x237a36,.36),C(0x45a848,.40)]});for(const[a,b,r]of[[.5,.55,.19],[1.5,.75,.21],[2.4,.45,.18],[3.4,.7,.2],[4.4,.5,.19],[5.3,.8,.2],[.1,1.05,.18],[2.0,1.15,.19]]){const k=1.27*cos(b);g.ball(C(0xe0202c,.42),k*cos(a),.62+1.16*sin(b),k*sin(a),r,r,r,GLO)}},lo:g=>{g.add(SPHL,C(0x2a8439,.37),[0,.7,0],[1.6,1.15,1.35],0,LF)}});
+  const[X,Z]=BEAR,PX=X+8,PZ=Z-6,used=[],free=(x,z,r)=>{if(H(x,z)<2.3||dist2(x,z,PX,PZ)<11.5+r||dist2(x,z,X+45,Z+32)<9)return false;for(const u of used)if(dist2(x,z,u[0],u[1])<r+u[2])return false;for(const o of solids)if((o.x-x)**2+(o.z-z)**2<(o.r+r*.75)**2)return false;return true};
+  const strew=(n,cnt,sd,r,r0,r1,s0,s1,dn)=>{let c=0;for(let i=0;i<cnt*5&&c<cnt;i++){const a=hsh(i+sd,sd*2.1)*T2,R=r0+(r1-r0)*Math.sqrt(hsh(i*1.7+sd,3.3)),x=X+R*cos(a),z=Z+R*sin(a);if(!free(x,z,r))continue;const s=s0+(s1-s0)*hsh(i,sd+5);KIT.put(typeof n==='function'?n(i):n,x,H(x,z)-dn*s,z,hsh(sd,i*2.9)*6.3,{s,keep:1});used.push([x,z,r]);c++}};
+  strew('br_pine',17,11,4.4,16,60,.72,1.18,.35);strew(i=>'br_rock'+(i&1),11,23,3,12,60,.8,1.3,.25);strew('br_log',5,37,3.4,15,52,.85,1.1,.08);strew('br_berry',9,41,2,12,60,.8,1.15,.06);strew('br_toad',13,53,1.3,11,60,.8,1.35,.03);strew('fern',12,67,1.4,11,62,.9,1.3,.05);strew('p_flw',12,71,1.2,10,60,1.2,1.9,.02)}
+
+ // ----- TIGER ISLAND: bamboo, broad leaves, bright flowers and an old stone arch -----
+ {const BB=C(0x7fae3a,.30),BB2=C(0x5f9434,.28),BR=C(0xe0bc4a,.36),LG=C(0x4fae3c,.36),LG2=C(0x8ad052,.42),SB=C(0x8f86a6,.16),SB2=C(0x7c7396,.15),SB3=C(0xa298b6,.17);
+  for(const v of[0,1])KIT.def('tg_bamboo'+v,{h:12,r:2.6,near:90,far:900,two:true,solid:1.1,top:9,hi:g=>{const n=v?7:9;for(let i=0;i<n;i++){const a=i*2.4+v,r=.28*Math.sqrt(i+.4)*1.25,h=7.6+4.4*hsh(i,v+2),lx=.055*(1+i*.12)*cos(a),lz=.055*(1+i*.12)*sin(a),x=r*cos(a),z=r*sin(a),w=.17+.05*hsh(i,v+5),P=k=>[x+lx*k*k*.11,k,z+lz*k*k*.11];g.tube(i%3?BB:BB2,[P(-.4),P(h*.33),P(h*.66),P(h)],[w,w*.96,w*.88,w*.62],{seg:9,sub:2,m:GLO.m});for(let y=.55+.5*hsh(i,7);y<h-.3;y+=1.15){const p=P(y);g.cyl(BR,p[0],y,p[2],w*1.22,.10,w*1.22,10,0,GLO)}
+     for(let j=0;j<7;j++){const f=.55+.45*j/6,p=P(h*f),b=j*2.4+i;blade(g,LG,j%2?LG2:LG,p[0],h*f,p[2],b,.55-.12*(j%3),1.15+.5*hsh(j,i),.13,1.5,{n:4})}}},lo:g=>{for(let i=0;i<5;i++){const a=i*1.3+v,r=.55*(i?1:0);g.tube(BB,[[r*cos(a),-.3,r*sin(a)],[r*1.9*cos(a),9.5-(i%3),r*1.9*sin(a)]],[.2,.13],{seg:4,sub:1});g.add(OCT,LG,[r*1.8*cos(a),8.2-(i%3),r*1.8*sin(a)],[1.3,1.5,1.3],0,LF)}}});
+  // bird of paradise
+  KIT.def('tg_bop',{h:2.9,r:1.5,near:75,far:220,small:true,two:true,hi:g=>{for(let i=0;i<8;i++)blade(g,C(0x2c8a3e,.34),C(0x58b64c,.38),0,0,0,i*.785+.2,1.12-.35*(i%2),1.9+.3*(i%3),.30,1.05,{n:6,cup:.26});for(const[a,h]of[[.5,2.35],[2.7,2.0],[4.6,2.55]]){const x=.35*cos(a),z=.35*sin(a);g.tube(C(0x4f9a35,.36),[[0,0,0],[x*.5,h*.6,z*.5],[x,h,z]],.055,{seg:6,sub:2});blade(g,C(0x3a8a4a,.36),C(0xe05a3a,.4),x-.12*cos(a),h-.04,z-.12*sin(a),a,.25,.85,.09,.35,{n:3,cup:.7});for(let k=0;k<4;k++)blade(g,C(0xff7a10,.46),C(0xffb02a,.55),x,h,z,a+.28*(k-1.5),1.45-.30*k,.62,.10,-.2,{n:3,cup:.5});blade(g,C(0x2c4ae0,.5),C(0x5a8aff,.6),x,h,z,a,.75,.52,.05,0,{n:2,cup:.5})}},lo:g=>{g.add(OCT,C(0x3a9a44,.36),[0,.8,0],[1.5,1.0,1.5],0,LF);g.add(OCT,C(0xff8a1c,.5),[0,2.2,0],[.5,.5,.5])}});
+  const T5=ST(5),mv=(g,x,y,z,L,i)=>{const P=[];for(let k=0;k<=4;k++)P.push([x+.12*sin(k*1.7+i),y-L*k/4,z+.10*cos(k*2.1+i)]);g.tube(C(0x4a8f2c,.34),P,.055,{seg:5,sub:2});for(let k=1;k<L*3.2;k++){const f=k/(L*3.2),p=P[Math.min(4,Math.round(f*4))],b=k*2.4+i;blade(g,LG,LG2,p[0],y-L*f,p[2],b,-.15,.34,.12,.9,{n:2})}},
+   bl=(g,c,x,y,z,w,h,d,yw,sd)=>g.block(c,x,y,z,w,h,d,yw,sd,{t:5,b:.17,tp:.02,top:1.05}),pillar=(g,x,z,L,sd)=>{let y=0;L.forEach(([w,h],i)=>{bl(g,[SB,SB2,SB3][(i+sd)%3],x+.10*q(i,sd),y-(i?0:.6),z+.10*q(sd,i),w,h+(i?0:.6),w*.95,.08*q(i+3,sd),sd*3+i);y+=h-.015});return y};
+  KIT.def('tg_arch',{h:10,r:6.4,near:130,far:1300,two:true,see:true,hi:g=>{const X1=3.75,L=[[2.7,.9],[2.15,1.55],[2.05,1.45],[2.15,1.5],[2.5,.75]];pillar(g,-X1,0,L,3);const y=pillar(g,X1,0,L,8);for(let i=0;i<9;i++){const a=(i+.5)/9*Math.PI,R=3.35;g.rb([SB,SB3,SB2][i%3],-R*cos(a)*1.10,y-.10+R*sin(a)*.98,0,1.34,1.42+(i===4?.40:.12*q(i,4)),1.95+.25*q(i,6),.16,[0,0,Math.PI/2-a],T5)}
+    for(const[x,yy,l,z]of[[-3.0,y+1.7,2.6,1.05],[-1.7,y+2.9,1.6,1.0],[1.4,y+3.0,2.1,1.0],[3.2,y+1.5,3.4,1.05],[4.6,y+.1,2.4,1.1],[-4.5,y+.1,1.9,1.15],[2.4,y+2.3,1.3,-1.0],[-2.6,y+2.1,2.2,-1.0]])mv(g,x,yy,z,l,x*3);
+    for(const[x,yy,z,r]of[[-3.4,y+1.25,0,.95],[-.2,y+3.75,0,1.25],[2.6,y+2.75,0,.85],[4.3,y+.35,.2,.8]])g.leafy(x,yy,z,r,{sy:.42,C:[C(0x6fae32,.40),C(0x4f8f2a,.36),C(0x8cc944,.44)]})},lo:g=>{for(const s of[-1,1])g.box(SB,s*3.75,3,0,2.2,6.6,2.1,0,T5);for(let i=0;i<5;i++){const a=(i+.5)/5*Math.PI;g.box(SB3,-3.6*cos(a),6+3.3*sin(a),0,2.3,1.3,2,[0,0,Math.PI/2-a],T5)}}});
+  KIT.def('tg_pillar',{h:4.6,r:1.9,near:100,far:800,two:true,see:true,hi:g=>{const y=pillar(g,0,0,[[2.5,.8],[1.95,1.3],[1.9,1.25],[2.1,.7]],5);g.leafy(.2,y+.05,0,.95,{sy:.40,C:[C(0x6fae32,.40),C(0x4f8f2a,.36),C(0x8cc944,.44)]});mv(g,.9,y,.6,2.3,1);mv(g,-.7,y,.95,1.5,4);bl(g,SB2,2.1,-.3,.9,1.35,1.0,1.2,.5,31)},lo:g=>g.box(SB,0,1.9,0,2,4.2,2,0,T5)});
+  KIT.def('tg_steps',{h:2.4,r:2.8,near:95,far:600,see:true,hi:g=>{bl(g,SB2,0,-.5,0,3.6,1.3,2.8,0,41);bl(g,SB,-.6,.78,-.4,2.1,1.0,1.7,.1,43);bl(g,SB3,1.9,-.4,1.5,1.3,1.0,1.2,.4,45)},lo:g=>g.box(SB2,0,.4,0,3.4,1.6,2.6,0,T5)});
+  const[X,Z]=TIGER,used=[],free=(x,z,r)=>{if(H(x,z)<2.3||dist2(x,z,-154,682)<12+r||dist2(x,z,X+36,Z-32)<8)return false;for(const u of used)if(dist2(x,z,u[0],u[1])<r+u[2])return false;for(const o of solids)if((o.x-x)**2+(o.z-z)**2<(o.r+r*.7)**2)return false;return true},
+   put=(n,x,z,yw,s,dn,r)=>{KIT.put(n,x,H(x,z)-dn,z,yw,{s,keep:1});used.push([x,z,r])},yA=Math.atan2(36-19,-32+18),ca=cos(yA),sa=sin(yA),rel=(u,v)=>[X+19+u*ca+v*sa,Z-18-u*sa+v*ca];
+  // the old arch looks at the place where Bolt arrives; broken pillars on both sides of the way
+  {const[x,z]=rel(0,0);let y=1e9;for(const u of[-4,0,4])y=Math.min(y,H(...rel(u,0)));KIT.put('tg_arch',x,y-.1,z,yA,{s:1,keep:1});used.push([x,z,6]);for(const[u,v,n,w]of[[-7.4,4.6,'tg_pillar',.3],[7.8,3.4,'tg_pillar',1.9],[8.6,9.0,'tg_steps',.5],[-9.2,-3.8,'tg_steps',2.2],[-7.0,11.6,'tg_steps',1.0]]){const[a,b]=rel(u,v);put(n,a,b,yA+w,1,.25,2.6)}for(let v=6;v<20;v+=5)used.push([...rel(0,v),3.4])}
+  const strew=(n,cnt,sd,r,r0,r1,s0,s1,dn)=>{let c=0;for(let i=0;i<cnt*5&&c<cnt;i++){const a=hsh(i+sd,sd*2.1)*T2,R=r0+(r1-r0)*Math.sqrt(hsh(i*1.7+sd,3.3)),x=X+R*cos(a),z=Z+R*sin(a);if(!free(x,z,r))continue;const s=s0+(s1-s0)*hsh(i,sd+5);put(typeof n==='function'?n(i):n,x,z,hsh(sd,i*2.9)*6.3,s,dn*s,r);c++}};
+  strew(i=>'tg_bamboo'+(i&1),12,13,3,14,60,.85,1.2,.2);strew('jpalm',7,19,4,16,58,.7,.95,.3);strew('broad',18,29,2.3,10,62,.55,.85,.08);strew('tg_bop',14,43,1.6,9,60,.85,1.2,.05);strew('orchid',12,47,1.4,9,60,.9,1.25,.04);strew('vinerock',7,59,2.2,12,60,.9,1.3,.15);strew('fern',20,61,1.4,8,62,.9,1.4,.05)}
+}
+/*</LANDS-B46>*/
 for(const [id,name,x,hex] of HQ_SHOPS){
  const c='#'+hex.toString(16);
  hqBadge(id,x,19.35,195.09,c,8.7);hqSign([name],c,x,13.7,196.94,0,14,3.65)
@@ -7379,11 +7515,12 @@ if(BIGW){
    [[29,8,3.6,2.9],[25,-19,2.8,2.2],[-30,6,3.2,2.5],[-14,29,2.6,2.1],[33,-4,1.9,1.5]].forEach(([x,z,s,h],i)=>OLD.rock(g,C(0x6b5490,.3),x,.2,z,s,h,s*.94,i*5+2))}});
 }
 const VFX=(()=>{
- const G={ok:false,heat:.18,flow:.5,wide:.4,lava:{value:0},vol:{value:[.18,.5,.4]}};let TH=null,A=null,Pf=null,Cr=null,uni=null,glow=null,ribbon=null,beam=null,flare=null,mound=null,bang=0,foamT=0,smkT=0,ripT=0,starT=0,stoneT=0,rib=1;const walls=[],hitU={value:null};let wallU=null;const arcs=[],puffs=[],crowns=[],stones=[],growing=[],pool={},MA=190,MP=330,MC=16,rn=(a,b)=>a+Math.random()*(b-a),X=VOLC[0],Z=VOLC[1];
+ const FR=.76; // how far down the lava reaches when all is quiet (0: the rim, 1: the beach)
+ const G={ok:false,heat:.18,flow:FR,wide:.4,lava:{value:0},vol:{value:[.18,FR,.4]}};let TH=null,A=null,Pf=null,Cr=null,uni=null,glow=null,ribbon=null,beam=null,flare=null,mound=null,bang=0,foamT=0,smkT=0,ripT=0,starT=0,stoneT=0,rib=1;const walls=[],hitU={value:null};let wallU=null;const arcs=[],puffs=[],crowns=[],stones=[],growing=[],pool={},MA=190,MP=330,MC=16,rn=(a,b)=>a+Math.random()*(b-a),X=VOLC[0],Z=VOLC[1];
  // the show, in seconds since the first rumble: blast, new rock comes up, green island pushes it aside, island ready, all quiet
  const TL=G.TL={blast:2,rock0:5.6,rock1:8.3,isl0:8.9,isl1:10.9,sink0:10.1,sink1:12,done:12.05,end:15.8};
  const FOG='uniform vec3 uFog;uniform vec2 uFr;vec3 fogit(vec3 c,float d,float k){float f=clamp((d-uFr.x)/(uFr.y-uFr.x),0.,1.);return mix(c,uFog,f*f*(3.-2.*f)*k);}\n',OUT='\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
- G.install=(th,scene)=>{if(!BIGW)return;TH=th;hitU.value=new TH.Vector4(0,-999,0,-99);const Y=OLD.hillY||H,RY=H(X+17,Z),FY=H(X,Z);uni={uT:{value:0},uHeat:{value:.18},uFlow:{value:.5},uWide:{value:.4},uFog:{value:new TH.Vector3()},uFr:{value:new TH.Vector2(320,1500)},uDay:{value:0}};
+ G.install=(th,scene)=>{if(!BIGW)return;TH=th;hitU.value=new TH.Vector4(0,-999,0,-99);const Y=OLD.hillY||H,RY=H(X+17,Z),FY=H(X,Z);uni={uT:{value:0},uHeat:{value:.18},uFlow:{value:FR},uWide:{value:.4},uFog:{value:new TH.Vector3()},uFr:{value:new TH.Vector2(320,1500)},uDay:{value:0}};
   const inst=(g,max,defs)=>{const o={g};for(const[k,s]of defs){const b=new TH.InstancedBufferAttribute(new Float32Array(max*s),s);b.setUsage(TH.DynamicDrawUsage);g.setAttribute(k,b);o[k]=b}g.instanceCount=0;return o},add=(g,m,ro)=>{const o=new TH.Mesh(g,m);o.frustumCulled=false;if(ro!=null)o.renderOrder=ro;scene.add(o);return o};
   // ---- curved tongues of lava or water: a rounded head, a thin tail, bent along the path it was thrown on ----
   {const N=18,M=9,pos=[],idx=[];for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const a=j/M*Math.PI*2;pos.push(i/N,Math.cos(a),Math.sin(a))}for(let i=0;i<N;i++)for(let j=0;j<M;j++){const p=i*(M+1)+j,q=p+M+1;idx.push(p,q,p+1,p+1,q,q+1)}
@@ -7499,7 +7636,7 @@ void main(){if(vW.y<0.)discard;float y=vW.y,h=clamp(y/74.,0.,1.),e=hexEdge(vec2(
  const fall=(q,len)=>(q+Math.sqrt(q*q+60*(VOL.rimY-3)))/30+len;
  const smoke=(m,heat)=>{const a=rn(0,6.283),r=rn(0,8),o=rn(1.5,6.5)*m;puff(X+Math.cos(a)*r,VOL.rimY+rn(3,8),Z+Math.sin(a)*r,{vx:Math.cos(a)*o,vz:Math.sin(a)*o,vy:rn(15,23)*(.6+.4*m),s0:rn(4,6.5)*m,s1:rn(11,18.5)*m,L:rn(5.6,8),heat,hd:rn(.8,1.15),dr:.2,wx:Math.cos(a)*1.5*m+.5,wz:Math.sin(a)*1.5*m-.4})};
  // called while the volcano erupts; t in seconds since the first rumble
- G.erupt=(dt,t,v)=>{if(!G.ok)return;const C=BFX.C,Y=VOL.rimY,B=TL.blast,up=sstep(0,B,t)*(1-sstep(10.4,13.4,t));G.heat=Math.max(.18,up);G.flow=t<B?.5+.12*sstep(0,B,t):Math.max(G.flow,.62+.4*sstep(B,7,t));G.wide=Math.max(.4,.4+.6*sstep(B+.1,6.5,t));bang=Math.max(0,bang-dt*1.5);rib=Math.max(0,1-sstep(0,1.4,t)+sstep(13,TL.end,t));
+ G.erupt=(dt,t,v)=>{if(!G.ok)return;const C=BFX.C,Y=VOL.rimY,B=TL.blast,up=sstep(0,B,t)*(1-sstep(10.4,13.4,t));G.heat=Math.max(.18,up);G.flow=t<B?FR+.06*sstep(0,B,t):Math.max(G.flow,FR+.06+(.96-FR)*sstep(B,7,t));G.wide=Math.max(.4,.4+.6*sstep(B+.1,6.5,t));bang=Math.max(0,bang-dt*1.5);rib=Math.max(0,1-sstep(0,1.4,t)+sstep(13,TL.end,t));
   if(t<B){stoneT-=dt;if(stoneT<=0){stoneT=.2;G.stone(rn(0,6.283),rn(22,58))}}
   smkT-=dt;if(smkT<=0&&t<11.4){smkT=(t<B?.13:.085)*(S.gfx==='low'?1.8:1);smoke(t<B?.78:1.1,t<B?1:1.15)}
   if(t>B&&!VOL.er.hit){VOL.er.hit=true;bang=1;for(let i=0;i<30;i++){const a=i/30*6.283+rn(-.1,.1),s=rn(20,58),q=rn(38,74);arc(X+Math.cos(a)*6,Y-3,Z+Math.sin(a)*6,Math.cos(a)*s,q,Math.sin(a)*s,30,.6,rn(2.2,3.8),fall(q,.6))}
@@ -7514,13 +7651,15 @@ void main(){if(vW.y<0.)discard;float y=vW.y,h=clamp(y/74.,0.,1.),e=hexEdge(vec2(
    ripT-=dt;if(ripT<=0){ripT=.15;if(Math.random()<.15)BFX.ring(v.x,.34,v.z,0,1,0,36,72,2.8,C(0x8fe9ff,1),.17,.045);const a=Math.atan2(Z-v.z,X-v.x)-.75,r=23;puff(v.x+Math.cos(a)*r+rn(-3,3),1+7*up*(1-dn),v.z+Math.sin(a)*r+rn(-3,3),{vx:rn(-1.5,1.5),vz:rn(-1.5,1.5),vy:rn(8,12),s0:2.4,s1:rn(5.5,9.5),L:rn(3.4,5),st:.5,heat:1.3*(1-dn),hd:.9,dr:.22,wx:.8,wz:-.6})}}
   if(t>TL.done-.2&&t<TL.end-.6){starT-=dt;if(starT<=0){starT=.06;const a=rn(0,6.283),r=rn(4,42);BFX.P({x:v.x+Math.cos(a)*r,y:rn(4,10),z:v.z+Math.sin(a)*r,vx:0,vy:rn(2,5),vz:0,L:rn(1,1.8),s0:rn(4.5,11),s1:1.5,c0:C(0xffdf80,2.6),c1:C(0xffab24,1.7),f:4,r:0,d:.4,fi:.15,ap:.8})}}};
  // between eruptions the lava cools down slowly and the ribbon of smoke comes back
- const RO=[0,.16,-.12,.1,-.1,.14,-.16],riv=G.riv=(r,R,o)=>{const s=(R-14)/101,a=-.785+(r-.02)*.8976+RO[r]+(.10*Math.sin(R*.052+r*2.1)+.045*Math.sin(R*.13+r*4.3))*Math.min(1,s*4)+(o||0)/R;return[X+R*Math.cos(a),Z+R*Math.sin(a)]};let emT=0,vtT=0,vtI=0;
+ const RO=[0,.16,-.12,.1,-.1,.14,-.16],riv=G.riv=(r,R,o)=>{const s=(R-14)/101,a=-.785+(r-.02)*.8976+RO[r]+(.10*Math.sin(R*.052+r*2.1)+.045*Math.sin(R*.13+r*4.3))*Math.min(1,s*4)+(o||0)/R;return[X+R*Math.cos(a),Z+R*Math.sin(a)]};let emT=0,vtT=0,vtI=0,spT=0;
  // is this spot on the volcano covered by lava right now?
  G.hot=(x,z)=>{const dx=x-X,dz=z-Z,R=Math.hypot(dx,dz);if(R>118)return false;if(R<17)return true;const s=(R-14)/101;if(s>G.flow-.01)return false;const an=Math.atan2(dz,dx);for(let r=0;r<7;r++){let d=an+.785-(r-.02)*.8976-RO[r]-(.10*Math.sin(R*.052+r*2.1)+.045*Math.sin(R*.13+r*4.3))*Math.min(1,s*4);d-=6.28318*Math.round(d/6.28318);if(Math.abs(d)*R<(4.6+4.2*s+1.1*Math.sin(s*15+r*3))*(.24+.74*G.wide)*(1-.35*s*(1-G.wide))-.5)return true}return false};
  const quiet=dt=>{if(!BFX.ok()||(eye[0]-X)**2+(eye[2]-Z)**2>62500||SPACE.on||TEMPLE_IN())return;const C=BFX.C,Y=OLD.hillY||H;
   emT-=dt;if(emT<=0){emT=.035;const r=(Math.random()*7)|0,q=riv(r,rn(18,14+101*G.flow),rn(-3,3));if((q[0]-eye[0])**2+(q[1]-eye[2])**2<7200)BFX.P({x:q[0],y:Y(q[0],q[1])+.7,z:q[1],vx:rn(-.7,.7),vy:rn(1.4,4.4),vz:rn(-.7,.7),L:rn(1.4,2.9),s0:rn(.16,.4),s1:.05,c0:C(0xffd070,2.8),c1:C(0xff4a10,1.7),f:0,fi:.1,d:.2,g:-.3})}
+  // sparks drift past Bolt while he is on the slope
+  if(dist2(P.x,P.z,X,Z)<116){spT-=dt;if(spT<=0){spT=.055;const a=rn(0,6.283),r=rn(3,24),x=P.x+r*Math.cos(a),z=P.z+r*Math.sin(a);if(H(x,z)>0)BFX.P({x,y:Y(x,z)+rn(.2,2.2),z,vx:rn(-.5,.9),vy:rn(.5,1.7),vz:rn(-.6,.6),L:rn(2.2,4.2),s0:rn(.09,.24),s1:.04,c0:C(0xffc060,2.6),c1:C(0xff4a10,1.6),f:0,fi:.2,d:.1,g:-.15})}}
   vtT-=dt;if(vtT<=0){vtT=.11;vtI=(vtI+1)%8;const q=riv(vtI%7,62+((vtI*37)%31),17+vtI%3*3);if((q[0]-eye[0])**2+(q[1]-eye[2])**2<22500)BFX.P({add:false,x:q[0]+rn(-.6,.6),y:Y(q[0],q[1])+.4,z:q[1]+rn(-.6,.6),vx:rn(-.3,.9),vy:rn(2.2,3.6),vz:rn(-.5,.5),L:rn(2.4,3.8),s0:1.1,s1:rn(3.4,5.4),c0:C(0x9a86d8,.62),c1:C(0x4a3a86,.5),a:.34,f:1,r:rn(0,6.3),vr:rn(-.4,.4),d:.35,g:-.4,fi:.25})}};
- G.calm=dt=>{if(!G.ok)return;quiet(dt);if(mound){give(mound);mound=null}bang=Math.max(0,bang-dt);const k=Math.min(1,dt*.09);G.heat+=(.18-G.heat)*k*3;G.flow+=(.5-G.flow)*k;G.wide+=(.4-G.wide)*k;rib+=(1-rib)*k*8};
+ G.calm=dt=>{if(!G.ok)return;quiet(dt);if(mound){give(mound);mound=null}bang=Math.max(0,bang-dt);const k=Math.min(1,dt*.09);G.heat+=(.18-G.heat)*k*3;G.flow+=(FR-G.flow)*k;G.wide+=(.4-G.wide)*k;rib+=(1-rib)*k*8};
  return G})();
 // ---------- the eruption as a short movie (docs/art/ref/volcano-eruption.jpg): the volcano, a lava bomb hitting the sea, the new island ----------
 let vcSkip=null;
@@ -10114,7 +10253,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
  const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;groundMat.userData.noLeaf=true;
- groundMat.customProgramCacheKey=()=>'ground93';
+ groundMat.customProgramCacheKey=()=>'ground95';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
   if(BIGW){sh.uniforms.uLwnN={value:LWNT.nova};sh.uniforms.uLwnC={value:LWNT.coral};sh.uniforms.uTrl={value:TRLT};sh.uniforms.uVol=VFX.vol;sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
@@ -10193,6 +10332,7 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
    // for sand. The warm vertex tint distinguishes coasts from ponds.
    float coast=t==7.?smoothstep(.09,.16,vCol.r)*step(vCol.b*1.7,vCol.r)*(1.-smoothstep(${BIGW?'4.8,5.6':'2.6,3.6'},vWp.y)):0.;
    float beach=0.;
+   ${BIGW?'if(volcano)coast=t==7.?1.:0.;':''}
    vec4 raw=atl`).replace('vec4 r2=atl(tl,u2);','vec4 r2=atl(coast>=1.?vec2(3.,4.):tl,u2);isBl*=1.-coast;')
    // on the steep turf of Y Mountain the pattern is laid on from three sides, so it never smears down the slope
    .replace('vec4 avg=texture2D(uAv',`if(mtG||bkG){vec3 wn=abs(inverseTransformDirection(normalize(vNormal),viewMatrix));wn*=wn;wn*=wn;wn/=wn.x+wn.y+wn.z;vec3 mq=vWp/7.,mr=vec3(-mq.z,mq.x+mq.y*.37,mq.y)*.61+vec3(.37,.71,.13);float mk=smoothstep(.3,.7,vnz(vWp.xz*.08+vWp.y*.05+3.1));raw=mix(atl(tl,mq.zy)*wn.x+atl(tl,mq.xz)*wn.y+atl(tl,mq.xy)*wn.z,atl(tl,mr.xz)*wn.x+atl(tl,mr.xy)*wn.y+atl(tl,mr.yz)*wn.z,mk);}
@@ -10207,12 +10347,14 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
    if(coast>=1.){
     float phase=vWp.z*3.6+vWp.x*.7+1.1*sin(vWp.x*1.08)+mn*5.;
     if(max(abs(vWp.x),abs(vWp.z))>500.)phase+=3.*sin(vWp.z*.52+vWp.x*.3)+mn*9.;
-    float wave=sin(phase);
-    float ridge=smoothstep(.47,.99,wave);
+    float wave=sin(phase),rpl=(1.-smoothstep(.35,1.3,fwidth(phase)))*mix(.30,1.,smoothstep(-.9,.2,vWp.y));
+    float ridge=smoothstep(.47,.99,wave)*rpl;wave*=rpl;
     float pebble=smoothstep(-.035,.065,r2.b-r2.r);
-    vec3 sand=mix(vec3(1.,.60,.37),vec3(1.,.48,.245),uNight)*(.71+.29*r2.r+.076*wave+.105*ridge);
+    vec3 sand=mix(vec3(1.,.60,.37),vec3(.95,.425,.185),uNight)*(.71+.29*r2.r+.076*wave+.105*ridge);
+    ${BIGW?'sand*=mix(vec3(1.),vec3(.70,.66,.70),(1.-smoothstep(.12,.62,vWp.y+.35*(vnz(vWp.xz*.5)-.5)))*smoothstep(-2.5,-.2,vWp.y));':''}
+    ${BIGW?`if(volcano){sand=mix(sand,mix(vec3(.135,.110,.14),vec3(.100,.082,.108),uNight)*(.62+.5*r2.r+.12*wave+.14*ridge),smoothstep(-9.,-3.,vWp.y));pebble*=.3;}`:''}
     float sk=(vCol.r-.076)/.80+.44*(vnz(vWp.xz*.42)*.5+vnz(vWp.xz*1.5)*.32+vnz(vWp.xz*4.3)*.18-.5);
-    beach=smoothstep(.34,.35+clamp(fwidth(sk),.03,.3),sk);
+    beach=smoothstep(.34,.35+clamp(fwidth(sk),.03,.3),sk);${BIGW?'if(volcano){beach=1.;sk=1.;}':''}
     base=mix(turf*(1.-.42*smoothstep(.12,.34,sk)),mix(sand,r2.rgb,pebble*.91)*(1.-.30*(1.-smoothstep(.34,.52,sk))),beach);
    }
    float em=vGlow`).replace('#include <normal_fragment_begin>',`
@@ -10224,12 +10366,16 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
     #define VGR(q) (.50*vnz((q)*(8.+r*.010)+3.)+.32*vnz((q)*(21.+r*.024)+9.)+.18*vnz((q)*47.+r*.045))
     float g0=VGR(dv),g1=VGR(dv+tv*.022),up=smoothstep(-.1,.35,vWp.y-vyb);
     normal=normalize(normal-(viewMatrix*vec4(tv.x,0.,tv.y,0.)).xyz*(g1-g0)*1.9*up);
-    vec3 cone=mix(vec3(.026,.010,.075),vec3(.170,.075,.305),smoothstep(.24,.78,g0+.14*(mn-.5)))*(.80+.40*smoothstep(8.,66.,vWp.y));
-    // close by: grainy basalt with thin cracks between the plates
+    vec3 cone=mix(vec3(.034,.027,.042),vec3(.165,.130,.170),smoothstep(.24,.78,g0+.14*(mn-.5)))*(.80+.40*smoothstep(8.,66.,vWp.y));
+    // close by: grainy basalt in broad worn layers, with thin cracks between the plates; here and there a crack still glows
     float nr=1.-smoothstep(24.,95.,vdist),gn=vnz(vWp.xz*.85)*.45+vnz(vWp.xz*2.4)*.33+vnz(vWp.xz*6.1)*.22;
+    float ly=vWp.y*.30+.9*vnz(vWp.xz*.055+4.)+.30*vnz(vWp.xz*.21),lf=fract(ly),lm=(1.-smoothstep(60.,210.,vdist))*smoothstep(.34,.58,vnz(vWp.xz*.06+21.));
+    cone*=mix(1.,(.80+.34*smoothstep(.0,.55,lf))*(1.-.38*smoothstep(.84,.97,lf)*(1.-smoothstep(.985,1.,lf))),lm);
     cone*=mix(1.,.62+.76*gn,nr);cone*=1.-.42*nr*(1.-smoothstep(.012,.05,cnet(vWp.xz*.13+gn*.12,0.)))*smoothstep(.40,.62,vnz(vWp.xz*.11+7.));
+    {float ce=cnet(vWp.xz*.075+vec2(vnz(vWp.xz*.31+9.),vnz(vWp.xz*.31+3.))*.22+.05*vnz(vWp.xz*1.3)+3.,0.),cw=max(fwidth(vWp.x),fwidth(vWp.z))*.05,cm=smoothstep(.62,.74,vnz(vWp.xz*.050+13.))*(1.-smoothstep(90.,230.,vdist))*up;
+     cone*=1.-.5*cm*(1.-smoothstep(.02,.07,ce));totalEmissiveRadiance+=cm*(vec3(1.15,.30,.022)*(1.-smoothstep(.006,.020+cw,ce))*.95+vec3(1.,.13,.012)*.20*exp(-ce*15.));}
     float lk,ld=vLava(crater,lk),lh=.55+.75*uVol.x;cone*=1.-.45*exp(-ld*.8)*lk;
-    diffuseColor.rgb=mix(diffuseColor.rgb,cone,up);
+    diffuseColor.rgb=t==4.?cone*(.66+.34*up):mix(diffuseColor.rgb,cone,up);
     totalEmissiveRadiance+=vec3(1.,.155,.014)*lh*lk*up*(exp(-ld*.26)*.50+exp(-ld*.075)*.10)*(.25+1.2*g0*g0)*mix(1.,.5+gn,nr);
     totalEmissiveRadiance+=vec3(1.,.105,.014)*(1.-smoothstep(14.,19.,r+mn*2.));
    }`:''}
@@ -10304,7 +10450,7 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
  DIG.install(TH,renderer,geo12,worldG,tHm);DIG.uni(WU);RAY.install(TH,scene,camera);
  const waterMat=new TH.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,vertexShader:`varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
   fragmentShader:`varying vec3 vW;uniform vec3 uCam,uSun,uFog,uDeep,uSkyC,uSpecC,uTop,uHor;uniform vec2 uFogR;uniform float uT,uDay,uLow,uLava;uniform vec4 uCity[4];uniform sampler2D uHm,uNm;
-  ${DIG.head}
+  ${DIG.head}${CNETG}
   float fogf(float d){float f=clamp((d-uFogR.x)/(uFogR.y-uFogR.x),0.,1.);return f*f*(3.-2.*f);}
   void main(){
    vec2 p=vW.xz;
@@ -10317,19 +10463,28 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
    // Stretch the existing fine noise into short ripples on still water.
    vec4 b=texture2D(uNm,p*mix(vec2(.066),vec2(.104,.32),pond)-vec2(.009,.017)*uT);
    vec2 slope=(a.xy-.5)*1.25+(b.xy-.5)*.78;
-   float swell=a.a;
+   float swell=a.a,wh=0.;
    if(uLow<.5){
     vec4 broad=texture2D(uNm,p*.006+uT*.002);
     slope+=(broad.xy-.5)*1.4;
     swell=broad.a;
+    // rolling waves in three directions, bent by the broad noise (docs/art/ref/nature-scenes.jpg); each fades out where it gets finer than the pixels
+    if(pond<.5){
+     float px=max(length(dFdx(p)),length(dFdy(p)));vec2 wp=p+(broad.xy-.5)*46.+(texture2D(uNm,p*.0019+.3).xy-.5)*70.+(a.xy-.5)*4.5,wv=vec2(0.);float am=.30+1.25*smoothstep(.34,.66,broad.a*.6+a.a*.4);
+     for(int i=0;i<3;i++){vec2 d=i<1?vec2(.83,.56):i<2?vec2(-.42,.91):vec2(.97,-.24);float k=i<1?.40:i<2?.71:1.27,f=am*(1.-smoothstep(.22,1.0,px*k)),s=dot(wp,d)*k-uT*(i<1?1.0:i<2?1.35:1.8),q=.5+.5*sin(s);
+      wh+=q*q*(i<1?.46:i<2?.32:.22)*f;wv+=d*q*cos(s)*(i<1?.34:i<2?.32:.30)*f;}
+     slope+=wv*smoothstep(.2,3.,dep);wh*=smoothstep(.4,3.5,dep);
+    }
    }
    vec3 n=normalize(vec3(-slope.x,1.+pond*1.7,-slope.y));
    vec3 v=normalize(uCam-vW),rv=reflect(-v,n);
    float rim=1.-clamp(dot(n,v),0.,1.);
    float glint=pow(max(dot(rv,uSun),0.),128.);
    float shore=1.-smoothstep(.2,6.,dep);
-   vec3 sea=mix(vec3(.085,.10,.39),uDeep*vec3(.78,.84,1.),uDay);
-   vec3 c=mix(sea,vec3(.09,.83,.84),shore*.91);
+   // deep navy, a teal slope, clear turquoise over the sand
+   vec3 sea=mix(vec3(.042,.125,.405),uDeep*vec3(.78,.84,1.),uDay)*(.80+.55*wh);
+   vec3 c=mix(sea,mix(vec3(.045,.34,.50),vec3(.07,.60,.72),uDay),(1.-smoothstep(1.4,10.,dep))*.85);
+   c=mix(c,mix(vec3(.10,.66,.70),vec3(.12,.86,.84),uDay),(1.-smoothstep(.1,3.4,dep))*.92);
    c=mix(c,mix(vec3(.095,.09,.32),vec3(.06,.36,.44),uDay),pond);
    c=mix(c,mix(uHor,uTop,smoothstep(0.,.6,rv.y)),rim*rim*.62);
    // Break up reflected lights with the existing wave samples. Steep
@@ -10339,6 +10494,8 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
    float lane=sin(dot(v.xz,vec2(9.,13.))+slope.x*1.85+b.a*.39+drift);
    float shine=smoothstep(.79,1.,abs(lane))*(.08+smoothstep(-.01,.24,slope.y)*.92);
    shine*=1.-.62*overhead;
+   // the lights lie on the waves in short pieces, not in long lanes
+   shine*=mix(1.,.10+1.25*smoothstep(.34,.72,wh+.55*(b.a-.5)),night*(1.-pond)*(1.-uLow));
    vec3 neon=mix(vec3(.04,.77,1.),vec3(1.,.12,.88),step(0.,lane));
    c+=pond*mix(vec3(.13,.095,.24),vec3(.12,.22,.19),uDay)*smoothstep(.57,.82,b.a);
    c+=night*mix(neon,vec3(1.,.62,.18),pond*step(.93,lane))*shine*mix(.69-.49*shore,.62,pond);
@@ -10361,16 +10518,29 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
     }
    }
    float crest=smoothstep(.13,.39,slope.y);
-   c+=glint*uSpecC*(1.-.45*pond)+vec3(.14,.24,.39)*crest*(1.-.83*pond);
+   c+=glint*uSpecC*(1.-.45*pond)+mix(vec3(.10,.27,.40),vec3(.14,.24,.39),uDay)*crest*(1.-.83*pond);
+   // a broad path of moonlight, and a little white where a crest breaks
+   {float mp=pow(max(dot(normalize(rv*vec3(1.,.42,1.)),normalize(uSun*vec3(1.,.42,1.))),0.),46.)*(1.-pond)*(1.-uLow);c+=night*vec3(.50,.62,.92)*mp*smoothstep(.40,.70,wh+.6*(b.a-.4));
+    float cap=smoothstep(.66,.86,wh)*smoothstep(.52,.66,a.a)*smoothstep(.45,.6,b.a)*(1.-smoothstep(90.,240.,vd))*smoothstep(2.5,6.,dep);c=mix(c,mix(vec3(.55,.74,.92),vec3(1.),uDay),cap*.8);}
    c+=uDay*(1.-pond)*vec3(.08,.27,.25)*smoothstep(.035,.28,slope.y);
    c=mix(c,c*vec3(.84,.94,1.),uDay*pond*.65);
-   float edge=dep+.68*(a.a-.5)+.36*(b.a-.5)+.09*sin(uT*1.6);
-   float foam=(1.-smoothstep(.13,.41,abs(edge-.27)))+
-     .55*(1.-smoothstep(.03,.17,abs(edge-.81)))*smoothstep(.38,.65,b.a);
-   foam=clamp(foam,0.,1.)*(1.-pond);
-   c=mix(c,vec3(.92,.99,1.),foam);
-   vec4 r=vec4(c,min(1.,.98-.39*shore+.39*pond+foam));
+   // the edge of the sea: it washes in and out; a frothy lip, a net of foam behind it and a second line rolling in
+   float foam=0.;
+   if(dep<3.6&&pond<.5){
+    float near=1.-smoothstep(110.,300.,vd),wash=.20*sin(uT*.62+swell*9.)+.07*sin(uT*1.6),e=dep+.62*(a.a-.5)+.20*(b.a-.5)+wash;
+    float lip=1.-smoothstep(.10+.05*b.a,.26,e);
+    float ce=min(cnet(p*.86+slope*.55+vec2(uT*.03,-uT*.02),uT*.55),.05+1.25*cnet(p*1.9-slope*.4,uT*.7)),net=(1.-smoothstep(.03,.16,ce))*(1.-smoothstep(.35,1.25,e+.5*(b.a-.5)));
+    float rl=fract(uT*.055+swell*1.3),rp=mix(2.7,.35,rl),ln=(1.-smoothstep(.03,.17,abs(e-rp)))*smoothstep(0.,.18,rl)*(1.-smoothstep(.82,1.,rl))*smoothstep(.36,.6,b.a+.35*(a.a-.5)),tr=(1.-smoothstep(.03,.12,ce))*smoothstep(rp-.05,rp+.05,e)*(1.-smoothstep(rp+.1,rp+.85,e))*smoothstep(0.,.18,rl)*(1.-smoothstep(.82,1.,rl));
+    foam=clamp(lip+mix(.42*(1.-smoothstep(.2,.9,e)),.80*net+.55*tr,near)+.75*ln*mix(.6,1.,near),0.,1.)*(1.-smoothstep(3.,3.6,dep));
+    // threads of light on the sand below
+    if(vd<130.)c+=vec3(.30,.62,.55)*(1.-smoothstep(.0,.09,cnet(p*.27+slope*.25+7.,uT*.8)))*smoothstep(.35,.9,dep)*(1.-smoothstep(1.7,3.4,dep))*(1.-smoothstep(60.,130.,vd))*mix(.30,.45,uDay);
+   }
+   foam*=1.-pond;
+   c=mix(c,mix(vec3(.80,.90,1.),vec3(.96,.99,1.),uDay),foam);
+   vec4 r=vec4(c,clamp(mix(.44,.97,smoothstep(0.,2.8,dep))+pond+foam,0.,.985));
   vec3 o=mix(r.rgb,uFog,fogf(vd));
+  // far out the sea melts into the mist under the sky
+  if(uLow<.5){float mh=smoothstep(520.,2500.,vd);o=mix(o,mix(vec3(.265,.165,.555),uHor*vec3(.93,.97,1.),uDay),mh*mix(.86,.7,uDay));r.a=mix(r.a,1.,mh);}
   // Low clips the sea while night fog is still faint. Match the lower
   // sky dome before the cut, without drawing any more distant geometry.
   if(uLow>.5 && v.y>0. && vd>560.){
@@ -10404,11 +10574,13 @@ float vLava(vec2 q,out float k){float R=length(q),s=(R-14.)/101.,an=atan(q.y,q.x
  }
  const bank=new TH.CanvasTexture(cloudStrip);bank.wrapS=TH.RepeatWrapping;
  bank.generateMipmaps=false;bank.minFilter=TH.LinearFilter;
- const SU={uBank:{value:bank},uCloud:{value:0},uDrift:{value:0},uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uSunD:{value:new TH.Vector3()},uMoonD:{value:new TH.Vector3()},uNight:{value:0},uSet:{value:0}};
+ const SU={uBank:{value:bank},uCloud:{value:0},uDrift:{value:0},uTop:{value:new TH.Vector3()},uHor:{value:new TH.Vector3()},uSunD:{value:new TH.Vector3()},uMoonD:{value:new TH.Vector3()},uNight:{value:0},uSet:{value:0},uEy:{value:0}};
  const skyMat=new TH.ShaderMaterial({uniforms:SU,side:TH.BackSide,depthWrite:false,fog:false,
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
-  fragmentShader:`varying vec3 vD;uniform vec3 uTop,uHor,uSunD,uMoonD;uniform float uNight,uSet,uCloud,uDrift;uniform sampler2D uBank;
+  fragmentShader:`varying vec3 vD;uniform vec3 uTop,uHor,uSunD,uMoonD;uniform float uNight,uSet,uCloud,uDrift,uEy;uniform sampler2D uBank;
   float hs(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+// height of the far islands at direction x (n steps round the horizon)
+float isl(float x,float n,float t,float s){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);float a=hs(vec3(mod(i,n),s,7.)),b=hs(vec3(mod(i+1.,n),s,7.));return max(0.,mix(a,b,f)-t);}
 vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0048,.0016,q)+exp(-q*q/.00016)*.32);}
 
   void main(){vec3 d=normalize(vD);float y=d.y;vec3 c=mix(uHor,uTop,smoothstep(0.,.55,y));c=mix(c,uHor*.85,smoothstep(0.,-.25,y));
@@ -10444,6 +10616,13 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
    vec3 pearl=mix(vec3(.68,.75,.98),vec3(1.,.985,.96),smoothstep(.22,.78,cloud.r));
    pearl=mix(pearl,vec3(1.,.64,.58),.55*uSet);
    c=mix(c,mix(pearl,lilac,uNight),cloud.a*.93*uCloud*smoothstep(0.,.07,y));
+  }
+  // mist where the sky meets the sea, and dim islands far out in it (docs/art/ref/nature-scenes.jpg)
+  if(uCloud>0.&&y<.16){
+   float y0=y+uEy,az=atan(d.z,d.x)*.15915494+.5;vec3 mist=mix(uHor*1.02,vec3(.46,.27,.80),uNight),dim=mix(uHor*vec3(.62,.74,.88),vec3(.235,.150,.50),uNight);
+   c=mix(c,mist,uCloud*.55*exp(-max(0.,y0)*30.));
+   float h1=isl(az*34.,34.,.50,3.)*.075,h2=isl(az*21.+.37,21.,.60,5.)*.125;h1+=step(.001,h1)*(isl(az*340.,340.,0.,9.)*.0035);h2+=step(.001,h2)*(isl(az*420.,420.,0.,4.)*.0045);
+   float w=.0014;c=mix(c,mix(dim,mist,.45+.35*exp(-max(0.,y0)*70.)),uCloud*(1.-smoothstep(h1-w,h1+w,y0))*step(.0005,h1));c=mix(c,mix(dim,mist,.12+.45*exp(-max(0.,y0)*90.)),uCloud*(1.-smoothstep(h2-w,h2+w,y0))*step(.0005,h2));
   }
   float q=length(d-uMoonD);
   float halo=exp(-q*q*16.);
@@ -10869,7 +11048,7 @@ vec3 ors(vec3 d,vec3 sd,vec3 col){float q=length(d-sd);return col*(smoothstep(.0
   skyO.visible=!UW&&!SPACE.on&&!TIN;if(TIN){sun.intensity*=.3;hemi.intensity*=.8}if(STN&&SPACE.on&&interior&&interior.root.vis&&!SPACE.exterior){sun.intensity=.9;setC(hemi.color,[1,.95,.92]);setC(hemi.groundColor,[.5,.42,.46]);hemi.intensity=1.5;U.uNight.value=.55}skyO.position.copy(camera.position);skyO.scale.setScalar(camera.far*.9);SU.uTop.value.fromArray(ENV.top);SU.uHor.value.fromArray(ENV.hor);SU.uSunD.value.fromArray(ENV.sunD);SU.uMoonD.value.fromArray(ENV.moonD);
   heroL.position.set(PLIGHT[0],PLIGHT[1],PLIGHT[2]);heroL.intensity=PLIGHT[3]*(SBART?22:38);
   SU.uCloud.value=SPACE.on?0:SBART?1:ENV.night;
-  SU.uDrift.value=time*.0015;
+  SU.uDrift.value=time*.0015;SU.uEy.value=BIGW?Math.min(.2,Math.max(0,eye[1])/3000):0;
   SU.uNight.value=SPACE.on?1:ENV.night;SU.uSet.value=ENV.set;WU.uTop.value.fromArray(ENV.top);WU.uHor.value.fromArray(ENV.hor);updEnv(1/60);if(GRS)GRS.update();if(NEON)NEON.update();if(SET)SET.update();TFXR.update();RAY.flush(time);
   // world
   worldG.visible=!SPACE.on&&!TIN;if(!SPACE.on&&!TIN){
@@ -16980,7 +17159,7 @@ const PLACES=()=>[
  {id:'farm',name:'The Farm',desc:'Cows and the big red barn',x:142,z:111,face:[172,109]},
  {id:'mount',name:'Purple Mountain',desc:'The top of the island',x:MOUNT[0]+8,z:MOUNT[1]+8},
  {id:'stadium',name:'Football Stadium',desc:'Home of the Cougars',x:STAD[0],z:STAD[1]+20,face:[STAD[0],STAD[1]-40]},
- {id:'volcano',name:'Volcano',desc:'Erupts once a week and makes new islands',x:VOLC[0]+60,z:VOLC[1]+22,face:VOLC},
+ {id:'volcano',name:'Volcano',desc:'Erupts once a week and makes new islands',...(BIGW?(p=>({x:p[0],z:p[1]}))(OLD.volcSpot(1,96,.5)):{x:VOLC[0]+60,z:VOLC[1]+22}),face:VOLC},
  {id:'zoo',name:'The Zoo',desc:'Lions, elephants and more',x:248,z:-248,face:[ZC[0],ZC[1]]},
  {id:'light',name:'Lighthouse Island',desc:'The little lighthouse island',x:ISLET[0]-14,z:ISLET[1]-10},
  {id:'bear',name:'Bear Island',desc:'Alaskan brown bears',x:BEAR[0]+40,z:BEAR[1]+30,face:BEAR},
