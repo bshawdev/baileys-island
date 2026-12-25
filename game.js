@@ -18642,7 +18642,7 @@ const SND=(()=>{
  // ----- voices: the crew say their lines and the big announcements are read out loud (good for kids who are still learning to read).
  // It uses the voices that are already on the computer, never one from the internet; without any, there is only the robot chatter. -----
  const VP={frang:{s:'m',p:.92,r:.95,h:150,n:['Alex','Reed','Microsoft Mark','Fred','Daniel']},shauncie:{s:'f',p:1.18,r:1.02,h:320,n:['Samantha','Flo','Microsoft Zira','Karen']},genfer:{s:'f',p:.9,r:.95,h:250,n:['Karen','Moira','Shelley','Tessa','Microsoft Zira','Samantha']},
-  jermole:{s:'m',p:.8,r:1,h:125,n:['Fred','Rocko','Microsoft David','Daniel','Alex']},slipstream:{s:'m',p:.82,r:.93,h:112,n:['Daniel','Eddy','Microsoft David','Alex']},snow:{s:'m',p:1.25,r:.96,h:260,n:['Junior','Eddy','Reed','Fred','Microsoft Mark','Alex','Daniel']},news:{s:'f',p:1.1,r:.98,h:0,n:['Samantha','Flo','Microsoft Zira','Karen']}};
+  jermole:{s:'m',p:.8,r:1,h:125,n:['Fred','Rocko','Microsoft David','Daniel','Alex']},slipstream:{s:'m',p:.82,r:.93,h:112,n:['Daniel','Eddy','Microsoft David','Alex']},santa:{s:'m',p:.70,r:.88,h:105,n:['Daniel','Reed','Alex','Microsoft David','Fred']},snow:{s:'m',p:1.25,r:.96,h:260,n:['Junior','Eddy','Reed','Fred','Microsoft Mark','Alex','Daniel']},news:{s:'f',p:1.1,r:.98,h:0,n:['Samantha','Flo','Microsoft Zira','Karen']}};
  let VL=null,TK=null;const SS=typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'?speechSynthesis:null;
  const voices=()=>{if(!VL||!VL.length)VL=SS?SS.getVoices().filter(v=>v.localService&&/^en/i.test(v.lang)):[];return VL};if(SS){try{voices();SS.addEventListener('voiceschanged',()=>{VL=null;for(const k in VP)VP[k].v=null})}catch(e){}}
  const voiceOf=w=>{if(w.v)return w.v;const L=voices();for(const n of w.n){const v=L.find(v=>v.name.startsWith(n));if(v)return w.v={v,ok:1}}const v=L.find(v=>/US/.test(v.lang))||L[0];return v?w.v={v,ok:0}:null};
@@ -18768,6 +18768,45 @@ const XMAS=(()=>{
  function cane(g,n,m){const pr=(c,R)=>g.prism(ngon(1,n>8?26:10),R,c,Object.assign({cap:0},GL));pr(NV,[[0,.50],[.16,.50],[.20,.42]]);pr(CY,[[.20,.40],[.38,.40]]);pr(NV,[[.38,.42],[.50,.42],[.56,.32],[.72,.32],[.74,.2]]);
   const r=.235,L0=2.35,RR=.52,Lh=RR*Math.PI*1.08,L=L0+Lh,at=s=>{if(s<L0)return[[0,.66+s,0],[0,1,0]];const a=(s-L0)/RR;return[[RR-RR*cos(a),.66+L0+RR*sin(a),0],[sin(a),cos(a),0]]},R=C(0xf0243c,.60),W=C(0xfff2d8,.92),A=g.a,V=(i,j)=>{const s=L*j/m,[p,t]=at(s),a=(i/n)*T2+s*2.6,e=[t[1],-t[0],0],k=j===m?.0:1,N=[e[0]*cos(a),e[1]*cos(a),sin(a)];return[[p[0]+N[0]*r*k+(j===m?t[0]*.06:0),p[1]+N[1]*r*k+(j===m?t[1]*.06:0),N[2]*r*k],j===m?t:N]};
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){const c=(Math.floor(i/(n/4))%2)?W:R,a=V(i,j),b=V(i+1,j),d=V(i+1,j+1),e=V(i,j+1);for(const T of [[a,b,d],[a,d,e]]){const nn=crs(sub(T[1][0],T[0][0]),sub(T[2][0],T[0][0])),o=nn[0]*T[0][1][0]+nn[1]*T[0][1][1]+nn[2]*T[0][1][2]<0?[T[0],T[2],T[1]]:T;for(const p of o)A.push(...p[0],...p[1],c[0],c[1],c[2],c[3],.2,.04)}}}
+ // ----- the flying sleigh (docs/art/ref/christmas-sleigh.jpg): +z is ahead -----
+ const GOLD=C(0xffb22a,.68),GOLD2=C(0xffd25a,.95),SACK=C(0x8a4a24,.36),SACK2=C(0x6b3417,.32),BRN=C(0xa9521f,.47),BRN2=C(0x83401c,.42),CRM=C(0xffdcb8,.54),HOOF=C(0x1d1c2c,.3),PNK=C(0xff9aa8,.5),GMT=ST(0,{m:[.22,.35]});
+ // happy eyes on dark glass: an ellipsoid with half sizes a,b,c round (x,y,z), eyes ex apart
+ const face=(g,x,y,z,a,b,c,ex,r,w)=>{if(g.lo){g.add(SPHM,ND,[x,y,z],[a,b,c]);for(const s of [-1,1])g.box(CY,x+s*ex,y,z+c*.86,r*1.8,r*1.1,.06);return}g.add(SPHB,ND,[x,y,z],[a,b,c],0,ST(0,{m:[.1,.1]}));for(const s of [-1,1]){const E=[];for(let i=0;i<=8;i++){const t=Math.PI*i/8,u=s*ex+r*cos(t),v=-r*.35+r*sin(t);E.push([x+u,y+v,z+c*Math.sqrt(Math.max(0,1-(u/a)**2-(v/b)**2))+w*.4])}g.tube(CY,E,w,{seg:6,sub:1})}};
+ const BODY=[[2.30,1.00],[2.42,1.38],[2.30,1.72],[2.0,1.86],[1.5,1.78],[.95,1.52],[.3,1.42],[-.35,1.56],[-.95,1.98],[-1.5,2.42],[-2.0,2.62],[-2.42,2.55],[-2.55,2.25],[-2.42,1.70],[-2.22,1.15],[-1.95,.72],[-1.5,.56],[1.5,.56],[2.05,.68]];
+ KIT.def('xm_sleigh',{h:5,r:6,near:170,far:1300,dyn:1,two:true,hi:g=>sleigh(g),lo:g=>sleigh(g,1)});
+ function sleigh(g,lo){const HWX=1.22,BL=lo?SPHM:SPHB;
+  for(const s of [-1,1]){g.wall(RED,BODY,s*HWX-.09,s*HWX+.09,{side:1,m:GLO.m});const T=BODY.concat([BODY[0]]).map(([z,y])=>[s*(HWX+.02),y,z]);g.tube(GOLD,T,.125,{seg:lo?5:9,sub:lo?1:2,m:GMT.m});
+   if(!lo){for(const[z,y,l,r]of [[1.05,1.08,.95,.06],[-1.05,1.42,1.15,.20]])g.rb(CY,s*(HWX+.12),y,z,.07,.15,l,.03,[-r,0,0])}else{g.box(CY,s*(HWX+.12),1.08,1.05,.07,.16,.95);g.box(CY,s*(HWX+.12),1.42,-1.05,.07,.16,1.15)}
+   // the runner with its curled nose
+   g.tube(GOLD,[[s*1.02,.42,-2.95],[s*1.02,.10,-2.75],[s*1.02,0,-2.1],[s*1.02,0,0],[s*1.02,0,2.1],[s*1.02,.12,2.85],[s*1.02,.55,3.20],[s*1.02,.98,2.98],[s*1.02,.96,2.62],[s*1.02,.74,2.62]],.135,{seg:lo?5:10,sub:lo?1:4,m:GMT.m});for(const z of [-1.35,1.25])g.tube(GOLD,[[s*1.02,0,z],[s*1.08,.62,z-.05]],[.12,.10],{seg:8,sub:1,m:GMT.m})}
+  // nose, floor and back between the two sides
+  const strip=(A,c)=>g.sheet(c,(u,v)=>{const k=v*(A.length-1),i=Math.min(A.length-2,k|0),f=k-i;return[(u-.5)*2*HWX,A[i][1]+(A[i+1][1]-A[i][1])*f,A[i][0]+(A[i+1][0]-A[i][0])*f]},1,A.length*2,{m:GLO.m});
+  strip([[1.5,.56],[2.05,.68],[2.30,1.0],[2.42,1.38],[2.30,1.72],[2.0,1.86]],RED);strip([[2.0,1.86],[1.9,1.5],[1.7,.9],[-1.9,.86],[-2.2,1.4],[-2.3,2.0],[-2.0,2.62]],RED2);strip([[-2.0,2.62],[-2.42,2.55],[-2.55,2.25],[-2.42,1.70],[-2.22,1.15],[-1.95,.72],[-1.5,.56],[1.5,.56]],RED);
+  for(const[z,y]of [[2.0,1.86],[-2.0,2.62]])g.tube(GOLD,[[-HWX,y,z],[HWX,y,z]],.11,{seg:8,sub:1,m:GMT.m});
+  // the sack, full to the top
+  g.add(lo?SPH:SPHB,SACK,[0,1.78,-1.15],[1.02,1.0,.92],0,SAT);g.add(torP(.17,lo?12:24,lo?4:7),SACK2,[0,2.62,-1.15],[.66,.66,.80],[H2,0,0],SAT);if(!lo)for(let i=0;i<9;i++){const a=i/9*T2;g.tube(SACK2,[[.62*sin(a),2.58,-1.15+.60*cos(a)],[.86*sin(a+.1),2.2,-1.15+.80*cos(a+.1)]],[.05,.02],{seg:5,sub:1,m:SAT.m})}
+  if(!lo){gift(g,-.30,2.66,-1.32,.4,.78,0,.7);gift(g,.36,2.62,-1.34,-.5,.70,1,.62);gift(g,.10,2.60,-.80,.9,.62,3,.6)}else{g.box(C(0xdc1b30,.5),-.3,2.95,-1.3,.7,.7,.7);g.box(C(0x1e7fd0,.5),.36,2.9,-1.3,.65,.6,.65)}
+  g.rb(RED2,0,1.16,.05,2.2,.34,.95,.14,0,SAT);
+  // Santa robot
+  const SW=C(0xf3f0ff,.58),y0=1.30;g.add(BL,RED,[0,y0+.46,.10],[.62,.60,.56],0,GLO);g.add(torP(.20,lo?12:22,lo?4:7),SW,[0,y0+.05,.10],[.55,.55,.50],[H2,0,0],SNOW);g.cyl(ND,0,y0+.42,.10,.625,.13,.625,28);g.rb(GOLD,0,y0+.42,.68,.26,.20,.06,.04,0,GMT);
+  const hy=y0+1.42,hz=.18;g.add(BL,RED,[0,hy,hz],[.52,.50,.50],0,GLO);face(g,0,hy+.03,hz+.09,.43,.29,.44,.18,.095,.030);for(const s of [-1,1]){g.cyl(NV,s*.50,hy,hz,.23,.14,.23,22,[0,0,H2],GLO);g.cyl(CY,s*.565,hy,hz,.17,.03,.17,22,[0,0,H2]);g.cyl(NV,s*.575,hy,hz,.11,.03,.11,18,[0,0,H2],GLO)}
+  if(lo){g.ball(SW,0,hy-.32,hz+.34,.40,.34,.28)}else{for(const[x,y,z,r]of [[0,-.40,.36,.27],[-.24,-.30,.32,.21],[.24,-.30,.32,.21],[-.38,-.16,.20,.16],[.38,-.16,.20,.16],[0,-.60,.30,.18],[-.15,-.52,.34,.17],[.15,-.52,.34,.17]])g.ball(SW,x,hy+y,hz+z,r,r,r*.85,SNOW);for(const s of [-1,1])g.add(SPH,SW,[s*.15,hy-.19,hz+.53],[.18,.085,.095],[0,0,s*-.28],SNOW)}
+  // his hat, a little bigger than Bolt's
+  if(lo){g.cyl(SW,0,hy+.32,hz-.05,.52,.16);g.cyl(RED,0,hy+.62,hz-.12,.44,.52,.14,10);g.ball(SW,.42,hy+.62,hz-.16,.16)}else{const h=new KB();hatG(h);const k=1.28,a=h.a,ct=cos(-.30),st=sin(-.30);for(let i=0;i<a.length;i+=12){let x=a[i]*k,y=a[i+1]*k,z=a[i+2]*k;a[i]=x;a[i+1]=hy+.30+y*ct-z*st;a[i+2]=hz-.06+y*st+z*ct;const ny=a[i+4],nz=a[i+5];a[i+4]=ny*ct-nz*st;a[i+5]=ny*st+nz*ct;for(let j=0;j<12;j++)g.a.push(a[i+j])}}
+  for(const s of [-1,1]){g.ball(RED,s*.58,y0+.80,.10,.24,.23,.24,GLO);g.tube(RED,[[s*.62,y0+.76,.14],[s*.74,y0+.46,.50],[s*.52,y0+.44,.92]],[.17,.16,.15],{seg:lo?6:10,sub:lo?1:3,m:GLO.m});g.add(torP(.34,lo?8:14,lo?4:6),SW,[s*.50,y0+.44,.97],[.17,.17,.17],0,SNOW);g.ball(RED,s*.47,y0+.45,1.14,.17,.16,.18,GLO);
+   // golden reins from his hands along both rows of reindeer
+   g.tube(GOLD2,[[s*.47,y0+.47,1.18],[s*.55,y0+.55,2.3],[s*.95,y0+.30,3.6],[s*1.62,1.72,4.95],[s*1.62,1.60,5.7],[s*1.60,1.48,7.4],[s*1.62,1.66,9.0],[s*1.5,1.86,9.75]],.045,{seg:5,sub:lo?1:4});if(!lo)g.tube(GOLD2,[[s*.47,y0+.47,1.18],[s*.42,y0+.50,2.3],[s*.50,y0+.24,3.6],[s*.66,1.66,4.95],[s*.66,1.54,5.7],[s*.70,1.44,7.4],[s*.66,1.62,9.0],[s*.8,1.84,9.75]],.038,{seg:5,sub:3})}}
+ // a robot reindeer without its legs; k = 1 for the leader with the red nose
+ const deer=(g,k,lo)=>{const SG=lo?8:18,BL=lo?SPHM:SPHB,BM=lo?SPHL:SPH;g.tube(BRN,[[0,.06,-.92],[0,.05,-.72],[0,0,-.35],[0,-.01,.05],[0,.04,.45],[0,.10,.74]],[[.16,.16],[.38,.38],[.45,.44],[.44,.43],[.44,.44],[.30,.34]],{seg:SG,sub:lo?1:3,m:GLO.m});g.add(BM,CRM,[0,-.13,.28],[.36,.36,.52],0,GLO);
+   g.tube(BRN,[[0,.10,.52],[0,.45,.72],[0,.80,.84]],[.36,.30,.27],{seg:SG,sub:lo?1:3,m:GLO.m});g.add(BL,BRN,[0,1.06,.92],[.42,.40,.44],0,GLO);g.add(BM,CRM,[0,.90,1.24],[.29,.24,.32],0,GLO);face(g,0,1.12,1.02,.37,.23,.38,.16,.080,.026);
+   k?g.add(lo?SPHM:SPH,C(0xff1428,.86),[0,1.02,1.60],[.165,.155,.155]):g.ball(HOOF,0,1.02,1.56,.11,.095,.10,GLO);
+   for(const s of [-1,1]){g.add(BM,BRN,[s*.52,1.20,.80],[.23,.12,.07],[0,s*-.35,s*.35],GLO);if(!lo)g.add(BM,PNK,[s*.53,1.195,.845],[.16,.075,.05],[0,s*-.35,s*.35],GLO);
+    const A=[[s*.17,1.38,.82],[s*.24,1.66,.76],[s*.40,1.88,.74],[s*.50,2.14,.78]],W=lo?5:9;g.tube(BRN2,A,[.085,.08,.075,.055],{seg:W,sub:lo?1:3,m:GLO.m});g.tube(BRN2,[[s*.26,1.70,.76],[s*.16,1.90,.84],[s*.17,2.06,.88]],[.07,.06,.045],{seg:W,sub:lo?1:2,m:GLO.m});g.tube(BRN2,[[s*.40,1.88,.74],[s*.62,1.95,.70],[s*.72,2.10,.70]],[.07,.06,.045],{seg:W,sub:lo?1:2,m:GLO.m});
+    // glowing joints at shoulder and hip
+    for(const[z,r]of [[.36,.25],[-.52,.25]]){g.cyl(NV,s*.44,-.08,z,r,.16,r,lo?8:20,[0,0,H2],GLO);g.cyl(CY,s*.525,-.08,z,r*.74,.03,r*.74,lo?8:20,[0,0,H2]);if(!lo)g.cyl(NV,s*.54,-.08,z,r*.46,.03,r*.46,18,[0,0,H2],GLO)}}
+   g.add(torP(.17,lo?10:24,lo?4:7),GOLD,[0,.36,.68],[.36,.36,.36],[1.08,0,0],GMT);g.cyl(GOLD2,0,.24,1.02,.15,.09,.15,18,[1.2,0,0]);g.add(torP(.11,lo?10:26,lo?4:6),GOLD,[0,-.02,-.02],[.45,.45,.45],0,GMT);g.add(BM,CRM,[0,.34,-.98],[.13,.20,.13],[-.5,0,0],SNOW)};
+ for(const k of [0,1])KIT.def('xm_deer'+k,{h:3,r:2,near:160,far:1200,dyn:1,hi:g=>deer(g,k),lo:g=>deer(g,k,1)});
+ KIT.def('xm_dleg',{h:1.2,r:.6,near:150,far:900,dyn:1,small:true,hi:g=>{g.tube(BRN,[[0,.02,0],[0,-.26,.02],[0,-.46,0]],[.19,.155,.125],{seg:12,sub:2,m:GLO.m});g.cyl(NV,0,-.52,0,.145,.13,.145,16,0,GLO);g.cyl(CY,0,-.52,0,.150,.035,.150,16);g.tube(CRM,[[0,-.57,0],[0,-.86,0]],[.115,.165],{seg:12,sub:1,m:GLO.m});g.tube(HOOF,[[0,-.84,0],[0,-1.05,.02]],[.165,.19],{seg:12,sub:1,m:GLO.m})},lo:g=>{g.box(BRN,0,-.25,0,.3,.5,.3);g.box(CRM,0,-.7,0,.26,.4,.26);g.box(HOOF,0,-.95,0,.34,.22,.34)}});
  // ----- put everything up -----
  G.tree=KIT.put('xm_tree',X,Y,Z,0,{dyn:1});G.star=KIT.put('xm_star',X,Y+13.15,Z,0,{dyn:1});KIT.put('xm_glow',X,Y+.12,Z,0,{dyn:1});addSolid({x:X,z:Z,r:3.7,top:Y+12,plane:true});
  for(const it of KIT.types.get('pk_lamp').items)if(dist2(it.x,it.z,X,Z)<90)KIT.put('xm_lamp',it.x,it.y,it.z,Math.atan2(it.x-X,it.z-Z),{dyn:1});
@@ -18809,8 +18848,47 @@ const XMAS=(()=>{
   const k=clamp(1+(hw/.475-1)*.88,.9,1.6),m=KIT.solo(hatG,{}),g=new TH.Group(),q=new TH.Quaternion(),t=new TH.Quaternion().setFromEuler(new TH.Euler(-.36,0,-.05)),u=new TH.Vector3();inv.decompose(u,q,new TH.Vector3());
   g.name='santahat';g.position.set(0,(y-.32*Math.max(0,k-1))/W,((z0+z1)/2-.01*k)/W);g.quaternion.copy(q).multiply(t);g.scale.setScalar(k/W);m.castShadow=true;g.add(m);hb.add(g);return g};
  G.wear=wear;let HAT=null;const hat=()=>{if(HAT||!GLBR.ready||!window.__r3||!KIT.solo)return;let hb=null;const r=GLBR.src().model;r.traverse(o=>{if(o.isBone&&/Head$/.test(o.name))hb=o});HAT=wear(r,hb)||true;G.hat=HAT};
+ // ----- the flight: a wide circle over the town. Now and then Santa crosses the sky right in front of Bolt, calls to him and drops a present -----
+ const SS=2.2,SL=KIT.put('xm_sleigh',0,-50,0,0,{dyn:1,s:SS}),DR=[[1.14,9.1,1],[-1.14,9.1,0],[1.14,5.2,0],[-1.14,5.2,0]].map(([x,z,k],i)=>({x,z,i,it:KIT.put('xm_deer'+k,0,-50,0,0,{dyn:1,s:SS}),L:[[.24,.36],[-.24,.36],[.24,-.52],[-.24,-.52]].map(([a,b])=>({a,b,it:KIT.put('xm_dleg',0,-50,0,0,{dyn:1,s:SS})}))}));
+ let ang=2.2,hoT=11,ho=0,spk=0,bonus=null,said2=false,jT=0,over=false,pa=0,tries=0,hd=0,spd=16,bank=0,pitch=0;const pos=[0,0,0],Q=[];G.pos=pos;G.mode=()=>Q.length;
+ const HO=['Ho ho ho! Merry Christmas, Bolt! Here is a present for you!','Ho ho ho! Have you been a good robot this year? I think so! Catch!','Merry Christmas to everyone on the island! This one is for you, Bolt!','Ho ho ho! My reindeer love your town. Here, catch!'];
+ const way=t=>[10+108*sin(t),WALK+46+4*sin(t*3+.6),-10+108*cos(t)];
+ // a smooth curve from a (going ta) to b (going tb)
+ const her=(a,ta,b,tb)=>{const F=u=>{const c=u*u*(3-2*u),d=u*(1-u)*(1-u),e=u*u*(u-1);return[0,1,2].map(i=>a[i]*(1-c)+b[i]*c+ta[i]*d+tb[i]*e)};return{F,u:0}},mul=(v,k)=>v.map(w=>w*k),d3=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  // The way past Bolt. In the open the team crosses the sky in front of him, just over the roofs. On a street only the sky above the street is free, so there it
+  // comes along the street towards him and flies over his head. In the park it passes along the street on the far side, low, in front of the houses.
+  // plan() answers false when there is no good way right now (Bolt stands between houses); after 20 seconds of that it takes the way over his head.
+  let wt=0,lift=0,liT=0,need=0;const pp=[0,0],near5=v=>GRID.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
+  const plan=()=>{pa=Math.atan2(P.x-cam.x,P.z-cam.z);const f=[sin(pa),0,cos(pa)],qa=Math.round(pa/Math.PI*2)*Math.PI/2,g=[Math.round(sin(qa)),0,Math.round(cos(qa))],low=P.y<WALK+6,park=low&&P.x>0&&P.x<50&&P.z>-50&&P.z<0,town=low&&Math.abs(P.x)<108&&Math.abs(P.z)<108,y=WALK+31;let A,B,D,M;over=false;
+   const cross=(M,r)=>{const e=(pos[0]-M[0])*f[2]-(pos[2]-M[2])*f[0]>0?1:-1,w=park?g:f;D=[-e*w[2],0,e*w[0]];A=[0,1,2].map(i=>M[i]-D[i]*r);B=[0,1,2].map(i=>M[i]+D[i]*(r+10))};
+   if(park){M=[g[0]?g[0]>0?50:0:P.x,WALK+14.5,g[2]?g[2]>0?0:-50:P.z];if(dist2(M[0],M[2],P.x,P.z)<17&&wt<20)return false;cross(M,150)}
+   else if(town){over=true;const l=g[0]?near5(P.z):near5(P.x),st=Math.abs((g[0]?P.z:P.x)-l)<13&&Math.abs(Math.atan2(sin(pa-qa),cos(pa-qa)))<.5;if(!st&&wt<20)return false;const d=st?g:f,h=st?WALK+25:y,x=st&&g[2]?l:P.x,z=st&&g[0]?l:P.z;D=mul(d,-1);A=[x+d[0]*165,h,z+d[2]*165];B=[x-d[0]*110,h+9,z-d[2]*110]}
+   else cross([P.x+f[0]*76,Math.max(y,P.y+24),P.z+f[2]*76],100);
+   const k=Math.max(60,d3(pos,A)),h=[sin(hd)*k,0,cos(hd)*k],l=d3(A,B),c=Math.atan2(B[0]-10,B[2]+10)+.9,C=way(c),k2=Math.max(60,d3(B,C)),t=[cos(c)*k2,0,-sin(c)*k2];Q.length=0;Q.push(her([pos[0],pos[1]-lift,pos[2]],h,A,mul(D,k)),her(A,mul(D,l),B,mul(D,l)),her(B,mul(D,k2),C,t));Q.c=c;said2=false;wt=0;pp[0]=P.x;pp[1]=P.z;return true};
+  const fly=dt=>{const far=dist2(P.x,P.z,X,Z)>620||SPACE.on||TEMPLE_IN();SL.hide=far;for(const d of DR){d.it.hide=far;for(const l of d.L)l.it.hide=far}if(far){SL.t.dirty=true;Q.length=0;return}
+  const calm=state==='play'&&!act&&!CUT&&!BOSS.on&&P.y<70&&dist2(P.x,P.z,X,Z)<235;hoT-=dt;let n;
+  if(!Q.length&&calm&&hoT<=0){tries=0;if(!plan()){hoT=1;wt++}}
+  if(!Q.length){ang+=16*dt/108;n=way(ang);spd+=(16-spd)*Math.min(1,dt)}
+  if(Q.length){const q=Q[0],on=Q.length===2;spd+=((Q.length===3?30:on?19:20)-spd)*Math.min(1,dt*.9);const e=.004,l=d3(q.F(Math.min(1,q.u+e)),q.F(q.u))/e||1;q.u=Math.min(1,q.u+spd*dt/l);n=q.F(q.u);
+   if(q.u>=1){Q.shift();if(Q.length===2&&tries<2){const v=Math.atan2(P.x-cam.x,P.z-cam.z)-pa;if(Math.abs(Math.atan2(sin(v),cos(v)))>.5||dist2(P.x,P.z,pp[0],pp[1])>28){tries++;pos[0]=n[0];pos[1]=n[1]+lift;pos[2]=n[2];wt=20;plan()}}else if(!Q.length){ang=Q.c;hoT=said2?55:18}}
+   if(on&&!said2&&calm&&bT<=0){const v=Math.atan2(n[0]-P.x,n[2]-P.z)-Math.atan2(P.x-cam.x,P.z-cam.z);if(over?dist2(n[0],n[2],P.x,P.z)<125:Math.abs(Math.atan2(sin(v),cos(v)))<.7){said2=true;const t=HO[ho++%HO.length];toast('Santa: '+t,6);SND.talk('santa',t);drop()}}}
+  // always clear of the roofs and hills on the way
+  liT-=dt;if(liT<=0){liT=.1;need=0;for(const d of[-6,0,9,18,28,40,54]){const g=groundAt(n[0]+sin(hd)*d,n[2]+cos(hd)*d,250);need=Math.max(need,g+7-n[1]-Math.max(0,d-28)*.3)}}lift+=(need-lift)*Math.min(1,dt*(need>lift?1.7:.8));n[1]+=lift;
+  const dx=n[0]-pos[0],dz=n[2]-pos[2],go=Math.hypot(dx,dz);if(go>1e-4&&go<30){let e=Math.atan2(dx,dz)-hd;e=Math.atan2(sin(e),cos(e));hd+=e*Math.min(1,dt*6);bank+=(clamp(-e*2.4,-.4,.4)-bank)*Math.min(1,dt*2);pitch+=(-(n[1]-pos[1])/go*.8-pitch)*Math.min(1,dt*2)}else if(go>=30)hd=Math.atan2(dx,dz);pos[0]=n[0];pos[1]=n[1];pos[2]=n[2];
+  const p=[pos[0],pos[1]+.5*sin(time*.8),pos[2]],yaw=hd,pit=pitch+.03*sin(time*1.3),rol=bank+.03*sin(time*.9),cy=cos(yaw),sy=sin(yaw),at=(x,y,z)=>{const X1=x*SS,Y1=y*SS-z*SS*sin(pit)+x*SS*sin(rol),Z1=z*SS;return[p[0]+X1*cy+Z1*sy,p[1]+Y1,p[2]-X1*sy+Z1*cy]};G.sl=p;
+  KIT.pose(SL,p[0],p[1],p[2],yaw,pit,rol);
+  for(const d of DR){const b=.10*sin(time*5.2+d.i*1.4),q=at(d.x,1.45+b,d.z);KIT.pose(d.it,q[0],q[1],q[2],yaw,pit-.06*cos(time*5.2+d.i*1.4),rol);for(const l of d.L){const h=at(d.x+l.a,1.45+b-.20,d.z+l.b),fr=l.b>0,a=(fr?-.85:.85)+.55*sin(time*7.5+d.i*1.4+(fr?0:2.2)+(l.a>0?.5:0));KIT.pose(l.it,h[0],h[1],h[2],yaw,pit+a,rol)}}
+  const d=dist2(P.x,P.z,p[0],p[2]);
+  if(BFX.ok()&&d<280){spk+=dt*52;while(spk>1){spk--;const q=at((Math.random()-.5)*2.4,.1+Math.random()*1.2,-2.6-Math.random()*1.2),k=Math.random();BFX.P({x:q[0],y:q[1],z:q[2],vx:-sy*4+(Math.random()-.5)*3,vy:(Math.random()-.4)*2,vz:-cy*4+(Math.random()-.5)*3,L:1.3+1.7*Math.random(),g:1.1,d:.7,s0:(k<.3?2.6:1.3)*(.7+.6*Math.random()),s1:.15,c0:BFX.C(0xffd060,2.8),c1:BFX.C(0xffa020,1.6),f:k<.5?4:0,r:Math.random()*1.5,vr:1.5,fi:.04})}}
+  jT-=dt;if(d<125&&jT<=0&&Q.length===2&&AC&&!S.muted&&SND.say){jT=1.15;const v=Math.atan2(p[0]-P.x,p[2]-P.z)-Math.atan2(P.x-cam.x,P.z-cam.z);try{SND.say('jingle',AC.currentTime+.04,clamp(-sin(v)*1.2,-.9,.9))}catch(e){}}};
+ const drop=()=>{const a=P.yaw+(Math.random()-.5)*.8;let x=P.x+15*sin(a),z=P.z+15*cos(a);[x,z]=safeSpot(x,z);const y=groundAt(x,z,H(x,z)+6),k=Math.random()*4|0;if(bonus)clear();bonus={x,z,y,h:19,t:0,k,it:KIT.put('xm_gift'+k,x,y+19,z,0,{dyn:1}),b:null}};
+ const clear=()=>{const b=bonus;bonus=null;if(!b)return;KIT.drop(b.it);if(b.b)KIT.drop(b.b)};
+ const stepDrop=dt=>{const b=bonus;if(!b)return;b.t+=dt;if(b.h>.32){b.h=Math.max(.32,b.h-dt*(b.h>3?5.4:4));if(BFX.ok()&&Math.random()<dt*40)BFX.P({x:b.x+(Math.random()-.5),y:b.y+b.h+1.6,z:b.z+(Math.random()-.5),vx:0,vy:1,vz:0,L:1.1,g:.5,d:.5,s0:1.3,s1:.2,c0:BFX.C(0xffd060,2.4),c1:BFX.C(0xffa020,1.4),f:4,fi:.04});if(b.h<=.32){b.b=KIT.put('xm_beam',b.x,b.y+.03,b.z,0,{dyn:1});emit(b.x,b.y+.6,b.z,14,FW2,5,.6,.8,3,2);SFX.land()}}
+  KIT.pose(b.it,b.x+(b.h>.4?.8*sin(b.t*2.2)*Math.min(1,b.h/8):0),b.y+b.h+(b.h>.33?0:.14*sin(time*2.2)),b.z,time*1.1,0,b.h>.4?.22*sin(b.t*2.2+1.2):0);
+  if(b.h<1.6&&dist2(P.x,P.z,b.x,b.z)<3.5&&Math.abs(P.y-b.y)<6&&state==='play'){emit(b.x,b.y+1.2,b.z,50,CONF,12,.7,1.6,6,7);SFX.ring();SFX.coin();addCoins(25);addXP(5);toast('A present from Santa! +25 coins',3);save();clear()}else if(b.t>75)clear()};
+ const FW2=[[.92,.94,1],[1,1,1],[.85,.9,1]];
  // ----- once a frame -----
- let hiT=5;G.step=dt=>{hat();flakes(dt);if(SPACE.on)return;const L=got();
+ let hiT=5;G.step=dt=>{hat();flakes(dt);fly(dt);if(SPACE.on)return;stepDrop(dt);const L=got();
   if(!S.xm.hi&&state==='play'&&S.tutAsked&&!act&&!CUT&&bT<=0){hiT-=dt;if(hiT<=0){S.xm.hi=1;save();banner('Merry Christmas!','There is a giant tree in the town park, and 12 presents are hidden on the big island. Your map shows them.','',8)}}
   KIT.pose(G.star,X,Y+13.15,Z,time*.55);
   const near=P.y<60&&dist2(P.x,P.z,X,Z)<260;if(near){const d=dist2(P.x,P.z,BX,BZ),want=d<16?Math.atan2(P.x-BX,P.z-BZ):.6;let e=want-byaw;while(e>Math.PI)e-=T2;while(e<-Math.PI)e+=T2;byaw+=e*Math.min(1,dt*3);wv+=((d<16?1:0)-wv)*Math.min(1,dt*4);const c=cos(byaw),q=sin(byaw),hop=.05*Math.abs(sin(time*2.2))*wv;KIT.pose(bot,BX,BY+hop,BZ,byaw,0,.03*sin(time*1.7));KIT.pose(arm,BX+.60*c+.06*q,BY+hop+1.93,BZ-.60*q+.06*c,byaw,0,-.75+wv*(.95+.32*sin(time*7.5)));
