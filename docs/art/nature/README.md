@@ -59,3 +59,12 @@ leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: style
 - **New surfaces** in the kit shader: 27 ice, 28 snow, 29 armour plate (measured in metres: belts, seams in line, vents, bolts, desert dust at the foot).
 - **Titan Ridge** (`land-titan-ridge.jpg`): metal buildings wear armour plate, rock stands behind and beside the big engine up to its drums, natural arches cross the outer road on both sides.
 - **Earth** (paths, clearings) keeps a warm brown under the purple night.
+
+## True colours at night and Emerald Wilds (version 97)
+- **Animals and people** keep the colours of their drawings under the purple night: their paint (`zooPlastic`) turns the light on them towards white and adds the
+  warm light of the lamps. The same paint is used in every graphics mode. Browns, the hippo's violet and the elephant's grey were taken from the approved drawings.
+- **Earth** uses the same trick (surface 23); the zoo's paths are dry sand (`vGlow` .18).
+- **Emerald Wilds** (`land-emerald-wilds.jpg`): the big cliff is two rings of round rock masses with deep clefts, ledges, moss, ivy, ferns and bushes
+  (`rockwall`, `mass` and `drape` in `LANDS-B5e`, placed in `B5f`; the walls follow the land). `falltop` is the ground above the waterfall. Boulders stand round the pool.
+  Half as many trees again, a little bigger, so the crowns nearly touch from the air.
+- **Temple** (`temple-and-animals.jpg`): warm grey stone, leafy moss over every edge (`moss` now lays `drape` leaves), stone guardians (`zooStone`).
