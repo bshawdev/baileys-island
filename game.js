@@ -1308,11 +1308,11 @@ function treeTrunk(g,x,y,z,s,h,r,arms,hv){
 // one row of broad needles on a pine: every leaf starts at the trunk, bends over the shoulder and hangs out over the row below
 function pineRow(a,x,y,z,R,H,n,ph0,k,r0=.10){
  for(let i=0;i<n;i++){const ph=(i+.16*(hsh(i+ph0,k)-.5))/n*Math.PI*2+ph0,cp=Math.cos(ph),sp=Math.sin(ph),w=R*Math.PI/n*1.22,up=.05*(i%2),c=[[.25,.57,.21],[.21,.51,.20],[.30,.62,.23]][(hsh(i*3.1,k+ph0)*3)|0],m=.92+.05*k;
-  const V=(f,u,q,b)=>{const rr=R*(r0+(1-r0)*Math.pow(clamp(f,0,1.1),.80)),yy=H*(1-1.02*Math.pow(clamp(f,0,1.1),1.45))+q+up,nx=cp*.80,nz=sp*.80,l=Math.hypot(nx,.62,nz);a.push(x+cp*rr-sp*u*w,y+yy,z+sp*rr+cp*u*w,nx/l,.62/l,nz/l,c[0]*m*b,c[1]*m*b,c[2]*m*b,50,u*.45+.5,f*.9+.05)};
+  const V=(f,u,q,b)=>{const F=clamp(f,0,1.1),rr=R*(r0+(1-r0)*Math.pow(F,1.12)),yy=H*(1-1.02*Math.pow(F,1.22))+q+up,nx=cp*.74,nz=sp*.74,l=Math.hypot(nx,.67,nz);a.push(x+cp*rr-sp*u*w*(.35+.65*F),y+yy,z+sp*rr+cp*u*w*(.35+.65*F),nx/l,.67/l,nz/l,c[0]*m*b,c[1]*m*b,c[2]*m*b,50,u*.45+.5,f*.9+.05)};
   for(const e of [-1,1]){const M=()=>V(.5,0,.10,1),B=()=>V(-.02,0,0,.86),U=()=>V(.14,e*.62,0,.90),S=()=>V(.82,e,0,1.04),T=()=>V(1.05,0,.05,1.16);if(e<0){B();M();U();U();M();S();S();M();T()}else{B();U();M();U();S();M();S();T();M()}}}}
 function realTree(g,x,y,z,s,kind,hv){const bark=col(SBART?0x8f5c36:0x6b4a2e),bk={t:T.wood,r:.6};const G=(SBART?[[.36,.70,.18],[.42,.76,.2],[.30,.62,.15],[.46,.74,.22]]:[[.27,.5,.2],[.33,.56,.22],[.24,.44,.18],[.36,.52,.2]])[(hv*4)|0];
  if(kind===0&&BIGW){treeTrunk(g,x,y,z,s,2.5*s,.31*s,0,hv);
-  for(let i=0;i<4;i++){const r=(2.12-.42*i)*s,y0=y+(1.55+i*1.20)*s,h=(2.05-.10*i)*s;g.add(CONE7,col(0),[x,y0+h*.52,z],[r*.74,h*.98,r*.74],[0,i,0],{f:()=>[.07,.21,.075,LEAFT]});pineRow(g.a,x,y0,z,r,h,i<3?9-i:5,hv*6+i*.58,i,i<3?.10:.02)}
+  for(let i=0;i<4;i++){const r=(2.30-.45*i)*s,y0=y+(1.55+i*1.22)*s,h=(2.10-.12*i)*s;g.add(CONE7,col(0),[x,y0+h*.53,z],[r*.60,h*.94,r*.60],[0,i,0],{f:()=>[.07,.21,.075,LEAFT]});pineRow(g.a,x,y0,z,r,h,i<3?9-i:5,hv*6+i*.58,i,i<3?.10:.02)}
   g.add(cylP(0,1,9),col(0),[x,y+6.80*s,z],[.36*s,.92*s,.36*s],[0,hv*3,0],{f:(px,py)=>[.22+.10*py,.52+.16*py,.20+.05*py,LEAFT]});return}
  if(kind===0){
   g.add(TAPER,bark,[x,y+1.5*s,z],[.34*s,3.1*s,.34*s],0,bk);
@@ -9821,6 +9821,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const U={uGlo:{value:(()=>{const t=new TH.DataTexture(new Uint8Array([0,0,0,0]),1,1);t.needsUpdate=true;return t})()},uGK:{value:2.3},uUW:UWU,uDgN:DIG.on,uDg:DIG.tex,uDgH:DIG.h,uAt:{value:tAt},uAv:{value:tAv},uNight:{value:0},uWT:{value:0},uDayW:{value:1}};if(SBART)Object.assign(U,{uRefl:{value:null},uRM:{value:new TH.Matrix4()},uRK:{value:new TH.Vector3()},uHR:{value:0},uHF:{value:0}});
  // ---- the one material everything uses (PBR + the game's tile atlas) ----
  const TOON=sh=>{if(!SBART)return;sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>','float toonNL(float d){return smoothstep('+SF.band0.toFixed(3)+','+SF.band1.toFixed(3)+',d);}\n'+TH.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );','float dotNL = toonNL( dot( geometryNormal, directLight.direction ) );'))};
+ // broad leaves, long leaves and fronds are cut out and lit here, so any model may have them (surfaces 25, 26 and 27)
+ const leafPatch=sh=>{for(const[a,b]of [['#include <common>','#include <common>\n'+LEAFGL],['float t=floor(vTile+.5);','float t=floor(vTile+.5),lfK=t>24.5?t-24.:0.,lfR=0.;if(lfK>.5){t=11.;lfR=lfK<1.5?leafR(vUv2):bladeR(vUv2,lfK+18.);if(lfR>1.)discard;}'],['float em=vGlow*(vGlow<.497','if(lfK>.5)base=lfK<1.5?leafC(vUv2,lfR,base):bladeC(vUv2,lfR,lfK+18.,base);float em=vGlow*(vGlow<.497'],['#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(lfK>.5)normal=lfK<1.5?leafN(normal,vUv2,-vViewPosition):bladeN(normal,vUv2,-vViewPosition,lfK+18.);'],['#include <opaque_fragment>','if(lfK>.5)outgoingLight+=leafS(normal,base)*(.35+.65*uNight)+base*.30*uNight;\n#include <opaque_fragment>']]){if(!sh.fragmentShader.includes(a))console.warn('leaf',a);sh.fragmentShader=sh.fragmentShader.replace(a,()=>b)}};
  function mkMat(o,mo){const m=new TH.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:.85,metalness:0,envMapIntensity:.6},o||{}));if(mo){m.userData.uMo={value:new TH.Vector4()};m.userData.uMc={value:new TH.Vector4()}}
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);if(mo){sh.uniforms.uMo=m.userData.uMo;sh.uniforms.uMc=m.userData.uMc}
    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCol;attribute float aTG;attribute vec2 aUv;varying vec3 vCol;varying float vTile;varying float vGlow;varying vec2 vUv2;varying vec3 vWp;varying float vDs;'+(mo?MORPHG:'varying float vMg;'))
@@ -9858,8 +9860,8 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
      float cur=step(14.5,t)*step(t,15.5),isF=step(.5,t)*step(t,3.5)+cur;vec2 cell=floor(vUv2*(1.+cur*2.));float hs=fract(sin(dot(cell+vec2(t*7.13,t*3.1),vec2(12.9898,78.233)))*43758.5453);
      float on=max(step(2.5,t)*step(t,3.5),step(.5,hs));totalEmissiveRadiance+=pow(mix(vec3(1.,.8,.55),vec3(.55,.78,1.),step(.62,hs)*(1.-step(2.5,t)*step(t,3.5))),vec3(2.2))*uNight*(isF*(1.-raw.a)*on*.8+step(23.5,t)*step(.6,hs)*${SBART?'.4':'1.15'});
      totalEmissiveRadiance+=base*2.*uNight*step(16.5,t)*step(t,18.5)*(1.-raw.a);`+(SBART?'totalEmissiveRadiance+=vec3(.22,.75,1.)*'+SF.winDay.toFixed(2)+'*(1.-uNight)*(isF*(1.-raw.a)+step(23.5,t));':'')).replace('#include <opaque_fragment>',(SBART?RFS:'')+(BIGW?'if(t<.5||t>3.5&&t<4.5||t>11.5&&t<12.5){float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.7*(1.-min(max(em-.25,0.)*2.,1.))*max(0.,pk-.84);}\n':'')+'#include <opaque_fragment>');
-   if(BIGW)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',GLOA('vWp','uNight','(t>4.5&&t<5.5?.10:1.)*(1.-min(1.,em*1.2))')+'#include <opaque_fragment>');TOON(sh)};
-  m.customProgramCacheKey=()=>(SBART?'bs34':'bi25')+(o&&o.polygonOffset?'r':'')+(mo?'m':'');return m}
+   if(BIGW)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',GLOA('vWp','uNight','(t>4.5&&t<5.5?.10:1.)*(1.-min(1.,em*1.2))')+'#include <opaque_fragment>');if(BIGW&&!m.userData.noLeaf)leafPatch(sh);TOON(sh)};
+  m.customProgramCacheKey=()=>(SBART?'bs35':'bi25')+(o&&o.polygonOffset?'r':'')+(mo?'m':'');return m}
  const HULL=new TH.ShaderMaterial({uniforms:{uC:{value:new TH.Vector3()},uPx:{value:new TH.Vector2(.004,.004)},uCol:{value:new TH.Color(0x303c49)}},side:TH.BackSide,toneMapped:false,
   vertexShader:'uniform vec3 uC;uniform vec2 uPx;void main(){vec3 rd=position-uC;vec3 d=normalize(mix(normal,rd/max(length(rd),1e-4),.7));vec4 pv=modelViewMatrix*vec4(position,1.);vec3 dv=mat3(modelViewMatrix)*d;vec4 cp=projectionMatrix*pv;vec2 sd=(projectionMatrix*vec4(dv,0.)).xy;float k=smoothstep(95.,30.,-pv.z);if(dot(sd,sd)>1e-10)cp.xy+=normalize(sd)*uPx*cp.w*k;gl_Position=cp;}',
   fragmentShader:'uniform vec3 uCol;void main(){gl_FragColor=vec4(uCol,1.);\n#include <colorspace_fragment>\n}'});
@@ -10008,12 +10010,11 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
   const plantMat=mkMat(),compilePlant=plantMat.onBeforeCompile;
   plantMat.onBeforeCompile=sh=>{
    compilePlant(sh);sh.uniforms.uSee=SEEU;
-   if(BIGW)for(const[a,b]of [['#include <common>','#include <common>\n'+LEAFGL],['float t=floor(vTile+.5);','float t=floor(vTile+.5),lfK=t>24.5?t-24.:0.,lfR=0.;if(lfK>.5){t=11.;lfR=lfK<1.5?leafR(vUv2):bladeR(vUv2,lfK+18.);if(lfR>1.)discard;}'],['float em=vGlow*(vGlow<.497','if(lfK>.5)base=lfK<1.5?leafC(vUv2,lfR,base):bladeC(vUv2,lfR,lfK+18.,base);float em=vGlow*(vGlow<.497'],['#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(lfK>.5)normal=lfK<1.5?leafN(normal,vUv2,-vViewPosition):bladeN(normal,vUv2,-vViewPosition,lfK+18.);'],['*rim*rim*.6);','*rim*rim*(lfK>.5?.26:.6));'],['// Bolt\'s own light must','if(lfK>.5)outgoingLight+=leafS(normal,base)*(.35+.65*uNight)+base*.30*uNight;\n    // Bolt\'s own light must']]){if(!sh.fragmentShader.includes(a))console.warn('leaf',a);sh.fragmentShader=sh.fragmentShader.replace(a,()=>b)}
    // leaves between the camera and Bolt open up, so a tree never hides him; low flowers at his feet stay whole
    sh.fragmentShader='uniform vec4 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    if(uSee.w>0.){vec3 hv=uSee.xyz-cameraPosition,pv=vWp-cameraPosition;float hs=dot(pv,hv)/dot(hv,hv),hq=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(hs>.02&&hs<.94){float hd=length(pv-hv*hs),hr=uSee.w*(.4+.6*hs);if(hd<hr&&max(smoothstep(hr*.5,hr,hd),1.-smoothstep(-.4,-.05,(pv.y-hv.y*hs)/(max(hs,.25)*uSee.w)))<hq)discard;}if(smoothstep(1.3,3.,length(pv))<hq)discard;}`).replace('#include <opaque_fragment>',`
     float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-    outgoingLight+=(1.-uNight)*base*.15+uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*.6);
+    outgoingLight+=(1.-uNight)*base*.15+uNight*(base*.34+${pine?'vec3(.056,.16,.075)':'vec3(.035,.18,.32)'}*rim*rim*${BIGW?'(lfK>.5?.26:.6)':'.6'});
     ${pine?'outgoingLight-=reflectedLight.directSpecular*.86;':''} // needles do not shine
     // Bolt's own light must not burn white spots into leaves right above him
     float pk=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));outgoingLight/=1.+1.5*max(0.,pk-.5);
@@ -10093,7 +10094,7 @@ const heroL=new TH.PointLight(0xc6dcff,0,26,1.6);scene.add(heroL);
  const TRLT=BIGW?(()=>{const W=LAND.wilds,n=400,S=350,a=new Uint16Array(n*n),A=LROADS.filter(q=>q.L===W).map(q=>{const p=q.p.map(([x,z])=>[x-W.x,z-W.z]);return{p,w:q.w/2+(q.kind==='trail'?0:.7),x0:Math.min(...p.map(v=>v[0]))-14,x1:Math.max(...p.map(v=>v[0]))+14,z0:Math.min(...p.map(v=>v[1]))-14,z1:Math.max(...p.map(v=>v[1]))+14}});
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=((i+.5)/n*2-1)*S,v=((j+.5)/n*2-1)*S;let d=Math.hypot(Math.max(Math.abs(u-96)-21,0),Math.max(Math.abs(v-41)-7,0))-4.5;for(const q of A)if(u>q.x0&&u<q.x1&&v>q.z0&&v<q.z1)d=Math.min(d,lineD(u,v,q.p)-q.w);a[j*n+i]=TH.DataUtils.toHalfFloat(clamp(d,-9,9))}
   const t=new TH.DataTexture(a,n,n,TH.RedFormat,TH.HalfFloatType);t.magFilter=t.minFilter=TH.LinearFilter;t.needsUpdate=true;return t})():null;
- const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;
+ const groundMat=mkMat(),compileGround=groundMat.onBeforeCompile;groundMat.userData.noLeaf=true;
  groundMat.customProgramCacheKey=()=>'ground93';
  groundMat.onBeforeCompile=sh=>{
   compileGround(sh);
