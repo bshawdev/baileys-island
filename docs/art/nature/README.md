@@ -84,3 +84,15 @@ leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: style
 - **Farm** (`old-farm-station.jpg`): the farmhouse (`cot_f`) has white siding, a veranda along the whole front, a brick chimney and hanging lanterns. Barn walls are upright boards,
   the back is finished too. Surface 31 is painted boards (lying, or upright where uv.x is 7). Sunflowers have two rows of pointed petals and a round dark heart, pumpkins ten ribs.
 - **Cottages** (`old-landmarks-builds.jpg`) keep smooth walls; their window frames and doors are warm wood now.
+
+## Night light, airport, stadium and bridges (version 100)
+- **Moonlight** comes in from the side (`MOONL`, 43 degrees high), so walls, roofs and robots have a light and a shaded side. Painted kit surfaces that shine a little by themselves
+  follow the same light (`uLd`, `uFm.x`): warm white in the light, lavender in the shade, a bright line along upper edges.
+- **Lamps and neon** (glow above .93): a hot heart and a deep edge. Golden light keeps its colour in the last picture step instead of washing out to peach. The glow around lamps
+  is tighter (`mkGlow`), so dark things next to them stay dark. Highlights on glossy paint are white and can no longer turn dark in the middle.
+- **Airport** (`old-airport-stadium.jpg`, `LANDS-B18`): the open hangar has a real inside (vault, ribs, plates, lamps, tool corner), new luggage cart, fuel trailer and wheels (`wh`).
+- **Stadium:** team benches under a round glass roof, scoreboard 28 % bigger with three lamps below, handrails with posts.
+- **Flower beds** at buildings carry big blossoms on the bushes (`P.blooms`).
+- **Bridges from below** (`below` and the roundabout in `LANDS-B2`): ribs, beams and lamps.
+- **Balloons, airship and sailing boats** are smooth (`smo` puts more rings between the given ones).
+- **Steep banks:** the edge between turf and sand follows the height of each pixel, so it grows no spikes.
