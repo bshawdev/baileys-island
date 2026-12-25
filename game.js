@@ -18775,7 +18775,7 @@ const XMAS=(()=>{
  const BODY=[[2.30,1.00],[2.42,1.38],[2.30,1.72],[2.0,1.86],[1.5,1.78],[.95,1.52],[.3,1.42],[-.35,1.56],[-.95,1.98],[-1.5,2.42],[-2.0,2.62],[-2.42,2.55],[-2.55,2.25],[-2.42,1.70],[-2.22,1.15],[-1.95,.72],[-1.5,.56],[1.5,.56],[2.05,.68]];
  KIT.def('xm_sleigh',{h:5,r:6,near:170,far:1300,dyn:1,two:true,hi:g=>sleigh(g),lo:g=>sleigh(g,1)});
  function sleigh(g,lo){const HWX=1.22,BL=lo?SPHM:SPHB;
-  for(const s of [-1,1]){g.wall(RED,BODY,s*HWX-.09,s*HWX+.09,{side:1,m:GLO.m});const T=BODY.concat([BODY[0]]).map(([z,y])=>[s*(HWX+.02),y,z]);g.tube(GOLD,T,.125,{seg:lo?5:9,sub:lo?1:2,m:GMT.m});
+  for(const s of [-1,1]){g.wall(RED,BODY,s*HWX-.09,s*HWX+.09,{side:1,m:GLO.m});const T=BODY.concat([BODY[0]]).map(([z,y])=>[s*(HWX+.075),y,z]);g.tube(GOLD,T,.125,{seg:lo?5:9,sub:lo?1:2,m:GMT.m});
    if(!lo){for(const[z,y,l,r]of [[1.05,1.08,.95,.06],[-1.05,1.42,1.15,.20]])g.rb(CY,s*(HWX+.12),y,z,.07,.15,l,.03,[-r,0,0])}else{g.box(CY,s*(HWX+.12),1.08,1.05,.07,.16,.95);g.box(CY,s*(HWX+.12),1.42,-1.05,.07,.16,1.15)}
    // the runner with its curled nose
    g.tube(GOLD,[[s*1.02,.42,-2.95],[s*1.02,.10,-2.75],[s*1.02,0,-2.1],[s*1.02,0,0],[s*1.02,0,2.1],[s*1.02,.12,2.85],[s*1.02,.55,3.20],[s*1.02,.98,2.98],[s*1.02,.96,2.62],[s*1.02,.74,2.62]],.135,{seg:lo?5:10,sub:lo?1:4,m:GMT.m});for(const z of [-1.35,1.25])g.tube(GOLD,[[s*1.02,0,z],[s*1.08,.62,z-.05]],[.12,.10],{seg:8,sub:1,m:GMT.m})}
