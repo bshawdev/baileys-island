@@ -4290,7 +4290,7 @@ if(BIGW){
   // boulders and plants on the banks of the pool
   for(let i=0;i<30;i++){const a=i/30*6.283+.1*hsh(i,2),r=i%2?24.4+.8*hsh(i,3):26.6+1.8*hsh(i,3),u=106+r*Math.cos(a),v=-106+r*Math.sin(a),b=(Math.cos(a)-Math.sin(a))*.7071;if(b>.62||lineD(u,v,L.river)<13)continue;const h=landH(L,X(u),Z(v));KIT.put('jrock',X(u),h-.5,Z(v),i*2.1,{s:i%4?.5+.35*hsh(i,5):1.05+.5*hsh(i,5),nobox:i%4});if(i%2){const R=r+4.5;KIT.put(i%4===1?'jbush':'broad',X(106+R*Math.cos(a)),landH(L,X(106+R*Math.cos(a)),Z(-106+R*Math.sin(a)))-.15,Z(-106+R*Math.sin(a)),i,{s:1.1+.5*hsh(i,7),nobox:1})}}
   // the secret cave: a hall of rock with crystals and mushrooms that light it up
-  {const GLOWS=[[-5.6,2.2,-8.6,[.05,.42,.62],3.4],[5.4,2.2,-11.2,[.42,.12,.72],3.6],[-5.2,2.2,-15.2,[.42,.12,.72],3.2],[4.9,2.0,-17.6,[.05,.42,.62],3.2],[0,2.4,-17.2,[.80,.46,.10],4.6],[-1.5,9.6,-11,[.05,.42,.62],2.6],[2.2,9.2,-15,[.42,.12,.72],2.6]],
+  {const GLOWS=[[-5.6,2.2,-8.6,[.05,.42,.62],3.4],[5.4,2.2,-11.2,[.42,.12,.72],3.6],[-5.2,2.2,-15.2,[.42,.12,.72],3.2],[4.9,2.0,-17.6,[.05,.42,.62],3.2],[0,2.4,-19.4,[.80,.46,.10],4.6],[-1.5,9.6,-11,[.05,.42,.62],2.6],[2.2,9.2,-15,[.42,.12,.72],2.6]],
     lit=(c,x,y,z,k)=>{const o=[c[0]*k,c[1]*k,c[2]*k,c[3]];for(const[X,Y,Z,q,r]of GLOWS){const f=Math.exp(-((x-X)**2+(y-Y)**2+(z-Z)**2)/(r*r));for(let i=0;i<3;i++)o[i]=Math.min(1,o[i]+q[i]*f)}return o},
     WV=[[-4.5,10.4,12.6],[-5.3,7.9,10.2],[-6.6,7.0,9.1],[-9.6,7.3,9.5],[-12.8,6.7,8.7],[-16.2,7.0,9.0],[-19,6.0,7.6],[-20.9,4.1,5.2],[-21.8,1.8,2.4],[-22,.05,.1]],
     P0=(u,v)=>{const t=clamp(v,0,1)*(WV.length-1),i=Math.min(WV.length-2,Math.floor(t)),f=t-i,q=[0,1,2].map(k=>lerp(WV[i][k],WV[i+1][k],f)),p=Math.PI*u,c=Math.cos(p),s=Math.sin(p),n=1+(.055*Math.sin(p*5+q[0]*.9)+.045*Math.sin(p*9-q[0]*1.7)+.03*Math.sin(q[0]*2.3+p*2))*Math.min(1,t);return[-q[1]*Math.sign(c)*Math.pow(Math.abs(c),.78)*n,1.2+q[2]*Math.pow(s,.82)*n,q[0]+.35*Math.sin(p*7+t)]},
@@ -4300,15 +4300,15 @@ if(BIGW){
      g.sheet(col0,P0,44,38,{t:5,flip:true});
      // the floor: worn stone, with flat slabs that lead to the treasure
      g.sheet((u,v)=>{const x=(u-.5)*17,z=lerp(1.4,-22,v);const c=lit(ROCK,x,1.5,z,.62+.3*hsh(Math.round(x*1.7),Math.round(z*1.7)));c[3]=0;return c},(u,v)=>{const x=(u-.5)*17,z=lerp(1.4,-22,v),e=Math.max(0,z+.9+.5*Math.sin(x*1.3)+.3*Math.sin(x*2.9));return[x,1.46+.05*Math.sin(x*1.9+z)*Math.sin(z*1.3)-1.05*e*e,z-.25*e]},22,32,{t:5});
-     for(let i=0;i<7;i++){const z=-5.0-i*1.62,c=lit(Q.STN3,0,1.6,z,1);c[3]=0;g.rb(c,.35*Math.sin(i*2.1),1.52,z,2.5+.5*hsh(i,3),.16,1.32,.07,[0,.18*(hsh(i,5)-.5),0],Q.MS)}
-     g.prism(ngon(2.1,14),[[1.4,1],[1.85,.96],[1.95,.88]].map(r=>[r[0],r[1],0,-17.4]),lit(Q.STN3,0,1.6,-17.4,1),Q.MS);
+     for(let i=0;i<8;i++){const z=-5.0-i*1.68,c=lit(Q.STN3,0,1.6,z,1);c[3]=0;g.rb(c,.35*Math.sin(i*2.1),1.52,z,2.5+.5*hsh(i,3),.16,1.32,.07,[0,.18*(hsh(i,5)-.5),0],Q.MS)}
+     g.prism(ngon(2.1,14),[[1.4,1],[1.85,.96],[1.95,.88]].map(r=>[r[0],r[1],0,-19.8]),lit(Q.STN3,0,1.6,-19.8,1),Q.MS);
      clump(g,-6.0,1.5,-8.6,.35,1,.1,1.25,CYA,1);clump(g,5.8,1.5,-11.4,-.35,1,.1,1.35,VI,2);clump(g,-5.7,1.5,-15.4,.35,1,0,1.1,VI,3);clump(g,5.2,1.5,-17.9,-.4,1,.2,1.0,CYA,4);clump(g,-1.6,10.3,-11,.1,-1,.1,.95,CYA,5);clump(g,2.4,9.8,-15,-.1,-1,.1,.9,VI,6);clump(g,6.6,5.2,-14.4,-1,.25,.1,.75,CYA,7);clump(g,-6.8,5.6,-11.6,1,.2,.1,.75,VI,8);
      // stone teeth
      for(let i=0;i<11;i++){const x=(hsh(i,1)-.5)*10,z=-6.6-13*hsh(i,2),q=P0(clamp(.5+x/14,0,1),.5),l=1.1+1.9*hsh(i,3),c=lit(ROCK,x,8.6,z,.8),y=8.9-.055*x*x;g.prism(ngon(.42+.25*hsh(i,4),7),[[y+.9,1.25,x,z],[y-.2,.9,x,z],[y-l*.6,.42,x+.05,z],[y-l,.03,x+.05,z]],c,Q.MS)}
      for(const[x,z,h]of [[-6.3,-12.2,1.7],[-5.9,-12.9,1.0],[6.2,-8.0,1.5],[5.6,-14.4,1.2],[-4.6,-18.6,1.5],[3.6,-19.2,1.1]])g.prism(ngon(.6,8),[[1.3,1.1],[1.3+h*.4,.66],[1.3+h*.8,.3],[1.3+h,.05]].map(r=>[r[0],r[1],x,z]),lit(ROCK,x,1.8,z,.85),Q.MS);
      for(const x of [-6.6,-4.4,3.9,6.4])Q.vine(g,x,10.6-.03*x*x,-5.0,2.2+1.6*hsh(x,1),x)}});
    KIT.put('fallcave',F.x,0,F.z,F.yaw,{keep:1,nobox:1})}
-  KIT.put('gold',...F.at(0,1.9,-17.4),F.yaw,{keep:1,s:1.25});for(const[x,z,s]of [[4.9,-8.4,1.1],[-5.0,-10.6,.8],[-3.9,-17.0,.9],[4.0,-14.2,.7]])KIT.put('shroom',...F.at(x,1.42,z),x,{keep:1,s});for(const s of [-1,1])KIT.put('stonelamp',...F.at(s*3.3,1.42,-15.6),F.yaw,{keep:1,s:.8})}
+  KIT.put('gold',...F.at(0,1.9,-19.8),F.yaw,{keep:1,s:1.15});for(const[x,z,s]of [[4.9,-8.4,1.1],[-5.0,-10.6,.8],[-4.6,-13.1,.9],[4.0,-14.2,.7]])KIT.put('shroom',...F.at(x,1.42,z),x,{keep:1,s});for(const s of [-1,1])KIT.put('stonelamp',...F.at(s*3.6,1.42,-17.7),F.yaw,{keep:1,s:.8})}
  // ----- keep-out circles, then homes and landmarks -----
  const KO=[[96,112,66],[96,40,30],[106,-106,30],[130,-130,30],[146,-146,30],[-24,178,33]],free=(u,v,r=3,rd=3)=>q4(u,v)<coastR(L,u,v)-16&&landRoadD(L,X(u),Z(v))>rd&&lineD(u,v,L.river)>11+r&&!KO.some(([a,b,k])=>dist2(a,b,u,v)<k+r)&&!SPANS.some(o=>o.kind!=='stair'&&lineD(X(u),Z(v),o.p)<o.w/2+3+r);
  const home=(n,u,v,yaw,r,o)=>{KO.push([u,v,r]);KIT.put(n,X(u),gy(u,v),Z(v),yaw,o)};
