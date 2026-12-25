@@ -68,3 +68,11 @@ leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: style
   (`rockwall`, `mass` and `drape` in `LANDS-B5e`, placed in `B5f`; the walls follow the land). `falltop` is the ground above the waterfall. Boulders stand round the pool.
   Half as many trees again, a little bigger, so the crowns nearly touch from the air.
 - **Temple** (`temple-and-animals.jpg`): warm grey stone, leafy moss over every edge (`moss` now lays `drape` leaves), stone guardians (`zooStone`).
+
+## The camera at cliffs and the cave behind the waterfall (version 98)
+- **Camera:** rock is not drawn from inside, so with a cliff right behind Bolt the camera stays low and looks through it. Pieces with `see:true` open up between
+  the camera and Bolt; the hole gets 2.5 times wider while there is rock on the line of sight (`cam.ins`). New rocks need `see:true`. Grass and pebbles that lie
+  higher than Bolt inside that hole are hidden (`lit` in the meadow code).
+- **Secret cave** (`fallcave` in `LANDS-B5f`): one sheet for the walls, one for the floor, light painted into the corner colours (`GLOWS`). The land is cut out for it
+  in `W.h` (block A), wide enough for the 5 m grid; the roof is a set of boxes (`F.roof`).
+- **Foam at the foot of the fall** is surface 3 of the light effects: arcs that move outwards, a lace of thin lines and a white middle.
