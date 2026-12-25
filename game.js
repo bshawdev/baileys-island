@@ -1100,7 +1100,7 @@ const RD=new GB();RD.pieces=[];(g=>{for(const r of ROADS){const town=inTown(r[0]
  // and at the airport (docs/art/ref/old-airport-stadium.jpg): bars at both ends, arrows and dashes along the middle. Painted on the road itself: a sheet floating above it would vanish at a low angle
  if(BIGW){const M=col(0xf4f6ff,.6),b=(x,z,w,d)=>g.add(BOX,M,[x,H(x,170)+.2,170+z],[w,.02,d]);for(let i=-9;i<=9;i++)if(![6,8,9].includes(Math.abs(i)))b(i*10.6,0,5,.9);
   // runway numbers, to be read by whoever comes in to land: 09 from the west, 27 from the east
-  const NUM={0:['111','101','101','101','111'],9:['111','101','111','001','111'],2:['111','001','111','100','111'],7:['111','001','001','001','001']};for(const[s,N]of [[-1,[0,9]],[1,[2,7]]])N.forEach((n,k)=>NUM[n].forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='1')b(s*(93.4-j*1.12+.0),-s*((k-.5)*4.1+(i-1)*1.05),1.14,1.07)})));
+  const NUM={0:['111','101','101','101','111'],9:['111','101','111','001','111'],2:['111','001','111','100','111'],7:['111','001','001','001','001']};for(const[s,N]of [[-1,[0,9]],[1,[2,7]]])N.forEach((n,k)=>NUM[n].forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='1')b(s*(88.92+j*1.12),-s*((k-.5)*4.1+(i-1)*1.05),1.14,1.07)})));
   for(const s of [-1,1]){for(let k=0;k<8;k++)b(s*101,-7.7+k*2.2,8,1.2);for(const u of [64,81]){b(s*u,0,4.6,1);const x=s*(u-2.4),y=H(x,170)+.212,A=[x-s*3.4,y,170],p=[x,y,171.9],q=[x,y,168.1];g.tri(A,s>0?p:q,s>0?q:p,M,[[0,0],[0,0],[0,0]],T.plain)}}}
  if(!BIGW)for(const x of [-104,104])for(let k=-4;k<=4;k++)ribbon(g,[[x-4,170+k*2.1],[x+4,170+k*2.1]],.9,col(0xf4f4f4),.3,0);
  // zebra crossings
