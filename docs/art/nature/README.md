@@ -76,3 +76,11 @@ leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: style
 - **Secret cave** (`fallcave` in `LANDS-B5f`): one sheet for the walls, one for the floor, light painted into the corner colours (`GLOWS`). The land is cut out for it
   in `W.h` (block A), wide enough for the 5 m grid; the roof is a set of boxes (`F.roof`).
 - **Foam at the foot of the fall** is surface 3 of the light effects: arcs that move outwards, a lace of thin lines and a white middle.
+
+## Mountain and farm (version 99)
+- **Mountain** (`mountain.jpg`): surface 9 of the kit is violet slate, warm in the light and blue in the shade, with thin upright cracks (uv: metres along a column's faces and up).
+  The bare walls between the columns use the same drawing in the ground shader (`else if(mountain)`). Turf on the ledges is a thick cushion of grass with a fringe of blades
+  (`shard` in `LANDS-B37`, surface 30). On steep turf the printed flowers and pebbles of the grass tile are left out, because they were stretched.
+- **Farm** (`old-farm-station.jpg`): the farmhouse (`cot_f`) has white siding, a veranda along the whole front, a brick chimney and hanging lanterns. Barn walls are upright boards,
+  the back is finished too. Surface 31 is painted boards (lying, or upright where uv.x is 7). Sunflowers have two rows of pointed petals and a round dark heart, pumpkins ten ribs.
+- **Cottages** (`old-landmarks-builds.jpg`) keep smooth walls; their window frames and doors are warm wood now.
