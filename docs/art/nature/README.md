@@ -42,3 +42,14 @@ green, spiky blades, blob bushes, plain blue sea), which is what we're replacing
 Leaves are flat cards whose outline, veins, curve and shine are drawn by the shader (`LEAFGL` in `game.js`). Surface 25 is a round
 leaf, 26 a long leaf with ribs, 27 a feathered frond (in the building kit: styles 19, 20, 21, and 22 for mushroom caps).
 `leafDome` builds round crowns and bushes, `pineRow` the skirts of a pine, `longLeaf` ferns and palms, `KB.petal` single petals.
+
+## Version 94: sea, ponds, bushes and flowers
+
+- **Sea** (`waterMat` in `game.js`): four sets of waves with sharp, short crests; the side that looks at the camera is dark, the back is
+  lit, thin crests let light through. Neon light only lies on the waves in small pieces. The volcano is mirrored in broken glints.
+- **Ponds** (where `pond` is above 0): dark glass with slow ripples. The four nearest lanterns (`OLD_T.plamp`) are mirrored as upright
+  streaks, each with a pink or blue one beside it (`uPl`). The lake has boulders, lily pads and pink water lilies along its edge (B37).
+- **Bushes and flowers**: `leafyBush` (small ones in the meadows, big ones along roads), `flowerClump` (daisies, pink flowers, tulips) and
+  `bloom` (one flower with round petals) follow `bushes.jpg` and `flowers.jpg`. Planters, tubs and beds use the same `bloom`.
+- **Pictures made from the game**: the world map (`MAPIMG`), the light pools (`GLOI`, `GLOY`) and the teleport postcards (`PCARD`) are photos of the
+  finished world. Take them again when places or lamps change.
