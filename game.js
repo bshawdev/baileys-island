@@ -1046,6 +1046,7 @@ function terrainColor(h,x,z,sl){
  if(SBART&&h<4.1&&(Math.abs(x)>500||Math.abs(z)>500||dist2(x,z,...ISLET)<50)&&pondDistance(x,z)>6){
   if(BIGW)for(const p of PLOTS)if(dist2(x,z,p.x,p.z)<47)return grass; // the building plots are lawn right up to the beach
   const drift=.56*Math.sin(.17*x+.09*z)+.34*Math.cos(.29*z-.13*x);
+  if(BIGW&&dist2(x,z,...ISLET)<54)return mix(mix(wet,sand,sstep(-1,.65,h)),grass,sstep(.62+.45*drift,1.35+.45*drift,h)); // the lighthouse stands on a green island
   return mix(mix(wet,sand,sstep(-1,.65,h)),grass,sstep(1.64+drift,3.32+drift,h))
  }
  // Inland banks are turf down to the waterline, with a darker wet margin.
@@ -1373,7 +1374,8 @@ function plant(id,x,y,z,s,angle){
  if(!groves.has(key))groves.set(key,{id,items:[]});
  groves.get(key).items.push({piece:W.pieces[W.pieces.length-1],x,y,z,s,angle});
 }
-function tree(x,z,s,kind){if(BIGW&&MTN.near(x,z)&&H(x,z)>9&&MTN.rock(x,z)>.25){treeGeo0(NULLGB,x,0,z,s,kind);return}grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/kenneytrees|nort/.test(location.hash)){
+let noTree=0; // places on Lighthouse Island that the draw gave a tree; the island has its own
+function tree(x,z,s,kind){if(BIGW&&MTN.near(x,z)&&H(x,z)>9&&MTN.rock(x,z)>.25){treeGeo0(NULLGB,x,0,z,s,kind);return}if(BIGW&&dist2(x,z,...ISLET)<54){treeGeo0(NULLGB,x,0,z,s,kind);noTree++;return}grp(x,z,1.2*s,'tree');const y=H(x,z);if(R3&&SBART&&!/kenneytrees|nort/.test(location.hash)){
  treeGeo0(NULLGB,x,y,z,s,kind);
  plant(kind===0?0:kind===4?4:1,x,y,z,s,hsh(x,z)*6.28)
  }else treeGeo(W,x,y,z,s,kind);const t={x,z,r:.7*s,top:y+7*s};trees.push(t);W.cur.tr.push(t);ungrp()}
@@ -2439,7 +2441,7 @@ for(const[bx,bz]of [[25,-25]])for(let k=0;k<10;k++){const a=k/10*Math.PI*2,x=bx+
 
 const BEACONS={t1:[0,44],t2:[75,100],t3:[0,145],t4:[-70,185],t5:[0,360],f1:[50,25],k1:[-100,-62],m1:[75,-50],m2:[70,185],m3:[-702,100],m4:[-345,0],m5:[-205,8],m6:[100,40],m7:[25,2],m8:[-832,160],m9:[150,350],m10:[30,150],m11:[-20,185],m12:[-100,-30],m13:[0,262],m14:[-50,0],m15:[160,0],m16:[245,-245],m17:[290,250],m18:[330,215],m19:[100,185],m20:[-215,12]};
 if(BIGW)Object.assign(BEACONS,{r2:[LAND.wilds.x+66,LAND.wilds.z+33],c2:[LAND.titan.x+9,LAND.titan.z-226],h2:[LAND.nova.x+28,LAND.nova.z+124],p2:[-45,150],b2:[LAND.coral.x,LAND.coral.z+262]});
-let tries=0;while(trees.length<380&&tries<14000){tries++;const x=(R()*2-1)*430,z=(R()*2-1)*430,h=H(x,z);
+let tries=0;while(trees.length+noTree<380&&tries<14000){tries++;const x=(R()*2-1)*430,z=(R()*2-1)*430,h=H(x,z);
  if(h<2.4||h>50||Math.abs(x)<126&&Math.abs(z)<126)continue;if(Math.abs(z-170)<24&&Math.abs(x)<128)continue;if(nearRoad(x,z,8))continue;
  if(SPOTS.some(s=>dist2(s.x,s.z,x,z)<6))continue;if(windmills.some(w=>dist2(w.x,w.z,x,z)<9))continue;if(Object.values(BEACONS).some(b=>dist2(b[0],b[1],x,z)<10))continue;
 if(dist2(x,z,-175,-225)<8||inZone(x,z,8)||dist2(x,z,ZC[0],ZC[1])<150||Math.abs(x-STAD[0])<54&&Math.abs(z-STAD[1])<78)continue;tree(x,z,.8+R()*.65,R()<.4?1+((R()*3)|0):0)}
@@ -2452,6 +2454,7 @@ const ENCL=[],ROOMS=[];
   const coasts=[[...BEAR,71],[...TIGER,71],[...ISLET,43],[...SHOP,126],
    ...PLOTS.map(p=>[p.x,p.z,61]),[...HQ,195]];
   for(const [cx,cz,outer] of coasts){
+   if(BIGW&&cx===ISLET[0])continue; // round boulders of its own (LANDS-B19)
    for(let i=0;i<10;i++){
     const a=.27+i*Math.PI/5+.38*hsh(cx,i),dx=Math.cos(a),dz=Math.sin(a);
     if((cx===HQ[0]&&dx>0&&Math.abs(dz)<.15)||(cx===SHOP[0]&&dz>0&&Math.abs(dx)<.17))continue;
@@ -4150,21 +4153,21 @@ if(BIGW){
  const L=LAND.wilds,Q=L.K,C=col,H2=Math.PI/2,X=u=>L.x+u,Z=v=>L.z+v,g0=L.g,gy=(u,v)=>landH(L,X(u),Z(v));
  // ----- Temple of the Emerald Guardian: a stepped pyramid of mossy blocks. +z is the front -----
  const TI=[[0,8.5,42],[8.5,19,33],[19,29.5,25],[29.5,39,17.5],[39,47,11],[47,54,6]];
- KIT.def('temple',{two:true,h:56,r:62,near:420,far:3400,hi:g=>{const S=[Q.STN,Q.STN2,Q.STN3],q=(i,k)=>hsh(i*1.7+.3,k*3.9+.7);let n=0;
-   TI.forEach(([y0,y1,h],t)=>{const H=y1-y0;g.rb(Q.STN2,0,(y0+y1)/2-.05,0,h*2-7,H,h*2-7,1,0,Q.MS);const m=Math.max(2,Math.round(h*2/9.6)),w=h*2/m;
-    for(let sd=0;sd<4;sd++){const a=sd*H2,sn=Math.sin(a),cs=Math.cos(a);for(let i=0;i<m;i++){const u=-h+w*(i+.5),rows=t<3?2:1;for(let r=0;r<rows;r++){n++;const uu=u+(r&1?w*.14:0),d=6+1.2*q(n,1),z=h-d/2+.5*q(n,2)-(r?.9:0),hh=H/rows,yy=y0+hh*(r+.5);if(sd===0&&t===1&&Math.abs(uu)<8.6)continue;if(sd===0&&t===3&&Math.abs(uu)<4)continue;
-       g.rb(S[n%3],uu*cs+z*sn,yy,-uu*sn+z*cs,w*(.98+.05*q(n,3)),hh+.35,d,.75,[(q(n,4)-.5)*.05,a+(q(n,5)-.5)*.06,(q(n,6)-.5)*.04],Q.MS)}
-      if((i+sd+t)%2===0&&!(sd===0&&Math.abs(u)<12)){const z=h+.32;Q.moss(g,u*cs+z*sn,y1-.12,-u*sn+z*cs,a,w*.78,n)}}}});
+ KIT.def('temple',{two:true,h:56,r:62,near:420,far:3400,hi:g=>{const S=[C(0x8b7f9a,.15),C(0x776b88,.14),C(0x9a8fa8,.16)],q=(i,k)=>hsh(i*1.7+.3,k*3.9+.7);let n=0;
+   TI.forEach(([y0,y1,h],t)=>{const H=y1-y0;g.rb(S[1],0,(y0+y1)/2-.05,0,h*2-7,H,h*2-7,1,0,Q.MS);const m=Math.max(2,Math.round(h*2/9.6)),w=h*2/m;
+    for(let sd=0;sd<4;sd++){const a=sd*H2,sn=Math.sin(a),cs=Math.cos(a);for(let i=0;i<m;i++){const u=-h+w*(i+.5),rows=t<3?2:1;for(let r=0;r<rows;r++){n++;const uu=u+(r&1?w*.14:0)+(sd&1?.17:0),d=6+1.2*q(n,1),z=h-d/2+.5*q(n,2)-(r?.9:0)+sd*.07,hh=H/rows,yy=y0+hh*(r+.5);if(sd===0&&t===1&&Math.abs(uu)<8.6)continue;if(sd===0&&t===3&&Math.abs(uu)<4)continue;
+       g.block(S[(n+(q(n,7)>.6?1:0))%3],uu*cs+z*sn,yy-hh/2-.1,-uu*sn+z*cs,w*(1.0+.05*q(n,3)),hh+.3+.35*(r===rows-1?q(n,8):0),d,a+(q(n,5)-.5)*.07,n*1.37,{t:5,b:Math.min(1.35,hh*.26),tp:.045+.05*q(n,9),top:1.12})}
+      if(q(n,12)<.80&&!(sd===0&&Math.abs(u)<12)){const z=h+.26;Q.moss(g,u*cs+z*sn,y1+.02,-u*sn+z*cs,a,w*(.72+.26*q(n,13)),n,.95+.75*q(n,14))}}}});
    // the great portal
-   g.pad(Q.STN3,archP(19.6,20.4,14,0,8.5),34,9,3.2,{flat:1,raw:1,n:12,t:5});for(let i=0;i<=10;i++){const a=Math.PI*(1-i/10),r=11.5;g.rb(S[i%3],r*Math.cos(a),17.6+r*Math.sin(a),37.6,3.5,3.2,2,.5,[0,0,a-H2],Q.MS)}for(const s of [-1,1]){g.rb(Q.STN,s*11.6,12.4,37.6,3.6,8,2.2,.5,0,Q.MS);g.rb(Q.STN3,s*20.6,9.6,37.4,9.4,2.4,9,.5,0,Q.MS)}
+   g.pad(S[2],archP(19.6,20.4,14,0,8.5),34,9,3.2,{flat:1,raw:1,n:12,t:5});for(let i=0;i<=10;i++){const a=Math.PI*(1-i/10),r=11.5;g.rb(S[i%3],r*Math.cos(a),17.6+r*Math.sin(a),37.6,3.5,3.2,2,.5,[0,0,a-H2],Q.MS)}for(const s of [-1,1]){g.rb(S[0],s*11.6,12.4,37.6,3.6,8,2.2,.5,0,Q.MS);g.rb(S[2],s*20.6,9.6,37.4,9.4,2.4,9,.5,0,Q.MS)}
    g.pane(C(0x3a1f78,.75),Array.from({length:22},(_,i)=>[8.4*Math.cos(i/22*6.283),8.4*Math.sin(i/22*6.283)]),0,17.1,31.6);Q.drip(g,-6,29.2,38.6,7,1);Q.drip(g,6,29.2,38.6,7,2);for(const x of [-9,-7,7.6,9.4])Q.vine(g,x,27.4,38.8,5+2*q(x,1),x);Q.rune(g,0,30.4,38.7,1.7);
    // the niche with the emerald
-   g.pad(Q.STN3,archP(8.4,10.4,12,0,29.5),17.2,4.4,1.9,{flat:1,raw:1,n:10,t:5});g.pane(C(0x1a1038,.3),[[-3.6,0],[3.6,0],[3.6,6],[2.4,9],[-2.4,9],[-3.6,6]],0,29.6,14.6);g.rb(Q.STN,0,30.2,16.6,5,1.2,4,.4,0,Q.MS);Q.rune(g,0,50.6,7,2.1);
+   g.pad(S[2],archP(8.4,10.4,12,0,29.5),17.2,4.4,1.9,{flat:1,raw:1,n:10,t:5});g.pane(C(0x1a1038,.3),[[-3.6,0],[3.6,0],[3.6,6],[2.4,9],[-2.4,9],[-3.6,6]],0,29.6,14.6);g.rb(S[0],0,30.2,16.6,5,1.2,4,.4,0,Q.MS);Q.rune(g,0,50.6,7,2.1);
    for(const s of [-1,1]){Q.rune(g,s*24.6,13.8,34.2,1.9,0,1);Q.rune(g,s*17.4,24.4,26.2,1.7,0,1);Q.rune(g,s*27,4.6,43.2,1.8);Q.rune(g,s*12.4,34.4,18.6,1.3,0,1);for(const sd of [1,3]){const a=sd*H2;Q.rune(g,Math.sin(a)*34.2+s*14*Math.cos(a),13.8,-s*14*Math.sin(a),1.9,a,1);Q.rune(g,Math.sin(a)*43.2+s*20*Math.cos(a),4.6,-s*20*Math.sin(a),1.8,a)}}
    // stairs with stepped walls on both sides
    for(let i=0;i<16;i++){const t=(i+.5)/16;g.rb(Q.PV[i%3?2:0],0,8.5*(1-t)-.55,42+18*t+.2,17.4,1.3,1.5,.14,0,Q.MS)}for(const s of [-1,1]){for(let i=0;i<4;i++){const y=8.5-i*2.2;g.rb(S[i%3],s*10.6,y/2+.7,43+i*4.8,3.6,y+1.8,5,.5,0,Q.MS);if(i%2===0)Q.drip(g,s*10.6,y+1.4,45.6+i*4.8,3,i+s)}Q.fern(g,s*14.6,0,50,1.7,9,s);Q.rock(g,s*17,0,53,2.2,s+2);Q.rock(g,s*14,0,58,1.5,s+4)}
    for(let i=0;i<18;i++){const a=i*2.4,h=TI[1+i%3],x=(h[2]+3)*Math.sign(Math.cos(a))*(i%2?1:.4+.5*q(i,1)),z=(h[2]+3)*Math.sign(Math.sin(a))*(i%2?.4+.5*q(i,2):1);if(z>0&&Math.abs(x)<16)continue;Q.fern(g,x,h[0]+.2,z,1.5,8,i)}},
-  lo:g=>{for(const[y0,y1,h]of TI)g.box(Q.STN,0,(y0+y1)/2,0,h*2,y1-y0,h*2,0,Q.MS);for(let i=0;i<5;i++)g.box(Q.STN3,0,8.5*(1-(i+.5)/5)/2,42+18*(i+.5)/5,17.4,8.5*(1-(i+.5)/5)+1,3.8,0,Q.MS);for(const s of [-1,1])g.box(Q.STN,s*10.6,3,50,3.6,7,17,0,Q.MS);g.pad(Q.STN3,archP(19.6,20.4,6,0,8.5),35.6,7,3.2,{flat:1,raw:1,n:4,t:5});g.box(Q.VIO,0,50.6,7,3.4,3.4,.3,[0,0,.785]);g.box(Q.VIO,0,30.4,38.8,2.8,2.8,.3,[0,0,.785]);for(const s of [-1,1]){g.box(Q.VIOD,s*24.6,13.8,34.4,4.4,4.4,.3);g.box(Q.VIOD,s*17.4,24.4,26.4,4,4,.3)}}});
+  lo:g=>{const S0=C(0x8b7f9a,.15),S3=C(0x9a8fa8,.16);for(const[y0,y1,h]of TI)g.box(S0,0,(y0+y1)/2,0,h*2,y1-y0,h*2,0,Q.MS);for(let i=0;i<5;i++)g.box(S3,0,8.5*(1-(i+.5)/5)/2,42+18*(i+.5)/5,17.4,8.5*(1-(i+.5)/5)+1,3.8,0,Q.MS);for(const s of [-1,1])g.box(S0,s*10.6,3,50,3.6,7,17,0,Q.MS);g.pad(S3,archP(19.6,20.4,6,0,8.5),35.6,7,3.2,{flat:1,raw:1,n:4,t:5});g.box(Q.VIO,0,50.6,7,3.4,3.4,.3,[0,0,.785]);g.box(Q.VIO,0,30.4,38.8,2.8,2.8,.3,[0,0,.785]);for(const s of [-1,1]){g.box(Q.VIOD,s*24.6,13.8,34.4,4.4,4.4,.3);g.box(Q.VIOD,s*17.4,24.4,26.4,4,4,.3)}}});
  // the round door comes apart down the middle
  for(const s of [-1,1])KIT.def(s<0?'tdoorL':'tdoorR',{dyn:true,h:16,r:9,near:300,far:900,hi:g=>{const R=8,P=[];for(let i=0;i<=16;i++){const a=-H2+i/16*Math.PI;P.push([s*Math.cos(a)*R,Math.sin(a)*R])}g.wall(C(0x8d7f92,.32),P,-.6,.6,Q.MS);for(const[r,w,c]of [[7.4,.5,Q.STN3],[5.6,.4,Q.STN],[3.7,.35,Q.STN3]]){const p=[];for(let i=0;i<=12;i++){const a=-H2+i/12*Math.PI;p.push([s*Math.cos(a)*r,Math.sin(a)*r])}g.pad(c,p,.62,.4,w,{raw:1,flat:1,n:6,t:5})}{const p=[];for(let i=2;i<=10;i++){const a=-H2+i/12*Math.PI;p.push([s*Math.cos(a)*6.5,Math.sin(a)*6.5])}g.pad(Q.VIO,p,.66,.3,.2,{raw:1,n:5})}for(let i=0;i<5;i++){const a=-1.2+i*.6;g.box(C(0x5d5268,.2),s*Math.cos(a)*4.7,Math.sin(a)*4.7,.64,1.7,.16,.12,[0,0,a*s])}g.box(Q.STN2,s*.16,0,.62,.3,15.4,.3)},lo:g=>{const P=[];for(let i=0;i<=6;i++){const a=-H2+i/6*Math.PI;P.push([s*Math.cos(a)*8,Math.sin(a)*8])}g.wall(C(0x8d7f92,.32),P,-.6,.6,Q.MS)}});
  KIT.def('tlock',{dyn:true,h:5,r:3,near:260,far:600,hi:g=>{g.add(torP(.16,28,8),Q.GD,[0,0,0],[2.1,2.1,2.1],0,ST(0,{m:[.22,.5]}));for(let i=0;i<4;i++){const a=i*H2;g.rb(Q.GD,Math.cos(a)*2.9,Math.sin(a)*2.9,0,1.7,.7,.5,.16,[0,0,a],ST(0,{m:[.22,.5]}))}const a=g.a,s0=a.length;g.prism(ngon(1.25,6),[[-1.7,.02],[0,1],[.5,.86],[1.7,.02]],C(0x26d97c,.75),Q.GEM);for(let i=s0;i<a.length;i+=12)a[i+2]*=.6}});
@@ -4802,11 +4805,31 @@ if(BIGW){
  // a thick coin with a raised rim and a lightning bolt
  OLD.coin=(g,x,y,z,s)=>{const K=C(0xffc12b,.66),D=C(0xf09a12,.6);g.add(cylP(1,1,36),K,[x,y,z],[s*.96,s*.26,s*.96],[H2,0,0],GL);for(const f of [1,-1]){g.add(torP(.1,36,10),C(0xffd24a,.8),[x,y,z+f*s*.11],[s*.9,s*.9,s*.9],0,GL);g.add(cylP(1,1,32),D,[x,y,z+f*s*.125],[s*.76,s*.04,s*.76],[H2,0,0],GL);bolt(g,x,y,z+f*s*.17,s*.56,C(0xffe88a,1),.16,f>0?0:Math.PI)}};
  KIT.def('lm_step',{h:.3,r:1,near:120,far:260,shadow:false,hi:g=>g.prism(ngon(1,14).map(([a,b],i)=>[a*(.95+.12*Math.sin(i*2.1)),b*.72]),[[-.3,1.02],[.1,1],[.16,.94]],C(0xa79fc4,.34),GL)});
+ // ----- the island after the approved sheet: round violet boulders along the shore, trees with cloud crowns, hydrangeas, low lanterns -----
+ {const S1=C(0x82767f,0),S2=C(0x6b606d,0),S3=C(0x968a92,0),rk=(g,L,c0)=>{for(let i=0;i<L.length;i++){const[x,z,rx,rz,h,sd]=L[i];OLD.slab(g,[S1,S2,S3][(i+c0)%3],x,0,z,rx,rz,h,sd,{n:7,p:7,b:h*.42,tp:.15,M:32,dome:.10*rx,foot:2.6,wob:.42,tilt:.07,top:1.1})}};
+  // each group: [along the shore, towards the sea, half its length, half its depth, height, seed]
+  const G=[[[0,0,3.0,2.5,3.5,11.3],[-4.3,.3,2.3,2.0,2.6,14.1],[3.9,.5,2.2,1.9,2.2,17.9],[1.9,2.5,1.5,1.3,1.3,20.7],[-2.3,2.5,1.6,1.4,1.6,23.3],[-6.4,1.5,1.2,1.1,1.1,26.9],[2.0,-2.3,1.3,1.1,1.5,28.3]],
+   [[-.2,0,2.4,2.2,2.7,31.7],[3.8,-.2,2.8,2.4,3.2,34.3],[-3.8,.4,2.0,1.8,2.0,37.1],[-1.3,2.4,1.3,1.2,1.1,40.9],[6.3,1.6,1.3,1.2,1.2,43.7],[1.7,2.5,1.6,1.4,1.5,46.3],[-1.9,-2.2,1.1,1.0,1.2,48.1]],
+   [[0,0,1.9,1.7,1.9,51.1],[2.7,.4,1.4,1.3,1.3,54.7],[-2.4,.3,1.6,1.4,1.4,57.9],[.8,1.9,1.0,.9,.8,60.3]]];
+  G.forEach((L,v)=>KIT.def('lh_rock'+v,{h:4,r:v>1?4:7.6,near:130,far:1700,see:true,hi:g=>rk(g,L,v),lo:g=>rk(g,L.slice(0,v>1?3:5),v)}));
+  const TK=C(0x8a5634,.22),TK2=C(0x6d4229,.2),LV=[C(0x2f8f38,.36),C(0x257a34,.34),C(0x46a744,.40)],CR=[[0,6.5,0,1.9],[1.9,5.3,.5,1.55],[-1.8,5.5,.35,1.6],[.5,5.2,1.75,1.45],[-.35,5.3,-1.75,1.5],[1.15,7.1,-.75,1.25],[-1.1,7.3,.6,1.2],[2.3,4.3,-.7,1.0],[-2.0,4.35,-.9,1.05],[-1.1,4.3,1.8,1.0]];
+  KIT.def('lh_tree',{h:9,r:3.8,near:120,far:1300,solid:.7,top:7,hi:g=>{g.tube(TK,[[0,-.5,0],[.08,.5,0],[.22,1.7,.05],[.05,2.9,0]],[.95,.62,.50,.46],{seg:14,sub:4,m:[.66,.02]});for(let i=0;i<6;i++){const a=i*1.05+.2;g.tube(TK2,[[.95*Math.cos(a),-.1,.95*Math.sin(a)],[.62*Math.cos(a)+.08,.7,.62*Math.sin(a)],[.50*Math.cos(a+.1)+.2,1.8,.50*Math.sin(a+.1)]],[.13,.07,.03],{seg:5,sub:2})}
+    for(const[a,r,y]of [[.3,1.5,4.7],[2.4,1.45,4.8],[4.5,1.4,4.7]])g.tube(TK,[[.08,2.6,0],[.5*r*Math.cos(a),3.6,.5*r*Math.sin(a)],[r*Math.cos(a),y,r*Math.sin(a)]],[.40,.30,.20],{seg:8,sub:3,m:[.66,.02]});CR.forEach(([x,y,z,r],i)=>g.leafy(x,y,z,r,{sy:.90,C:[LV[i%3],LV[(i+1)%3]],lump:.05}))},
+   lo:g=>{g.cyl(TK,0,2,0,.7,4.6,.45,7);CR.forEach(([x,y,z,r],i)=>g.add(SPHL,LV[i%3],[x,y,z],[r*1.02,r*.92,r*1.02],0,LF))}});
+  const PKS=[C(0xff7fb8,.56),C(0xf75fa2,.54),C(0xffa6cf,.60)];
+  KIT.def('lh_hyd',{h:2,r:1.7,near:95,far:320,small:true,hi:g=>{for(const[x,z,r]of [[0,0,1.15],[.95,.35,.78],[-.9,.4,.80],[.1,-.85,.74]])g.leafy(x,.50*r,z,r,{sy:.86,C:LV});[[0,1.42,.05],[.72,1.22,.46],[-.70,1.24,.50],[.12,1.18,1.0],[.76,1.16,-.50],[-.68,1.2,-.46],[1.42,.82,.42],[-1.36,.86,.54],[.05,1.05,-1.06]].forEach(([x,y,z],k)=>{const c=PKS[k%3];g.ball(c,x,y,z,.36,.30,.36);for(let i=0;i<8;i++){const a=i/8*6.283+k;g.ball(PKS[(k+i%2)%3],x+.31*Math.cos(a),y+.02+.05*(i%2),z+.31*Math.sin(a),.18,.15,.18)}for(let i=0;i<4;i++){const a=i*1.571+k;g.ball(PKS[(k+1+i%2)%3],x+.16*Math.cos(a),y+.24,z+.16*Math.sin(a),.16,.13,.16)}})},lo:g=>{g.add(SPHL,LV[0],[0,.5,0],[1.6,.95,1.45],0,LF);for(const[x,y,z]of [[0,1.25,0],[.7,1,.5],[-.7,1,.5],[.6,1,-.5]])g.add(SPHL,PKS[0],[x,y+.15,z],[.56,.4,.56])}});
+  // a low lantern: a glass capsule of warm light in a dark foot
+  KIT.def('lh_lamp',{h:1.9,r:.7,near:110,far:420,solid:.45,top:1.7,hi:g=>{const O=ngon(1,20);g.prism(O,[[-.4,.62],[.10,.62],[.34,.56],[.42,.46]],C(0x5a5470,.2),GL);g.prism(O,[[.40,.50],[.50,.52],[.58,.46]],C(0x3a3552,.2),GL);g.prism(O,[[.56,.36],[.70,.42],[1.28,.42],[1.46,.34],[1.55,.18]],C(0xffb63a,1));g.prism(O,[[1.42,.38],[1.52,.36],[1.62,.2]],C(0x3a3552,.2),GL)},lo:g=>{g.cyl(C(0x5a5470,.2),0,.2,0,.6,.5,.5,8);g.cyl(C(0xffb63a,1),0,1,0,.42,.95,.36,8)}})}
  // ----- placement -----
  {const g=LH.g,X=LH.x,Z=LH.z,Y=LH.y+.5;within(g,()=>{KIT.put('lm_light',X,Y,Z,0,{keep:1})});
   const hx=X-13,hz=Z+3,hh=H(hx,hz);site(hx,hz,7,'house',()=>{KIT.put('cot_n',hx,hh-.03,hz,.5,{keep:1,s:.8});addBox(hx,hz,10,9,hh+8,hh-2)});
-  for(const[u,v,n,s]of [[8,-7,'p_tree',1.5],[-8,-10,'p_tree',1.3],[12,3,'p_bush',1.5],[-20,-4,'p_tree',1.4],[7,8,'p_bush2',1.4],[-5,9,'p_flw',1.4],[5,11,'p_flp',1.4]])KIT.put(n,X+u,H(X+u,Z+v),Z+v,u,{keep:1,s});for(const[u,v]of [[-3.6,8],[3.6,8],[-6,14],[2,16],[-2,21]]){KIT.put('pk_post',X+u,H(X+u,Z+v),Z+v,0,{s:1.1});LAMPS.push([X+u,Z+v,H(X+u,Z+v)])}
-  for(let i=0;i<7;i++){const v=8.5+i*2.4,u=-2+1.2*Math.sin(i*1.3);KIT.put('lm_step',X+u,H(X+u,Z+v)+.02,Z+v,i,{keep:1})}
+  for(const[u,v,n,s]of [[9.5,-7,'lh_tree',1.25],[-8,-11,'lh_tree',1.05],[-22,-3,'lh_tree',1.15],[17,6,'lh_tree',.95],[3,-19,'lh_tree',.9],[-24,12,'lh_tree',.85],[22,-12,'lh_tree',1.0],[-17,-20,'lh_tree',.95],[13,20,'lh_tree',.85],[12,1,'p_bush',1.4],[7,7,'lh_hyd',1.15],[-7.2,10.6,'lh_hyd',1.1],[-17.5,10.6,'lh_hyd',1.05],[3.6,13,'lh_hyd',.95],[-8.6,18.6,'lh_hyd',1.1],[4.4,22,'lh_hyd',1.0],[-20.6,3.4,'lh_hyd',1.0],[11.4,-1.6,'lh_hyd',.9],[24,3,'lh_hyd',1.1],[-1,-13.4,'lh_hyd',1.0],[17,-17,'lh_hyd',1.0],[-13,24,'p_bush2',1.3],[9,27,'p_bush',1.2],[-27,-9,'p_bush2',1.2]])KIT.put(n,X+u,H(X+u,Z+v),Z+v,u,{keep:1,s});for(const[u,v]of [[-3.8,8],[3.6,8.6],[-5.4,14.4],[1.6,16.4],[-5.2,20.6],[1.4,23.6],[-5.0,27.4],[1.2,30.4],[-8.2,6.9]]){KIT.put('lh_lamp',X+u,H(X+u,Z+v),Z+v,0,{s:.82});LAMPS.push([X+u,Z+v,H(X+u,Z+v)])}
+  for(let i=0;i<16;i++){const v=7.6+i*1.75,u=-1.9+1.0*Math.sin(i*.9);KIT.put('lm_step',X+u,H(X+u,Z+v)+.02,Z+v,i%2?.25:-.3,{keep:1,s:1.22-.10*(i%3)})}for(const[u,v]of [[-9.4,8.6],[-7.6,9.0],[-5.9,9.9],[-4.2,11.0]])KIT.put('lm_step',X+u,H(X+u,Z+v)+.02,Z+v,u,{keep:1,s:1.05})
+  // the ring of boulders; it is open at the dock and at two small beaches
+  {const r0=37.6;let a=1.92,k=0;while(a<1.92+5.62){const v=[0,1,2,1,0,2][k%6],w=[7.4,7.2,4.4][v]*(1.0+.12*hsh(k,3)),m=a+w/r0,q=m%(Math.PI*2);k++;a=m+w/r0+[.012,.03,.02][k%3];if((q>3.45&&q<3.95)||(q>5.55&&q<5.98))continue;const r=r0+1.1*(hsh(k,7)-.5),c=Math.cos(q),s=Math.sin(q),x=X+r*c,z=Z+r*s,sz=.92+.20*hsh(k,9);KIT.put('lh_rock'+v,x,-.35+.25*hsh(k,11),z,Math.PI/2-q,{keep:1,s:sz});
+    for(const[e,R]of v>1?[[0,1.9]]:[[-3.9,1.9],[0,2.3],[3.8,2.1]])addSolid({x:x+e*sz*s,z:z-e*sz*c,r:R*sz,top:2.2*sz,plane:false})}
+   // small stones where the grass begins
+   for(let i=0;i<13;i++){const q=1.95+i/13*5.5+.2*hsh(i,2),r=33+1.6*hsh(i,5),x=X+r*Math.cos(q),z=Z+r*Math.sin(q);KIT.put('lh_rock2',x,H(x,z)-.25,z,i*2.1,{keep:1,s:.36+.26*hsh(i,6)})}}
   // dock on the south shore
   let zz=Z+20;while(H(X-2,zz)>.9&&zz<Z+60)zz+=1;const top=Math.max(1.6,H(X-2,zz-3)+.2);for(let i=0;i<2;i++){const z=zz+1+i*8,it=KIT.put('pk_dock',X-2,top,z,0,{keep:1});compose(it.M,X-2,top,z,0,0,0,5,1,1)}addBox(X-2,zz+5,5,16,top,-2);for(const s of [-1,1])for(const q of [-2.4,5,12.6]){KIT.put('pk_dockpost',X-2+s*2.9,top,zz+q,0,{keep:1})}OLD.row=KIT.put('lm_row',X+2.8,.1,zz+8,.3,{dyn:1});OLD.row.z0=zz+8}
  windmills.forEach((w,i)=>{const y=w.y-16.4+.5;within(w.g,()=>KIT.put('lm_mill',w.x,y,w.z,w.yw,{keep:1}));w.k=KIT.put('lm_sail',w.x+3.9*Math.sin(w.yw),y+14,w.z+3.9*Math.cos(w.yw),w.yw,{dyn:1});w.ky=y+14});
@@ -17319,7 +17342,7 @@ const PLACES=()=>[
  {id:'stadium',name:'Football Stadium',desc:'Home of the Cougars',x:STAD[0],z:STAD[1]+20,face:[STAD[0],STAD[1]-40]},
  {id:'volcano',name:'Volcano',desc:'Erupts once a week and makes new islands',...(BIGW?(p=>({x:p[0],z:p[1]}))(OLD.volcSpot(1,96,.5)):{x:VOLC[0]+60,z:VOLC[1]+22}),face:VOLC},
  {id:'zoo',name:'The Zoo',desc:'Lions, elephants and more',x:248,z:-248,face:[ZC[0],ZC[1]]},
- {id:'light',name:'Lighthouse Island',desc:'The little lighthouse island',x:ISLET[0]-14,z:ISLET[1]-10},
+ {id:'light',name:'Lighthouse Island',desc:'The little lighthouse island',x:ISLET[0]-2,z:ISLET[1]+30,face:ISLET},
  {id:'bear',name:'Bear Island',desc:'Alaskan brown bears',x:BEAR[0]+40,z:BEAR[1]+30,face:BEAR},
  {id:'tiger',name:'Tiger Island',desc:'Tigers in the jungle',x:TIGER[0]+36,z:TIGER[1]-32,face:TIGER},
  {id:'hq',name:'Robot HQ',desc:'Frang, Shauncie and the crew',x:-699,z:120,need:UNLOCK.hq,face:[-750,120]},
