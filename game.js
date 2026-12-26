@@ -3,7 +3,7 @@ const RFS='if(uRK.z>.5){float isRd=step(4.5,t)*step(t,5.5);if(isRd>.5){vec4 rc=u
 window.SF={band0:-.08,band1:.42,rough:.5,roughRoad:.3,envDay:.35,envNight:.5,bloomDay:.12,bloomNight:.33,stripDay:[.25,.85,1.1],stripNight:[.4,1.6,3.2],trimDay:[.35,.85,1.1],winDay:.35,trimNightA:[3.0,.5,2.6],trimNightB:[.5,1.8,3.2],sat:1.38,con:1.08,rfl:1,rflRes:.5,rflDay:.07,rflNight:.55,heroFill:.35,streak:.0016,rimDay:.10,rimNight:.55,satN:1.15,conN:1.05,expN:1,nTop:[.02,.015,.12],nHor:[.16,.07,.32],nAmb:[.26,.2,.52],nHemi:.1,thrN:.9};
 
 const LOWDEV=(()=>{try{const ua=navigator.userAgent;return /Android|Silk|KF[A-Z]{2,4}/.test(ua)&&(navigator.hardwareConcurrency||8)<=4&&((navigator.deviceMemory||4)<=2||Math.max(screen.width,screen.height)<=1100)}catch(e){return false}})();
-/* Bailey's Island — game code (v3)
+/* BayHaven (first called Bailey's Island) — game code (v3)
    Sections: engine · textures · world · city life · player forms · systems · gameplay · missions · shop/builder · render */
 (function(){
 'use strict';
@@ -2553,7 +2553,7 @@ const ENCL=[],ROOMS=[];
  // entrance gate toward the town
  {const gx=ZC[0]+Math.cos(ENTR)*104,gz=ZC[1]+Math.sin(ENTR)*104,yaw=Math.atan2(ZC[0]-gx,ZC[1]-gz),c=Math.cos(yaw),sn=Math.sin(yaw);
   for(const s of [-1,1]){W.add(BOX,col(0x2fb36a),[gx+s*7*c,zy+4,gz-s*7*sn],[1.6,8,1.6],[0,yaw,0]);W.add(SPHM,col(0xffd166),[gx+s*7*c,zy+8.6,gz-s*7*sn],[1.2,1.2,1.2])}
-  W.add(BOX,col(0x2fb36a),[gx,zy+7.6,gz],[16,1.4,1.2],[0,yaw,0]);sign(["Bailey's Island Zoo"],'#15803d',gx,zy+10.2,gz,yaw,13,3.4)}
+  W.add(BOX,col(0x2fb36a),[gx,zy+7.6,gz],[16,1.4,1.2],[0,yaw,0]);sign(["BayHaven Zoo"],'#15803d',gx,zy+10.2,gz,yaw,13,3.4)}
  // benches, lamps and planters around the ring
  for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.2,x=ZC[0]+Math.cos(a)*90,z=ZC[1]+Math.sin(a)*90;if(i%2){W.add(BOX,col(0x8a5a33),[x,zy+.6,z],[2.4,.2,.8],[0,-a,0],WD);W.add(BOX,col(0x3a3d42),[x,zy+.3,z],[2.2,.6,.6],[0,-a,0])}
   else treeGeo(W,ZC[0]+Math.cos(a)*103,zy,ZC[1]+Math.sin(a)*103,1,1+(i%3))}

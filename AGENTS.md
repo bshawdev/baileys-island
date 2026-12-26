@@ -1,6 +1,6 @@
-# Bailey's Island: notes for Codex
+# BayHaven: notes for Codex
 
-Bailey's Island is a 3D open-world browser game for a 7-year-old. The player is Bolt, a robot who transforms into a car, a helicopter, a plane, a boat and seven robot-animal forms. The island also has a zoo. It runs in the browser on computers with an Intel i7 or an Apple M1 (or newer) chip. The Amazon Fire tablet is no longer a target (Dec 2026).
+BayHaven (called Bailey's Island until version 100) is a 3D open-world browser game for a 7-year-old. The player is Bolt, a robot who transforms into a car, a helicopter, a plane, a boat and seven robot-animal forms. The island also has a zoo. It runs in the browser on computers with an Intel i7 or an Apple M1 (or newer) chip. The Amazon Fire tablet is no longer a target (Dec 2026).
 
 ## Who does what
 - **Codex (you):** the look. That means animal models, textures, world art and the feel of the game, checked by looking at what you built.
